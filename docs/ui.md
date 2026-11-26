@@ -642,6 +642,13 @@ rather than a convention — `.volume` for the Set Volume prompt and `.snippetAr
 `DialogPanel.handlesArrowKeys` is set from `DialogAccessory.claimsArrowKeys`, so the slider steps on
 ←/→ while snippet argument text fields keep their caret. Create Event uses the launcher form instead.
 
+A dialog without an accessory corrects that pick instead of racing it: the first time any button
+takes focus, `DialogView.redirectFirstFocus` moves it to the default action, so with Keyboard
+navigation on the ring sits on the button ↵ fires, never on the leading Cancel or a stacked dialog's
+first choice. `defaultFocus` cannot do this, since the pick is AppKit's walk to the first
+`KeyViewProxy`, not SwiftUI's. With Keyboard navigation off buttons never take focus, so nothing
+changes, and a dialog with an accessory keeps the focus described above.
+
 ## Settings
 
 Source: `DesignSystem/SettingsComponents.swift`.
