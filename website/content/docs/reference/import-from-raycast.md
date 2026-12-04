@@ -63,6 +63,9 @@ something slightly different from what you had.
 
 ## Clipboard history
 
+Pinned text and image entries stay pinned, so they survive your history retention even when their
+original copy dates are old.
+
 Images come across only if their files still exist on this Mac. The summary tells you how many were
 missing, rather than dropping them silently.
 
