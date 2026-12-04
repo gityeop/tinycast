@@ -50,6 +50,24 @@ Selected bug fixes and features through upstream `21f4b901` are integrated:
 Oncast's native/legacy deeplinks and Any/Left/Right, Pos/Char shortcuts are retained. Hyper Key
 expansion, UI localization, experimental Dictation and MCP permission-policy changes are not included.
 
+## Upstream updates — December 4, 2026
+
+Small upstream fixes that apply cleanly to Oncast are integrated, through upstream PR #1998:
+
+- Text-area crash from SwiftUI's width probe, floating Notes window dragging, and a note reopening
+  after it was closed with text selected.
+- Extension networking outside the macOS AppSSO broker, and extension sign-in finishing when its task
+  is cancelled.
+- Gemini thought signatures on tool calls, model discovery that skips unreadable catalog fields, extra
+  model IDs on any preset, and gateway reasoning levels.
+- ⌘, closes the palette as Settings opens, the default dialog button takes focus under Keyboard
+  navigation, and Settings, AI Chat and command-output menus appear in a fullscreen Space.
+- Meetings stay in agenda order, meeting links stop at CRLF, Center Half cycles, the newest copy of
+  an app in one folder wins, and several calculator conversions are fixed.
+
+Exchange rates still come from the existing provider rather than tinycast.dev, and the upstream
+Notes auto-height change is not included.
+
 ## Build and run
 
 The launcher includes an **Excalidraw** command that opens the bundled editor inside Oncast, with a
