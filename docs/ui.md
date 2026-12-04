@@ -642,6 +642,13 @@ rather than a convention — `.volume` for the Set Volume prompt and `.snippetAr
 `DialogPanel.handlesArrowKeys` is set from `DialogAccessory.claimsArrowKeys`, so the slider steps on
 ←/→ while snippet argument text fields keep their caret. Create Event uses the launcher form instead.
 
+A dialog without an accessory corrects that pick instead of racing it: the first time any button
+takes focus, `DialogView.redirectFirstFocus` moves it to the default action, so with Keyboard
+navigation on the ring sits on the button ↵ fires, never on the leading Cancel or a stacked dialog's
+first choice. `defaultFocus` cannot do this, since the pick is AppKit's walk to the first
+`KeyViewProxy`, not SwiftUI's. With Keyboard navigation off buttons never take focus, so nothing
+changes, and a dialog with an accessory keeps the focus described above.
+
 ## Settings
 
 Source: `DesignSystem/SettingsComponents.swift`.
@@ -716,7 +723,10 @@ system-drawn and a pane reads exactly as macOS System Settings does.
 - **A Settings editor borrows the dialog language, not its job.** `SettingsEditorPresenter` hosts the
   existing form in an activating, transparent child `NSPanel`, with the same `panel 26` Liquid Glass
   surface, 3pt/8% entrance and matte action buttons. A blocking child covers and dims the whole parent,
-  including its titlebar; nested editors form one stack owned by the Settings-window session. The
+  including its titlebar, so a press on it drags the parent; nested editors form one stack owned by the
+  Settings-window session. As with a sheet, a drag on an editor's empty space moves the Settings window:
+  the surface puts `WindowDragBackground` behind its content, and the panel hands `performDrag(with:)`
+  up to its parent. The
   presenting binding remains the dismissal source of truth, while launcher handoffs are consumed into
   pane-local state so opening an editor does not repaint the split view. A list that can keep growing
   scrolls at a stated row count instead — Custom Commands caps its arguments at `visibleArgumentRows` —

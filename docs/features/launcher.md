@@ -444,8 +444,9 @@ per-item reset in its Actions menu, and users can clear all learned ranking in G
 
 ## The empty list
 
-Favorites, then Suggestions, then one section per kind. Each kind section is sorted by the
-tiebreak, so what the user opens comes first and never-used entries still read alphabetically below
+Favorites, then Meetings, then Suggestions, then one section per kind. Meetings keep the agenda's
+start order, because a meeting is worth opening only until it ends. Each remaining kind section is
+sorted by the tiebreak, so what the user opens comes first and never-used entries still read alphabetically below
 it. The sort runs within each contiguous kind run of the publication order,
 so the sectioned view stays 1:1 with the flat selection.
 
@@ -493,6 +494,9 @@ use fixed system tools, Apple Events, Accessibility, or a dynamically resolved B
 Those routes run only on explicit activation. Automation, Accessibility or Bluetooth permission is
 requested at first use, and denial produces an alert linking to the relevant System Settings pane.
 Toggle System Appearance changes macOS; Tinycast follows it only while its own Appearance is System.
+
+Restart and Shut Down follow macOS's "Reopen windows when logging back in" preference through
+System Events' `with state saving preference`; omitting it always saves window state.
 
 Restart, Shut Down, Log Out, Empty Trash and Quit All Applications confirm before execution: ↵ runs
 the action, Escape cancels. **Empty Trash follows Finder's own "Show warning before emptying the
@@ -765,6 +769,12 @@ Application and System Settings results expose **Show in Finder** in their ⌘K 
 **⌘↵**. Synthetic command results have no filesystem location, so neither the menu row nor the
 shortcut is available for them. `AppEntry.canRevealInFinder` is the one rule both the menu row and
 the key handler read, so the advertised chord can't drift from the behavior.
+
+`AppLauncher.showInFinder` is every feature's reveal. `activateFileViewerSelecting` leaves the file
+viewer to bring itself forward, and macOS refuses that request while Tinycast is `.regular` (an open
+Settings or About window) yet inactive, which the non-activating palette makes common. Only in that
+state does the reveal also open the viewer named by the global `NSFileViewer` default, Finder when it
+is unset, so every other reveal is exactly the one system call.
 
 ## Dragging an application out
 

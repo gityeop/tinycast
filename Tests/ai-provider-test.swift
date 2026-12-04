@@ -81,6 +81,7 @@ struct AIProviderTests {
         modelCatalogBuildsProviderRequests()
         modelCatalogDecodesProviderResponses()
         modelCatalogSearchesWithoutRenderingEverything()
+        exactMatchNamesOnlyAWholeModel()
         endpointPolicyRejectsUnsafeRemoteURLs()
         storedKeysDoNotFollowARetargetedConnection()
         savingAConnectionDecidesItsKey()
@@ -106,6 +107,7 @@ struct AIProviderTests {
         conversationSettingsPersistAndDecide()
         toolCatalogsAndTurnsEncodePerProvider()
         toolArgumentsSurviveArrivingInFragments()
+        geminiThoughtSignaturesRoundTrip()
         toolCapabilitiesFollowTheRoute()
         codexLaunchNamesServersAndKeepsSecretsOffArgv()
         codexLaunchHandsAServerItsOwnVariableNames()
@@ -114,6 +116,7 @@ struct AIProviderTests {
         codexElicitationsAreOnlyToolCalls()
         claudeControlFramesAnswerOneTool()
         aGatewayOffersNoneAsItsReasoningEffort()
+        declaredLevelsNeverReachAVendorOrOutliveTheirDeclaration()
 
         print("\(passes) passed, \(failures) failed")
         if failures > 0 { exit(1) }
@@ -171,6 +174,56 @@ struct AIProviderTests {
         expect(
             none == [.finished],
             "a turn that called nothing emits no tool event at all")
+    }
+
+    /// Gemini 3 400s on the follow-up turn if a call's signature doesn't come back unchanged.
+    static func geminiThoughtSignaturesRoundTrip() {
+        var decoder = AIStreamDecoder(shape: .openAICompatible)
+        let data = Data(
+            """
+            data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c1",\
+            "function":{"name":"exa__search","arguments":"{}"},\
+            "extra_content":{"google":{"thought_signature":"sig=="}}},\
+            {"index":1,"id":"c2","function":{"name":"exa__fetch","arguments":"{}"}}]}}]}
+
+            data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}
+
+            data: [DONE]
+
+            """.utf8)
+        var events = (try? decoder.feed(data)) ?? []
+        events += (try? decoder.finish()) ?? []
+        let calls = events.compactMap { event -> AIToolCall? in
+            if case .toolCallRequested(let call) = event { return call }
+            return nil
+        }
+        expect(
+            calls.first?.thoughtSignature == "sig==",
+            "the signature Gemini attaches to a call survives decoding")
+        expect(
+            calls.count == 2 && calls.last?.thoughtSignature == nil,
+            "and a parallel call that arrived without one stays without one")
+
+        let body = AIRequestBody.make(
+            AIRequest(messages: [
+                AIMessage(role: .user, text: "search"),
+                AIMessage(role: .assistant, text: "", toolCalls: calls)
+            ]),
+            configuration: AIHTTPConfiguration(
+                provider: .gemini,
+                baseURL: URL(string: "https://generativelanguage.googleapis.com/v1beta/openai")!,
+                model: "gemini-3.5-flash-lite"))
+        let encoded =
+            (body["messages"] as? [[String: Any]])?
+            .first { $0["tool_calls"] != nil }?["tool_calls"] as? [[String: Any]] ?? []
+        let google =
+            (encoded.first?["extra_content"] as? [String: Any])?["google"] as? [String: Any]
+        expect(
+            google?["thought_signature"] as? String == "sig==",
+            "and goes back on the assistant turn exactly as it arrived")
+        expect(
+            encoded.count == 2 && encoded.last?["extra_content"] == nil,
+            "while a call with no signature sends no extra_content at all")
     }
 
     /// Only a route that can actually run one is ever offered a tool.
@@ -298,7 +351,7 @@ struct AIProviderTests {
     /// A body that named the default would 400 on every endpoint without a thinking mode.
     static func aGatewayOffersNoneAsItsReasoningEffort() {
         let gateway = AIConnection(
-            provider: .openAI, baseURL: "https://api.fusioncode.app/v1", models: ["m"])
+            provider: .openAI, baseURL: "https://gateway.example/v1", models: ["m"])
         expect(
             gateway.reasoningOptions(for: "m")?.efforts == ["default", "none"],
             "a preset pointed away from its own API offers the one effort a gateway can honour")
@@ -321,7 +374,7 @@ struct AIProviderTests {
             "a published catalog always wins over the synthesized switch")
 
         let turn = AIRequest(messages: [AIMessage(role: .user, text: "hi")])
-        let url = URL(string: "https://api.fusioncode.app/v1")!
+        let url = URL(string: "https://gateway.example/v1")!
         let on = AIRequestBody.make(
             turn,
             configuration: AIHTTPConfiguration(provider: .openAI, baseURL: url, model: "m"))
@@ -335,6 +388,87 @@ struct AIProviderTests {
         expect(
             (off["thinking"] as? [String: String])?["type"] == "disabled",
             "None asks the endpoint to answer directly")
+        expect(off["reasoning_effort"] == nil, "None sends no effort field beside it")
+
+        var declared = AIConnection(
+            provider: .openAI, baseURL: "https://gateway.example/v1", models: ["m"])
+        declared.declareLevels(["high", "low", "bogus"], for: "m")
+        expect(
+            declared.reasoningOptions(for: "m")?.efforts == ["default", "low", "high", "none"],
+            "declared levels sit in ladder order between Default and None, and strangers drop")
+        expect(
+            declared.reasoningOptions(for: "m")?.resolvedEffort(nil) == "default",
+            "a declaration leaves reasoning alone until the reader picks a level")
+        expect(declared.declaredLevels(for: "m") == ["low", "high"], "the declaration reads back")
+        declared.declareLevels([], for: "m")
+        expect(
+            declared.reasoningOptions(for: "m")?.efforts == ["default", "none"],
+            "clearing it returns to the Default/None pair")
+
+        let level = AIRequestBody.make(
+            turn,
+            configuration: AIHTTPConfiguration(
+                provider: .openAI, baseURL: url, model: "m", effort: "low"))
+        expect(
+            level["reasoning_effort"] as? String == "low",
+            "a declared level goes out as OpenAI's own reasoning_effort")
+        expect(level["reasoning"] == nil, "and not as OpenRouter's reasoning object")
+        let unset = AIRequestBody.make(
+            turn,
+            configuration: AIHTTPConfiguration(
+                provider: .openAI, baseURL: url, model: "m", effort: "default"))
+        expect(unset["reasoning_effort"] == nil, "Default still sends no field")
+    }
+
+    static func declaredLevelsNeverReachAVendorOrOutliveTheirDeclaration() {
+        var gateway = AIConnection(
+            provider: .openAI, baseURL: "https://gateway.example/v1", models: ["m"])
+        gateway.declareLevels(["low", "high"], for: "m")
+        expect(gateway.offeredEffort("high", for: "m") == "high", "a declared level is sent")
+        expect(gateway.offeredEffort(nil, for: "m") == nil, "no saved effort sends none")
+
+        gateway.declareLevels(["low"], for: "m")
+        expect(
+            gateway.offeredEffort("high", for: "m") == nil,
+            "a chat still holding an unticked level stops sending it")
+
+        var vendor = gateway
+        vendor.baseURL = AIProviderKind.openAI.defaultBaseURL
+        expect(
+            vendor.reasoningOptions(for: "m") == nil,
+            "levels declared for a gateway are not offered once the URL is the vendor's own")
+        expect(vendor.offeredEffort("low", for: "m") == nil, "nor sent to the vendor")
+
+        let openRouter = AIConnection(
+            id: UUID(), provider: .openRouter, models: ["m"],
+            reasoningOptions: ["m": .init(efforts: ["high", "low"], defaultEffort: "high")])
+        expect(
+            openRouter.offeredEffort("high", for: "m") == "high",
+            "OpenRouter's own catalog still reaches its default URL")
+        expect(
+            openRouter.offeredEffort("xhigh", for: "m") == nil,
+            "a level its catalog dropped is not sent")
+        expect(
+            AIConnection(provider: .openAI, models: ["m"]).offeredEffort("high", for: "m") == nil,
+            "an old OpenRouter effort left on a vendor connection is not sent")
+
+        var retargeted = gateway
+        retargeted.dropDeclaredLevels()
+        expect(
+            retargeted.reasoningOptions == nil,
+            "levels declared for one gateway are dropped when the URL moves")
+        var movedOpenRouter = openRouter
+        movedOpenRouter.dropDeclaredLevels()
+        expect(
+            movedOpenRouter.reasoningOptions == openRouter.reasoningOptions,
+            "OpenRouter's catalog is no declaration, so a moved URL keeps it")
+
+        expect(gateway.takesDeclaredLevels, "a gateway takes declared levels")
+        expect(!vendor.takesDeclaredLevels, "a vendor URL does not")
+        expect(
+            !AIConnection(provider: .openRouter, baseURL: "https://proxy.example/v1")
+                .takesDeclaredLevels,
+            "OpenRouter at any URL does not, because its catalog names the levels")
     }
 
     static func providerPresetsResolveEndpoints() {
@@ -439,6 +573,26 @@ struct AIProviderTests {
             openAIModels?.last?.reasoningOptions?.resolvedEffort(nil) == "medium",
             "OpenRouter reasoning metadata keeps the model's advertised default")
 
+        let gateway = Data(
+            """
+            {"data":[
+                {"id":"model-c","name":"Model C","reasoning":true,
+                 "architecture":{"input_modalities":["text","image"]}},
+                {"id":"model-d","reasoning":"high"},
+                {"id":"model-e","reasoning":{"supported_efforts":["low"],"default_effort":"low"}}
+            ]}
+            """.utf8)
+        let gatewayModels = try? AIModelDiscovery.decode(gateway, shape: .openAI)
+        expect(
+            gatewayModels == [
+                .init(id: "model-c", name: "Model C", inputModalities: ["text", "image"]),
+                .init(id: "model-d", name: "model-d"),
+                .init(
+                    id: "model-e", name: "model-e",
+                    reasoningOptions: .init(efforts: ["low"], defaultEffort: "low"))
+            ],
+            "a reasoning field that is not an object is ignored, and the catalog still loads")
+
         let router = AIConnection(
             provider: .openRouter, models: ["model-a", "model-b"], visionModels: ["model-b"])
         expect(
@@ -490,6 +644,33 @@ struct AIProviderTests {
                 models, query: "gpt", excluding: ["openai/gpt-small"], limit: 1
             ).map(\.id) == ["openai/gpt-large"],
             "search excludes selected models and caps visible results")
+    }
+
+    static func exactMatchNamesOnlyAWholeModel() {
+        let models = [
+            AIModelDiscovery.Model(id: "gpt-5.4-mini", name: "GPT-5.4 Mini"),
+            AIModelDiscovery.Model(id: "claude-sonnet-4-20250514", name: "Claude Sonnet 4")
+        ]
+        expect(
+            AIModelDiscovery.exactMatch(models, query: " GPT-5.4-MINI ")?.id == "gpt-5.4-mini",
+            "an exact ID matches regardless of case and surrounding spaces")
+        expect(
+            AIModelDiscovery.exactMatch(models, query: "claude sonnet 4")?.id
+                == "claude-sonnet-4-20250514",
+            "a display name resolves to its model ID")
+        expect(
+            AIModelDiscovery.exactMatch(models, query: "gpt-5") == nil,
+            "a short ID that a listed ID contains is not an exact match")
+        expect(
+            AIModelDiscovery.exactMatch(models, query: "  ") == nil,
+            "a blank query matches nothing")
+        let aliased = [
+            AIModelDiscovery.Model(id: "gateway-default", name: "gpt-5"),
+            AIModelDiscovery.Model(id: "gpt-5", name: "GPT-5")
+        ]
+        expect(
+            AIModelDiscovery.exactMatch(aliased, query: "gpt-5")?.id == "gpt-5",
+            "an exact ID wins over an earlier model whose display name matches")
     }
 
     static func endpointPolicyRejectsUnsafeRemoteURLs() {

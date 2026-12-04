@@ -50,6 +50,24 @@ Selected bug fixes and features through upstream `21f4b901` are integrated:
 Oncast's native/legacy deeplinks and Any/Left/Right, Pos/Char shortcuts are retained. Hyper Key
 expansion, UI localization, experimental Dictation and MCP permission-policy changes are not included.
 
+## Upstream updates — December 4, 2026
+
+Small upstream fixes that apply cleanly to Oncast are integrated, through upstream PR #1998:
+
+- Text-area crash from SwiftUI's width probe, floating Notes window dragging, and a note reopening
+  after it was closed with text selected.
+- Extension networking outside the macOS AppSSO broker, and extension sign-in finishing when its task
+  is cancelled.
+- Gemini thought signatures on tool calls, model discovery that skips unreadable catalog fields, extra
+  model IDs on any preset, and gateway reasoning levels.
+- ⌘, closes the palette as Settings opens, the default dialog button takes focus under Keyboard
+  navigation, and Settings, AI Chat and command-output menus appear in a fullscreen Space.
+- Meetings stay in agenda order, meeting links stop at CRLF, Center Half cycles, the newest copy of
+  an app in one folder wins, and several calculator conversions are fixed.
+
+Exchange rates still come from the existing provider rather than tinycast.dev, and the upstream
+Notes auto-height change is not included.
+
 ## Build and run
 
 The launcher includes an **Excalidraw** command that opens the bundled editor inside Oncast, with a
@@ -68,8 +86,12 @@ Requires macOS 26+, full Xcode, and XcodeGen. Select Xcode with `xcode-select` o
 
 The script regenerates the project, builds Debug, and launches `build/Build/Products/Debug/Oncast.app`.
 Optional modes are `--verify`, `--debug`, `--logs`, and `--telemetry`.
-The default signing identity is ad-hoc. To preserve macOS permission grants across rebuilds,
-set `TINYCAST_SIGNING_IDENTITY` and `TINYCAST_DEVELOPMENT_TEAM` to your signing identity and team.
+To preserve macOS permission grants across rebuilds,
+`script/build_and_run.sh` defaults to Developer ID Application: Sang Yeop Lim (79Q5RV23F9),
+the same identity as the installed Oncast. It verifies the signature before launching. Missing signing
+credentials fail the build; there is no automatic ad-hoc signing. Use `--build-only` to build and verify
+without launching or reading app credentials. Override `TINYCAST_SIGNING_IDENTITY` and
+`TINYCAST_DEVELOPMENT_TEAM` only when intentionally using another identity.
 Do not commit your signing credentials.
 
 ## Signed Release build
