@@ -76,6 +76,11 @@ enum ExtensionCatalog {
         supportDirectory().appendingPathComponent("extension-versions.json", isDirectory: false)
     }
 
+    /// The bundled version last installed per extension, so a removed one is not put back.
+    static func bundledVersionsFile() -> URL {
+        supportDirectory().appendingPathComponent("bundled-extensions.json", isDirectory: false)
+    }
+
     /// Per-extension `environment.supportPath` — an extension's own scratch directory.
     static func supportPath(for name: String) -> URL {
         supportRoot().appendingPathComponent(safeName(name), isDirectory: true)

@@ -1,0 +1,42 @@
+{
+  "name": "oncast-api-keys",
+  "title": "API 키 관리",
+  "description": "인증이 필요한 macOS 보호 키체인에 API 키를 저장하고 검색·복사합니다.",
+  "version": "1.2.0",
+  "private": true,
+  "author": "gityeop",
+  "license": "MIT",
+  "platforms": [
+    "macOS"
+  ],
+  "commands": [
+    {
+      "name": "add-api-key",
+      "title": "API 키 추가",
+      "description": "이름, 서비스, 계정과 API 키를 입력해 키체인에 저장합니다.",
+      "mode": "view",
+      "keywords": [
+        "api",
+        "key",
+        "keychain",
+        "키체인",
+        "저장",
+        "등록"
+      ]
+    },
+    {
+      "name": "search-api-keys",
+      "title": "API 키 검색",
+      "description": "저장한 키를 검색하고 키 또는 터미널 조회 명령을 복사합니다.",
+      "mode": "view",
+      "keywords": [
+        "api",
+        "key",
+        "keychain",
+        "키체인",
+        "복사",
+        "조회"
+      ]
+    }
+  ]
+}

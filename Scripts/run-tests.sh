@@ -604,6 +604,14 @@ run ext-cleanup-test       $E/Service/ExtensionCleanup.swift \
                            $E/Model/ExtensionLaunchType.swift \
                            $E/Model/ExtensionRefreshPolicy.swift \
                            $E/Model/ExtensionRefreshState.swift
+run ext-bundled-test       $E/Service/BundledExtensionInstaller.swift \
+                           $E/Model/BundledExtensionPolicy.swift \
+                           $E/Service/ExtensionCatalog.swift \
+                           Tinycast/Platform/AppDisplayName.swift \
+                           $E/Model/ExtensionManifest.swift \
+                           $E/Model/ExtensionLaunchType.swift \
+                           $E/Model/ExtensionRefreshPolicy.swift \
+                           $E/Model/ExtensionRefreshState.swift
 run ext-refresh-test       $E/Model/ExtensionManifest.swift \
                            Tinycast/Platform/AppDisplayName.swift \
                            $E/Model/ExtensionLaunchType.swift \

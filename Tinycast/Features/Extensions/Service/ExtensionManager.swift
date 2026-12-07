@@ -137,7 +137,11 @@ final class ExtensionManager: ExtensionRuntimeDelegate, ExtensionHostContext {
 
     func refresh() async {
         guard isEnabled else { return }
-        let found = await Task.detached(priority: .utility) { ExtensionCatalog.scan() }.value
+        let bundled = BundledExtensionInstaller.Roots.app
+        let found = await Task.detached(priority: .utility) {
+            if let bundled { BundledExtensionInstaller.installPending(in: bundled) }
+            return ExtensionCatalog.scan()
+        }.value
         guard isEnabled else { return }
         if found != installed {
             installed = found

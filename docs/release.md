@@ -40,13 +40,14 @@ Oncast updater treats `.zip` release assets as app updates.
 This procedure prepares local artifacts. Uploading source, publishing a release and replacing the
 installed app are separate actions.
 
-The 0.2.0 release also ships the separately installed API Keys extension as
-`Oncast-API-Keys-1.2.0-arm64.tar.gz`. Its signed and notarized `OncastKeychain.app` stores keys in
-iCloud Keychain, so they sync between Macs signed in to the same Apple Account, and it asks for macOS
-authentication before reading a key. No user keys or migration inputs belong in this archive. Extract
-it and choose the `oncast-api-keys` folder in Settings → Extensions → Install New → Add from folder.
-It requires Oncast 0.1.4's `@oncast/api.withSystemDialog` API. Keep extension archives in `.tar.gz`
-format: the app updater considers `.zip` assets to be app updates.
+Starting in 0.2.1 the API Keys extension ships inside the app, in `Resources/BundledExtensions/`, and
+Oncast installs or updates it on its own once extensions are enabled; see
+[Bundled extensions](features/extensions.md#bundled-extensions). Its signed and notarized
+`OncastKeychain.app` stores keys in iCloud Keychain, so they sync between Macs signed in to the same
+Apple Account, and it asks for macOS authentication before reading a key. No user keys belong in the
+bundle. Releases up to 0.2.0 attached it separately as `Oncast-API-Keys-<version>-arm64.tar.gz`; a
+release may keep attaching that archive for older apps. Keep extension archives in `.tar.gz` format:
+the app updater considers `.zip` assets to be app updates.
 
 How a build reaches a user. The local development loop is in [development.md](development.md);
 the signing identity itself is in [signing.md](signing.md).

@@ -138,6 +138,7 @@ Two host-call flavours:
 | `Service/ExtensionStorage.swift`              | per-extension `LocalStorage`, `Cache` and preference values (one JSON file each)                           |
 | `Service/ExtensionCommandMetadataStore.swift` | every command's subtitle override, refresh bookkeeping and menu-bar state, in one small file               |
 | `Service/ExtensionCatalog.swift`              | discovery on disk, install, uninstall, import-from-Raycast                                                 |
+| `Service/BundledExtensionInstaller.swift`     | installs or updates the extensions shipped in the app before each scan                                     |
 | `Service/ExtensionCleanup.swift`              | the build workspace's name, the launch sweep, and reclaiming orphans                                       |
 | `Service/ExtensionManager.swift`              | the single owner: installed set, foreground session, no-view refreshes, menu-bar manager, launcher entries |
 | `Service/ExtensionMenuBarManager.swift`       | serialized refreshes, short-lived menu sessions and their deadlines                                        |
@@ -503,6 +504,23 @@ never the multi-megabyte `.js.map` Raycast writes beside each bundle. Store `dis
 third-party packages external and ship them, pre-built CommonJS, under `node_modules/`; the embedded
 runtime resolves those from the command's directory, never above the extension's own folder, so
 they must survive the install. A build that inlined everything simply has no such folder.
+
+### Bundled extensions
+
+`Resources/BundledExtensions/` holds extensions that ship inside Oncast, so an app install or update
+carries them to every Mac. Oncast's API Keys extension (`oncast-api-keys`) is the only one; its
+signed, notarized `OncastKeychain.app` sits in `assets/` and is copied as built, never re-signed.
+`BundledExtensionInstaller` runs at the start of each `refresh()`, so it inherits **Off means off**:
+nothing is copied until extensions are enabled. `BundledExtensionPolicy` decides from the manifests'
+`version` strings and `bundled-extensions.json`, the version last installed from the app:
+
+- Not installed and never installed from the app: install.
+- Installed but older than the bundled copy: replace it. A newer install is left alone.
+- Removed after an install from the app: stay removed until the app ships a newer version.
+
+A failed copy is not reported; the next scan tries again. To update a bundled extension, replace its
+folder with the new build (`package.json`, the command files, `assets/`, `LICENSE`) and raise its
+`version`.
 
 ## Installing from GitHub
 
