@@ -2,7 +2,7 @@
   "name": "oncast-api-keys",
   "title": "API 키 관리",
   "description": "인증이 필요한 macOS 보호 키체인에 API 키를 저장하고 검색·복사합니다.",
-  "version": "1.2.1",
+  "version": "1.2.0",
   "private": true,
   "author": "gityeop",
   "license": "MIT",
