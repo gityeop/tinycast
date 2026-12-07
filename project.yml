@@ -12,8 +12,8 @@ options:
 
 settings:
   base:
-    MARKETING_VERSION: "0.2.0"
-    CURRENT_PROJECT_VERSION: "24"
+    MARKETING_VERSION: "0.2.1"
+    CURRENT_PROJECT_VERSION: "25"
     SWIFT_VERSION: "6.0"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Manual
@@ -46,10 +46,14 @@ targets:
           - Features/Excalidraw/Helper
           - Resources/EmojiKeywords
           - Resources/Excalidraw
+          - Resources/BundledExtensions
       # A folder reference keeps the packs in their own directory, which `EmojiIndex` lists.
       - path: Tinycast/Resources/EmojiKeywords
         type: folder
       - path: Tinycast/Resources/Excalidraw
+        type: folder
+      # Signed and notarized as built: a folder reference copies the helper app without re-signing.
+      - path: Tinycast/Resources/BundledExtensions
         type: folder
       # The MIT mark's licence asks the notice to travel with the binary, not just the repo.
       - path: NOTICE.md
