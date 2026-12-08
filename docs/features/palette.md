@@ -494,7 +494,10 @@ Deferred focus-loss dismissal checks the presentation identity and that the menu
 status, so an old callback cannot close a reopened menu.
 
 The panel is a second SwiftUI hierarchy, so it observes nothing of `RootPaletteView`'s `@State`:
-`syncMenuPanel` pushes a rebuilt tree on every `openMenu` or `menuSelection` change, and
+`open` presents the window in the same turn it sets `openMenu`, and closes the menu again when there
+is nothing to show, so state never says "open" over an invisible window that would freeze typing and
+make the next ⌘K close it. Presenting from `onChange(of: openMenu)` instead let a close and reopen in
+one turn coalesce into no change. `syncMenuPanel` pushes a rebuilt tree on every `menuSelection` change, and
 `paletteEnvironment` injects the same stores into both hierarchies so they cannot drift.
 `WindowReader` reports the palette's `NSWindow`, which the menu's frame is placed against.
 
