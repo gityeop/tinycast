@@ -102,7 +102,11 @@ final class MenuPanelController {
         layout(
             corner: corner, parent: parent, metrics: core.settings.interfaceSize.metrics,
             resetMotion: true)
-        if !wasVisible, panel.parent == nil { parent.addChildWindow(panel, ordered: .above) }
+        // A child left attached but ordered out would be made key while still off screen.
+        if !wasVisible || panel.parent !== parent {
+            panel.parent?.removeChildWindow(panel)
+            parent.addChildWindow(panel, ordered: .above)
+        }
         startReveal(in: panel, transition: transition, motion: motion)
         panel.makeKey()
         refreshShadow(panel)

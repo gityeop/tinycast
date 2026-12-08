@@ -463,13 +463,8 @@ struct RootPaletteView: View {
             .onChange(of: vm.favoriteSlotToken) {
                 if let index = vm.favoriteSlotIndex { performShortcut(.favoriteSlot(index)) }
             }
-            // One optional makes "exactly one menu" structural; this only presents it.
-            .onChange(of: openMenu) {
-                guard menuOpen else { return }
-                syncMenuPanel(presenting: true)
-            }
             // The hosted tree is its own hierarchy, so the highlight has to be pushed into it.
-            .onChange(of: menuSelection) { syncMenuPanel(presenting: false) }
+            .onChange(of: menuSelection) { syncMenuPanel() }
             .onChange(of: vm.menuQuery) { menuQueryChanged() }
             .onDisappear {
                 menuPanel.hide()
@@ -987,7 +982,7 @@ struct RootPaletteView: View {
     }
 
     private func toggleActions() {
-        if openMenu == .actions {
+        if openMenu == .actions, menuPanel.isOpen {
             closeMenus()
         } else {
             openActions()
@@ -1060,7 +1055,7 @@ struct RootPaletteView: View {
             await refreshTask.value
             guard openMenu == .aiModel else { return }
             menuSelection = aiModelHighlight
-            syncMenuPanel(presenting: false)
+            syncMenuPanel()
         }
     }
 
@@ -1108,6 +1103,20 @@ struct RootPaletteView: View {
         vm.noteMenuPresentation()
         openMenu = menu
         vm.menuOpen = true
+        // Presented here, not from `onChange`: a close and reopen in one turn would coalesce away.
+        presentMenuPanel()
+    }
+
+    /// A menu with nothing to show must not stay open, or it freezes typing while invisible.
+    private func presentMenuPanel() {
+        guard let content = menuContent, let corner = menuCorner, let hostWindow else {
+            closeMenus()
+            return
+        }
+        menuPanel.show(
+            content.view(corner), corner: corner, parent: hostWindow, core: core,
+            clipPath: content.clipPath, motion: content.motion,
+            onKeyDown: handleMenuPanelKey, onDismiss: closeMenus)
     }
 
     private func closeMenus() {
@@ -1134,26 +1143,19 @@ struct RootPaletteView: View {
             content.preferredSelection
             ?? (0..<content.rowCount).first(where: content.isSelectable) ?? 0
         if next != menuSelection { menuSelection = next }
-        syncMenuPanel(presenting: false)
+        syncMenuPanel()
     }
 
-    /// Drives the menu's window from the two pieces of state that decide what it shows.
-    private func syncMenuPanel(presenting: Bool) {
+    /// Pushes a rebuilt tree into the open menu's window.
+    private func syncMenuPanel() {
+        guard menuOpen else { return }
         guard let content = menuContent, let corner = menuCorner else {
-            menuPanel.hide()
+            closeMenus()
             return
         }
-        let view = content.view(corner)
-        if presenting, let hostWindow {
-            menuPanel.show(
-                view, corner: corner, parent: hostWindow, core: core,
-                clipPath: content.clipPath, motion: content.motion,
-                onKeyDown: handleMenuPanelKey, onDismiss: closeMenus)
-        } else {
-            menuPanel.update(
-                view, corner: corner, core: core, clipPath: content.clipPath,
-                motion: content.motion)
-        }
+        menuPanel.update(
+            content.view(corner), corner: corner, core: core, clipPath: content.clipPath,
+            motion: content.motion)
     }
 
     private func handleMenuPanelKey(_ event: NSEvent) -> Bool {
@@ -1244,11 +1246,7 @@ struct RootPaletteView: View {
     /// An action can remove the last visible pin; never leave an invisible menu owning input.
     private func refreshActionsMenu() {
         guard openMenu == .actions else { return }
-        guard menuContent != nil else {
-            closeMenus()
-            return
-        }
-        syncMenuPanel(presenting: false)
+        syncMenuPanel()
     }
 
     /// A row is addressed by index, so a file staged or dropped under the open menu re-lays it.
@@ -1259,7 +1257,7 @@ struct RootPaletteView: View {
             return
         }
         menuSelection = min(menuSelection, max(content.rowCount - 1, 0))
-        syncMenuPanel(presenting: false)
+        syncMenuPanel()
     }
 
     private var menuCorner: MenuPanelCorner? {
