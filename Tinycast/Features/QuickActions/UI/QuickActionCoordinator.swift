@@ -60,7 +60,6 @@ final class QuickActionCoordinator {
         self.core = core
     }
 
-    /// Launcher rows come and go with the switch; the Carbon bindings stay registered.
     func applyEnabled() {
         appIndex.setCommandsVisible(Self.launcherCommands, settings.quickActionsEnabled)
         applyCustomQuickActionsPresence()
@@ -267,7 +266,7 @@ final class QuickActionCoordinator {
             state.finish(text)
             if previewing { return }
             deliver(text, to: target, action: state.action)
-        } catch is CancellationError {
+        } catch let error where error is CancellationError || Task.isCancelled {
             return
         } catch let error as TextTranslator.Failure where error.needsDownload {
             // A HUD cannot say where the download lives, so this has to become a panel.

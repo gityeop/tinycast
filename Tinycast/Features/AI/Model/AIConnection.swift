@@ -29,8 +29,22 @@ enum AIProviderKind: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
-    var apiShape: AIHTTPConfiguration.APIShape {
-        self == .anthropic ? .anthropic : .openAICompatible
+    func apiShape(for baseURL: URL?) -> AIHTTPConfiguration.APIShape {
+        if self == .anthropic { return .anthropic }
+        if self == .openAI, baseURL?.host()?.lowercased() == "api.openai.com" {
+            return .openAIResponses
+        }
+        return .openAICompatible
+    }
+
+    /// A vendor's search tool exists only on its own endpoint; OpenRouter's plugin rides any model.
+    func offersWebSearch(at baseURL: URL?) -> Bool {
+        switch self {
+        case .openRouter: return true
+        case .openAI: return apiShape(for: baseURL) == .openAIResponses
+        case .anthropic: return baseURL?.host()?.lowercased() == "api.anthropic.com"
+        case .gemini, .openAICompatible: return false
+        }
     }
 }
 
@@ -87,7 +101,7 @@ struct AIConnection: Codable, Equatable, Identifiable, Sendable {
 
     /// A preset pointed away from its own API is a gateway, and only a gateway takes a thinking field.
     var takesThinkingField: Bool {
-        provider.apiShape == .openAICompatible
+        provider.apiShape(for: URL(string: baseURL)) == .openAICompatible
             && baseURL.trimmingCharacters(in: .whitespacesAndNewlines) != provider.defaultBaseURL
     }
 
@@ -137,7 +151,7 @@ struct AIConnection: Codable, Equatable, Identifiable, Sendable {
             images: provider != .openRouter || visionModels.contains(model),
             // Only the two shapes whose bodies Tinycast writes; a gateway bills the upload first.
             documents: provider == .openAI || provider == .anthropic,
-            webSearch: provider == .openRouter, tools: true)
+            webSearch: provider.offersWebSearch(at: URL(string: baseURL)), tools: true)
     }
 }
 
@@ -355,6 +369,7 @@ enum AIModelSelection: Codable, Equatable, Hashable, Sendable {
 struct AIHTTPConfiguration: Equatable, Sendable {
     enum APIShape: String, Sendable {
         case openAICompatible
+        case openAIResponses
         case anthropic
     }
 
@@ -375,10 +390,17 @@ struct AIHTTPConfiguration: Equatable, Sendable {
         self.disablesThinking = disablesThinking
     }
 
-    var shape: APIShape { provider.apiShape }
+    var shape: APIShape { provider.apiShape(for: baseURL) }
 
     var endpointURL: URL {
         switch shape {
+        case .openAIResponses:
+            if baseURL.path.hasSuffix("/responses") { return baseURL }
+            if baseURL.path.hasSuffix("/chat/completions") {
+                return baseURL.deletingLastPathComponent().deletingLastPathComponent()
+                    .appending(path: "responses")
+            }
+            return baseURL.appending(path: "responses")
         case .openAICompatible:
             if baseURL.path.hasSuffix("/chat/completions") { return baseURL }
             return baseURL.appending(path: "chat/completions")

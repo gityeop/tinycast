@@ -86,7 +86,7 @@ bottom with the model picker. ⌘J hands a Quick AI conversation to the window.
   effort. A pick also moves the app default, which is only what a *new* chat starts on. A chat whose
   route was removed in Settings answers on the default rather than failing
   (`AIChatCoordinator.model(for:)`), and keeps its stored pick in case the route comes back.
-- **Reasoning is shown, folded, and never resent.** `AIStreamEvent.reasoning` carries the text a route
+- **Reasoning is shown, folded, and never rebuilt from history.** `AIStreamEvent.reasoning` carries the text a route
   shares — OpenAI-shaped `reasoning` / `reasoning_content` / `reasoning_details`, Anthropic and
   Claude-CLI `thinking_delta`, Codex's reasoning summary — into `ChatMessage.reasoning`, a list of
   `ChatReasoning` blocks. Thinking that resumes after answer text opens a new block pinned at that
@@ -170,6 +170,10 @@ bottom with the model picker. ⌘J hands a Quick AI conversation to the window.
   rewrites the reader's own selected text and has nothing to call. A turn's tool messages stay inside
   the loop — what the transcript keeps is a `ChatToolUse` record, pinned at a text offset like a
   search, so `boundedContext` can never separate a stored call from its result.
+  The direct OpenAI API uses Responses. Its complete output items, including encrypted reasoning,
+  assistant phase and function-call IDs, travel with the next tool round inside `AIMessage.responseItems`.
+  They count against the turn's history ceiling and are discarded when the turn ends. Responses requests
+  set `store: false`; no response ID or server-side conversation becomes part of saved chat state.
 - **Every HTTP request uses a private ephemeral `URLSession` with no URL cache.** Provider traffic must
   not create a second credential or response cache on disk.
 - **A refusal shows what the provider said.** `HTTPAIProvider` reads a non-200 body before the turn
@@ -310,7 +314,7 @@ as `.codex`, so an existing selection survives the rename.
 | Grok | installed `grok --prompt-file` | user's Grok login |
 | OpenCode | installed `opencode run` | providers already configured in OpenCode |
 | Cursor | installed `agent -p --mode ask` | user's Cursor login |
-| OpenAI API | OpenAI Chat Completions | `https://api.openai.com/v1` |
+| OpenAI API | OpenAI Responses | `https://api.openai.com/v1` |
 | Anthropic Claude | Anthropic Messages | `https://api.anthropic.com` |
 | Google Gemini | Gemini's OpenAI-compatible API | `https://generativelanguage.googleapis.com/v1beta/openai` |
 | OpenRouter | OpenAI-compatible | `https://openrouter.ai/api/v1` |
@@ -320,6 +324,11 @@ The base URL stays editable for every preset because gateways and organization p
 destinations. `AIHTTPConfiguration.endpointURL` accepts a complete endpoint or appends the transport's
 completion path. Gemini requests identify Tinycast through `x-goog-api-client`; OpenRouter requests
 carry the app title.
+
+Only the OpenAI preset directed at `api.openai.com` uses Responses. An OpenAI preset pointed at a
+gateway, and the OpenAI Compatible preset at any address, retain Chat Completions. A saved direct
+OpenAI `/chat/completions` endpoint resolves to `/responses` without rewriting the saved connection.
+Model discovery also accepts a full `/responses` endpoint and still requests `/models`.
 
 Each connection has an ordered, deduplicated list of exact model identifiers. While its editor is open,
 Tinycast asks the configured provider for the models available to the entered key and uses the result
@@ -369,6 +378,14 @@ into answer text. `AIThinkTagDecoder` holds back a tag split across deltas, drop
 between the closing tag and the answer, and flushes an unclosed block as reasoning. Anthropic
 system messages are lifted into its top-level `system` field; the other HTTP routes keep system
 messages in the OpenAI message array.
+
+`AIResponsesDecoder` handles Responses text and refusal deltas, thinking activity, usage and
+terminal failures behind the same SSE parser. It releases function calls only after
+`response.completed`, using the complete `response.output` items rather than partially streamed
+arguments. A failed, incomplete or truncated response cannot release a tool call. Tool definitions
+set `strict: false` so the MCP server's optional parameters retain their existing meaning.
+The direct OpenAI route keeps the model's default reasoning and does not request visible summaries;
+its encrypted reasoning items are replayed between tool rounds independently of the thinking indicator.
 
 `AIProviderFactory` resolves the selection, validates an API endpoint, reads an API key at the last
 possible moment and returns `AppleIntelligenceProvider`, `HTTPAIProvider`, `CodexInstalledProvider`
@@ -685,6 +702,10 @@ next turn wants a different one — a server added or removed, or an OAuth token
 is not a turn and keeps whatever is already running. The account survives the relaunch because it
 was never the process's to begin with. See [MCP](mcp.md) for what goes on the launch line.
 
+Stdin writes run on a serial queue so a blocked server leaves the UI and request timeouts responsive.
+Cancelling, timing out or stopping a request releases its queued payload before the write begins.
+An in-flight frame finishes whole so the following JSON line remains readable.
+
 `CodexTurnRunner` is the generation half behind `CodexInstalledProvider`.
 
 It keeps an ephemeral thread per conversation while the helper stays running, preserving the web
@@ -747,9 +768,9 @@ transport code at all.
 | OpenCode command | never | never | never | the global config still loads — `permission: deny` refuses the call |
 | Cursor command | never | never | never | the global config still loads — ask mode and withheld approval refuse the call |
 | OpenRouter | `plugins: [{id: "web"}]` — OpenRouter's own layer, any model | `image_url` part, only for models whose catalog lists the `image` modality | never yet — its catalog publishes a `file` modality Tinycast does not read | `tools` + `role: "tool"` turns |
-| OpenAI | not offered | `image_url` part, assumed supported | `file` part with `filename` and a `file_data` data URL | `tools` + `role: "tool"` turns |
+| OpenAI | the hosted `web_search` tool on the Responses route — never on a gateway | `image_url` part, assumed supported | `file` part with `filename` and a `file_data` data URL | `tools` + `role: "tool"` turns |
 | Gemini / compatible | not offered | `image_url` part, assumed supported | never — a gateway that has not implemented the part bills the upload before rejecting it | `tools` + `role: "tool"` turns; a call's `extra_content.google.thought_signature` goes back unchanged, or Gemini 3 rejects the next turn |
-| Anthropic | not offered | base64 `image` block | base64 `document` block, ahead of the text block | `tools` + `tool_use` / `tool_result` blocks |
+| Anthropic | the `web_search_20250305` server tool, five searches a turn, at `api.anthropic.com` only | base64 `image` block | base64 `document` block, ahead of the text block | `tools` + `tool_use` / `tool_result` blocks |
 
 A search is part of the reply, not a status: `item/started` for a `webSearch` item appends a
 `ChatSearch` to the streaming message pinned at the text length so far, `item/completed` (or the
@@ -757,8 +778,14 @@ next text delta, or the turn ending) marks it finished and fills in the query if
 carry it. `ChatMessage.segments` splits the text around its searches so the transcript renders
 text, a search row (spinner → globe, "Searching web" → "Searched web · query"), then the rest, in
 the order it happened. Searches persist in `message_searches`. OpenRouter's web plugin is invisible
-to the stream, so it shows none. The web-search instructions ask for citations linked by the
-publication's name — the model otherwise labels them "Read more".
+to the stream, so it shows none. OpenAI's `web_search_call` items and Anthropic's `server_tool_use`
+/ `web_search_tool_result` blocks map to the same start and finish. Both APIs report citations
+beside the text — `url_citation` annotations and `citations_delta` — so `AICitationLinker` inlines
+each as a host-labelled Markdown link after the span it cites, unless the reply already links that
+page, which is what `ChatReferences` reads as a source. Gemini's OpenAI-compatible endpoint has no
+search parameter, so it offers none. An Anthropic `pause_turn` ends the reply where it paused.
+The web-search instructions ask for citations linked by the publication's name — the model
+otherwise labels them "Read more".
 
 `AIModelCapabilities` says what the footer may offer for the selected model. OpenRouter is the only
 catalog that reports `architecture.input_modalities`, so it is the only provider gated on it:
