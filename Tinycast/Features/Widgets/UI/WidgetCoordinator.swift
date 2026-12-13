@@ -30,6 +30,7 @@ struct WidgetPage {
 @MainActor @Observable
 final class WidgetCoordinator {
     unowned let core: AppCore
+    let systemMonitor = WidgetSystemMonitor()
     let weather = WidgetWeather()
     let playback = WidgetPlayback()
     var focusEnd: Date?
@@ -55,6 +56,7 @@ final class WidgetCoordinator {
 
     var options: [WidgetOption] {
         [
+            WidgetOption(id: "system", title: "System", symbol: "cpu"),
             WidgetOption(id: "clock", title: "Local Time", symbol: "clock"),
             WidgetOption(id: "world", title: "World Clock", symbol: "globe"),
             WidgetOption(id: "countdown", title: "Countdown", symbol: "calendar.badge.clock"),
@@ -149,6 +151,11 @@ final class WidgetCoordinator {
     func menu(for id: String, page: WidgetPage) -> PopoverMenuContent {
         var items = page.menu
         let title = options.first { $0.id == id }?.title
+        if page.pages > 1 {
+            items.append(.init(title: "Next Page", systemImage: "chevron.down", shortcut: "⇧⌘↓") {
+                self.changePage(id, delta: 1, total: page.pages)
+            })
+        }
         for delta in [-1, 1] {
             let left = delta < 0
             var moved = layout

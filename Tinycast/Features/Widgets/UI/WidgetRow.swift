@@ -45,6 +45,9 @@ struct WidgetRow: View {
         .task(id: active && row.ids.contains("notes") && settings.notesEnabled) {
             if active && row.ids.contains("notes") { await widgets.loadNotes() }
         }
+        .task(id: active && row.ids.contains("system")) {
+            if active && row.ids.contains("system") { await widgets.systemMonitor.observe() }
+        }
         .task(id: weatherKey) {
             guard !weatherKey.isEmpty else { return }
             repeat {
