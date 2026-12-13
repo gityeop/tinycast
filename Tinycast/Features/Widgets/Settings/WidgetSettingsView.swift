@@ -40,6 +40,18 @@ struct WidgetSettingsView: View {
                     + "Use ↑ in full search or ↓ in compact search.")
             }
             WidgetDateSettings()
+            if widgets.layout.ids.contains("recent") {
+                Section {
+                    Toggle("Include Downloads", isOn: $settings.widgetDownloadsEnabled)
+                    if settings.widgetDownloadsEnabled && widgets.recentFiles.downloadsDenied {
+                        Button("Open Files & Folders Privacy Settings") { widgets.openFilesPrivacy() }
+                    }
+                } header: {
+                    Text("Recent Files")
+                } footer: {
+                    Text("Shows files opened in the last 30 days. Enabling Downloads lets macOS ask for folder access.")
+                }
+            }
             if widgets.layout.ids.contains("weather") {
                 Section {
                     HStack {

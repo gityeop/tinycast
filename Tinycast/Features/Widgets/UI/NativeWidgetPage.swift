@@ -7,6 +7,7 @@ extension WidgetCoordinator {
             .init(title: id.name, systemImage: "arrow.up.right") { core.launcherCoordinator.runCommand(id, reveal: true) }
         }
         switch slot.id {
+        case "recent": return recentPage(slot, page: page)
         case "system":
             let count = slot.units < 6 ? 2 : 1
             let start = count == 2 ? min(1, page) * 2 : 0

@@ -8,6 +8,7 @@ enum WidgetTests {
         precondition(WidgetSystem.Ticks(busy: 10, idle: 25).usage(since: start) == 0.25)
         let system = WidgetSystem(cpu: 0.2, memory: 0.8, battery: nil, free: 25, capacity: 100)
         precondition(system.readings.map(\.value) == ["20%", "80%", "—", "25%"])
+        checkFiles()
         checkDates()
         checkWidths()
         var row = WidgetLayout()
@@ -38,6 +39,16 @@ enum WidgetTests {
         precondition(WidgetPageStyle.tiles.pages(units: 3, count: 10) == 4)
         precondition(WidgetPageStyle.stats.capacity(units: 8) == 3)
         precondition(WidgetPageStyle.gauges.capacity(units: 4) == 2)
+    }
+
+    private static func checkFiles() {
+        func file(_ name: String, _ time: Double) -> WidgetRecentFile {
+            .init(url: URL(filePath: "/sample/" + name, directoryHint: .notDirectory),
+                  date: Date(timeIntervalSince1970: time))
+        }
+        let files = [file("older", 1), file("a", 0), file("a", 3), file(".secret", 8), file("a.part", 9)]
+        precondition(WidgetRecentFile.newest(files) == [file("a", 3), file("older", 1)])
+        precondition(WidgetRecentFile.newest((0..<20).map { file(String($0), Double($0)) }).count == 12)
     }
 
     private static func checkDates() {

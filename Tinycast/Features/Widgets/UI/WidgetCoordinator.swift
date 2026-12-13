@@ -30,6 +30,8 @@ struct WidgetPage {
 @MainActor @Observable
 final class WidgetCoordinator {
     unowned let core: AppCore
+    let recentFiles = WidgetRecentFiles()
+    var fileRefresh = 0
     let systemMonitor = WidgetSystemMonitor()
     let weather = WidgetWeather()
     let playback = WidgetPlayback()
@@ -56,6 +58,7 @@ final class WidgetCoordinator {
 
     var options: [WidgetOption] {
         [
+            WidgetOption(id: "recent", title: "Recent Files", symbol: "doc.on.doc"),
             WidgetOption(id: "system", title: "System", symbol: "cpu"),
             WidgetOption(id: "clock", title: "Local Time", symbol: "clock"),
             WidgetOption(id: "world", title: "World Clock", symbol: "globe"),

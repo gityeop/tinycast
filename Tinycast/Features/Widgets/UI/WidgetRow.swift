@@ -48,6 +48,10 @@ struct WidgetRow: View {
         .task(id: active && row.ids.contains("system")) {
             if active && row.ids.contains("system") { await widgets.systemMonitor.observe() }
         }
+        .task(id: recentFilesKey) {
+            guard !recentFilesKey.isEmpty else { return }
+            await widgets.recentFiles.load(includeDownloads: settings.widgetDownloadsEnabled)
+        }
         .task(id: weatherKey) {
             guard !weatherKey.isEmpty else { return }
             repeat {
@@ -55,6 +59,11 @@ struct WidgetRow: View {
                 do { try await Task.sleep(for: .seconds(900)) } catch { return }
             } while !Task.isCancelled
         }
+    }
+
+    private var recentFilesKey: String {
+        guard active, row.ids.contains("recent") else { return "" }
+        return "\(widgets.fileRefresh):\(settings.widgetDownloadsEnabled)"
     }
 
     private var weatherKey: String {

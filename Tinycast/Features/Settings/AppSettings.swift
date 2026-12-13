@@ -226,6 +226,9 @@ final class AppSettings {
         }
     }
 
+    var widgetDownloadsEnabled: Bool {
+        didSet { defaults.set(widgetDownloadsEnabled, forKey: Key.widgetDownloadsEnabled.rawValue) }
+    }
     var worldClockCities: [String] {
         didSet { defaults.set(worldClockCities, forKey: Key.worldClockCities.rawValue) }
     }
@@ -658,6 +661,7 @@ final class AppSettings {
         interfaceSize =
             defaults.string(forKey: Key.interfaceSize.rawValue).flatMap(InterfaceSize.init)
             ?? .standard
+        widgetDownloadsEnabled = defaults.bool(forKey: Key.widgetDownloadsEnabled.rawValue)
         worldClockCities = defaults.stringArray(forKey: Key.worldClockCities.rawValue) ?? WidgetCities.initial
         countdownDates = defaults.stringArray(forKey: Key.countdownDates.rawValue) ?? []
         widgetLayout = defaults.stringArray(forKey: Key.widgetLayout.rawValue) ?? []
