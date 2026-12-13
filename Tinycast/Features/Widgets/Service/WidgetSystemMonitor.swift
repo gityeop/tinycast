@@ -10,7 +10,9 @@ final class WidgetSystemMonitor {
         var previous: WidgetSystem.Ticks?
         repeat {
             let (ticks, sample) = await Task.detached(priority: .utility) { [previous] in
-                let ticks = Self.ticks()
+                let host = mach_host_self()
+                defer { mach_port_deallocate(mach_task_self_, host) }
+                let ticks = Self.ticks(host)
                 let volume = URL(filePath: "/").standardizedFileURL
                 var space: URLResourceValues?
                 do {
@@ -19,7 +21,7 @@ final class WidgetSystemMonitor {
                     Logger().error("Volume capacity: \(error.localizedDescription, privacy: .private)")
                 }
                 let sample = WidgetSystem(
-                    cpu: previous.flatMap { ticks?.usage(since: $0) }, memory: Self.memory(), battery: Self.battery(),
+                    cpu: previous.flatMap { ticks?.usage(since: $0) }, memory: Self.memory(host), battery: Self.battery(),
                     free: space?.volumeAvailableCapacity.map(Int64.init), capacity: space?.volumeTotalCapacity.map(Int64.init))
                 return (ticks, sample)
             }.value
@@ -31,12 +33,12 @@ final class WidgetSystemMonitor {
         } while !Task.isCancelled
     }
 
-    nonisolated private static func ticks() -> WidgetSystem.Ticks? {
+    nonisolated private static func ticks(_ host: host_t) -> WidgetSystem.Ticks? {
         var load = host_cpu_load_info()
         var count = mach_msg_type_number_t(MemoryLayout.size(ofValue: load) / MemoryLayout<integer_t>.stride)
         let status = withUnsafeMutablePointer(to: &load) { pointer in
             pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                host_statistics(mach_host_self(), HOST_CPU_LOAD_INFO, $0, &count)
+                host_statistics(host, HOST_CPU_LOAD_INFO, $0, &count)
             }
         }
         guard status == KERN_SUCCESS else { return nil }
@@ -44,12 +46,12 @@ final class WidgetSystemMonitor {
         return .init(busy: user &+ system &+ nice, idle: idle)
     }
 
-    nonisolated private static func memory() -> Double? {
+    nonisolated private static func memory(_ host: host_t) -> Double? {
         var stats = vm_statistics64_data_t()
         var count = mach_msg_type_number_t(MemoryLayout.size(ofValue: stats) / MemoryLayout<integer_t>.stride)
         let status = withUnsafeMutablePointer(to: &stats) { pointer in
             pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                host_statistics64(mach_host_self(), HOST_VM_INFO64, $0, &count)
+                host_statistics64(host, HOST_VM_INFO64, $0, &count)
             }
         }
         guard status == KERN_SUCCESS else { return nil }

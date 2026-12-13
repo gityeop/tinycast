@@ -60,7 +60,8 @@ struct WidgetDateSettings: View {
                         if editing != nil { Button("Cancel", action: clear) }
                         Spacer()
                         Button(editing == nil ? "Add Date" : "Save Date", action: save)
-                            .disabled(candidate.title.isEmpty || settings.countdownDates.contains(candidate.record(calendar: calendar)))
+                            .disabled(candidate.title.isEmpty ||
+                                settings.countdownDates.contains(candidate.record(calendar: calendar)))
                     }
                 }
             }

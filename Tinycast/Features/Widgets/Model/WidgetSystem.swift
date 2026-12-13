@@ -15,7 +15,7 @@ struct WidgetSystem: Sendable {
     struct Reading: Sendable, Identifiable {
         let id: String
         let fraction: Double?
-        var detail: String? = nil
+        var detail: String?
         var value: String { fraction.map { "\(Int(($0 * 100).rounded()))%" } ?? "—" }
     }
 
