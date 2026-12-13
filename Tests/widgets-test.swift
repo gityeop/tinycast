@@ -3,6 +3,7 @@ import Foundation
 @main
 enum WidgetTests {
     static func main() {
+        checkDates()
         checkWidths()
         var row = WidgetLayout()
         for id in ["clock", "notes", "agenda", "links", "extra"] { row.toggle(id) }
@@ -32,6 +33,25 @@ enum WidgetTests {
         precondition(WidgetPageStyle.tiles.pages(units: 3, count: 10) == 4)
         precondition(WidgetPageStyle.stats.capacity(units: 8) == 3)
         precondition(WidgetPageStyle.gauges.capacity(units: 4) == 2)
+    }
+
+    private static func checkDates() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        let from = calendar.date(from: DateComponents(year: 2026, month: 3, day: 8, hour: 23))!
+        let record = "2026-03-09:Project: launch"
+        let day = WidgetMilestone(record: record, calendar: calendar)!
+        precondition(day.days(from: from, calendar: calendar) == 1)
+        precondition(day.badge(from: day.date, calendar: calendar) == "D-Day")
+        precondition(day.badge(from: day.date.addingTimeInterval(86400), calendar: calendar) == "D+1")
+        precondition(!WidgetMilestone.valid([record, record], calendar: calendar))
+        precondition(!WidgetMilestone.valid(["2026-02-29:Bad"], calendar: calendar))
+        precondition(WidgetCities.valid(WidgetCities.initial))
+        precondition(!WidgetCities.valid(["Asia/Seoul", "Asia/Seoul"]))
+        precondition(!WidgetCities.valid(["Asia/Seoul", "Unknown/Zone"]))
+        let seoul = TimeZone(identifier: "Asia/Seoul")!
+        precondition(WidgetCities.dayOffset(at: from, zone: seoul, local: calendar) == 1)
+        precondition(WidgetCities.name("America/New_York") == "New York")
     }
 
     private static func checkWidths() {

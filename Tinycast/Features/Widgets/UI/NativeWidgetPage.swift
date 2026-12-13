@@ -7,6 +7,8 @@ extension WidgetCoordinator {
             .init(title: id.name, systemImage: "arrow.up.right") { core.launcherCoordinator.runCommand(id, reveal: true) }
         }
         switch slot.id {
+        case "world": return worldPage(slot, page: page)
+        case "countdown": return countdownPage(slot, page: page)
         case "clock":
             return WidgetPage(actions: [
                 .init(title: "Copy Time", systemImage: "doc.on.doc") {

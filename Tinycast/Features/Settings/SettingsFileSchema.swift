@@ -37,6 +37,10 @@ enum SettingsFileSchema {
         case .supportReminders: return bind(settings, \.supportRemindersEnabled)
         case .appearance: return bind(settings, \.appearance)
         case .interfaceSize: return bind(settings, \.interfaceSize)
+        case .worldClockCities: return bind(settings, \.worldClockCities) { WidgetCities.valid($0) ? $0 : nil }
+        case .countdownDates: return bind(settings, \.countdownDates) {
+            WidgetMilestone.valid($0, calendar: Calendar(identifier: .gregorian)) ? $0 : nil
+        }
         case .widgetLayout: return bind(settings, \.widgetLayout) { WidgetLayout($0)?.records }
         case .widgetsHidden: return bind(settings, \.widgetsHidden)
         case .weatherCity: return bind(settings, \.weatherCity)

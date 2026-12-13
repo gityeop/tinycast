@@ -19,6 +19,8 @@ enum SettingsBackupCoverage {
         "appearance": .appearance,
         "calcNumberStyle": .calcNumberStyle,
         "interfaceSize": .interfaceSize,
+        "worldClockCities": .worldClockCities,
+        "countdownDates": .countdownDates,
         "widgetLayout": .widgetLayout,
         "widgetsHidden": .widgetsHidden,
         "weatherCity": .weatherCity,

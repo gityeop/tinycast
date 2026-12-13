@@ -19,6 +19,8 @@ enum AppSettingsKey: String, CaseIterable {
     case appearance = "appearance"
     case calcNumberStyle = "calculatorNumberStyle"
     case interfaceSize = "interfaceSize"
+    case worldClockCities = "worldClockCities"
+    case countdownDates = "countdownDates"
     case widgetLayout = "widgetLayout"
     case widgetsHidden = "widgetsHidden"
     case weatherCity = "weatherCity"

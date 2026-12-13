@@ -39,6 +39,7 @@ struct WidgetSettingsView: View {
                 Text("Drag to reorder, drag a gap to resize or drop onto the controls to remove. "
                     + "Use ↑ in full search or ↓ in compact search.")
             }
+            WidgetDateSettings()
             if widgets.layout.ids.contains("weather") {
                 Section {
                     HStack {

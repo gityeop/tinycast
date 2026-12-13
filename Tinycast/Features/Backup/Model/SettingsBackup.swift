@@ -37,6 +37,8 @@ struct SettingsBackup: Codable {
         var calcNumberStyle: String?
         var interfaceSize: String?
         var compactMode: Bool?
+        var worldClockCities: [String]?
+        var countdownDates: [String]?
         var widgetLayout: [String]?
         var widgetsHidden: Bool?
         var weatherCity: String?
@@ -152,6 +154,8 @@ extension SettingsBackup {
             calcNumberStyle: s.calcNumberStyle.rawValue,
             interfaceSize: s.interfaceSize.rawValue,
             compactMode: s.compactMode,
+            worldClockCities: s.worldClockCities,
+            countdownDates: s.countdownDates,
             widgetLayout: s.widgetLayout,
             widgetsHidden: s.widgetsHidden,
             weatherCity: s.weatherCity,
@@ -374,6 +378,10 @@ extension SettingsBackup {
         if let flag = s.compactMode {
             settings.compactMode = flag
             count += 1
+        }
+        if let cities = s.worldClockCities, WidgetCities.valid(cities) { settings.worldClockCities = cities }
+        if let dates = s.countdownDates, WidgetMilestone.valid(dates, calendar: Calendar(identifier: .gregorian)) {
+            settings.countdownDates = dates
         }
         if let value = s.widgetLayout, WidgetLayout(value) != nil { settings.widgetLayout = value }
         if let value = s.widgetsHidden { settings.widgetsHidden = value }

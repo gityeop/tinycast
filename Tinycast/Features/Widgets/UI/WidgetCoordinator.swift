@@ -56,6 +56,8 @@ final class WidgetCoordinator {
     var options: [WidgetOption] {
         [
             WidgetOption(id: "clock", title: "Local Time", symbol: "clock"),
+            WidgetOption(id: "world", title: "World Clock", symbol: "globe"),
+            WidgetOption(id: "countdown", title: "Countdown", symbol: "calendar.badge.clock"),
             WidgetOption(id: "weather", title: "City Forecast", symbol: "cloud.sun"),
             WidgetOption(id: "player", title: "Playback", symbol: "music.note"),
             WidgetOption(id: "focus", title: "Focus Timer", symbol: "timer"),

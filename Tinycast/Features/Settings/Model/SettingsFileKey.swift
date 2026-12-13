@@ -21,6 +21,8 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case calcNumberStyle = "calculator.numberStyle"
     case launcherShowsSuggestions = "search.showsSuggestions"
     case rootSearchSensitivity = "search.sensitivity"
+    case worldClockCities = "widgets.worldClockCities"
+    case countdownDates = "widgets.countdownDates"
     case widgetLayout = "widgets.layout"
     case widgetsHidden = "widgets.hidden"
     case weatherCity = "widgets.weatherCity"
