@@ -37,6 +37,11 @@ enum SettingsFileSchema {
         case .supportReminders: return bind(settings, \.supportRemindersEnabled)
         case .appearance: return bind(settings, \.appearance)
         case .interfaceSize: return bind(settings, \.interfaceSize)
+        case .widgetLayout: return bind(settings, \.widgetLayout) { WidgetLayout($0)?.records }
+        case .widgetsHidden: return bind(settings, \.widgetsHidden)
+        case .weatherCity: return bind(settings, \.weatherCity)
+        case .weatherFahrenheit: return bind(settings, \.weatherFahrenheit)
+        case .widgetCommands: return launcher.commandsBinding(for: key, owner: .widgets)
         case .compactMode: return bind(settings, \.compactMode)
         case .showFavoritesInCompactMode: return bind(settings, \.showFavoritesInCompactMode)
         case .openOnCursorScreen: return bind(settings, \.openOnCursorScreen)

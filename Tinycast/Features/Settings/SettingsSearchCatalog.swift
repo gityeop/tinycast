@@ -114,6 +114,7 @@ enum SettingsSearchCatalog {
         + backup + about
 
     private static let general: [SettingsSearchEntry] = [
+        .init(pane: .widgets, keywords: ["cards", "clock", "weather", "music", "agenda"]),
         .init(pane: .general, keywords: ["preferences", "settings"]),
         .init(
             .generalGlobalShortcuts, "App Launcher",

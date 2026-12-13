@@ -86,6 +86,7 @@ extension SettingsAnchor {
     static let emojiCommands = Self(tab: .emoji, title: "Commands")
     static let emojiAppearance = Self(tab: .emoji, title: "Appearance")
 
+    static let widgetCommands = Self(tab: .widgets, title: "Commands")
     static let calendarCalendar = Self(tab: .calendar, title: "Calendar")
     static let calendarCommands = Self(tab: .calendar, title: "Commands")
     static let calendarSchedule = Self(tab: .calendar, title: "Schedule")

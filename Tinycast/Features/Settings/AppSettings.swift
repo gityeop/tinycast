@@ -226,6 +226,19 @@ final class AppSettings {
         }
     }
 
+    var widgetLayout: [String] {
+        didSet { defaults.set(widgetLayout, forKey: Key.widgetLayout.rawValue) }
+    }
+    var widgetsHidden: Bool {
+        didSet { defaults.set(widgetsHidden, forKey: Key.widgetsHidden.rawValue) }
+    }
+    var weatherCity: String {
+        didSet { defaults.set(weatherCity, forKey: Key.weatherCity.rawValue) }
+    }
+    var weatherFahrenheit: Bool {
+        didSet { defaults.set(weatherFahrenheit, forKey: Key.weatherFahrenheit.rawValue) }
+    }
+
     /// Summon the launcher as a slim search bar that expands into the full list on typing.
     var compactMode: Bool {
         didSet { defaults.set(compactMode, forKey: Key.compactMode.rawValue) }
@@ -639,6 +652,10 @@ final class AppSettings {
         interfaceSize =
             defaults.string(forKey: Key.interfaceSize.rawValue).flatMap(InterfaceSize.init)
             ?? .standard
+        widgetLayout = defaults.stringArray(forKey: Key.widgetLayout.rawValue) ?? []
+        widgetsHidden = defaults.bool(forKey: Key.widgetsHidden.rawValue)
+        weatherCity = defaults.string(forKey: Key.weatherCity.rawValue) ?? ""
+        weatherFahrenheit = defaults.bool(forKey: Key.weatherFahrenheit.rawValue)
         compactMode = defaults.bool(forKey: Key.compactMode.rawValue)
         // Defaults to true, so absence must be distinguished from a stored `false`.
         showFavoritesInCompactMode =

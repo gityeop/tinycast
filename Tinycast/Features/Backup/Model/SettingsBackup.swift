@@ -37,6 +37,10 @@ struct SettingsBackup: Codable {
         var calcNumberStyle: String?
         var interfaceSize: String?
         var compactMode: Bool?
+        var widgetLayout: [String]?
+        var widgetsHidden: Bool?
+        var weatherCity: String?
+        var weatherFahrenheit: Bool?
         var showFavoritesInCompactMode: Bool?
         var searchScopes: [String]?
         var launcherShowsSuggestions: Bool?
@@ -148,6 +152,10 @@ extension SettingsBackup {
             calcNumberStyle: s.calcNumberStyle.rawValue,
             interfaceSize: s.interfaceSize.rawValue,
             compactMode: s.compactMode,
+            widgetLayout: s.widgetLayout,
+            widgetsHidden: s.widgetsHidden,
+            weatherCity: s.weatherCity,
+            weatherFahrenheit: s.weatherFahrenheit,
             showFavoritesInCompactMode: s.showFavoritesInCompactMode,
             searchScopes: s.searchScopes,
             launcherShowsSuggestions: s.launcherShowsSuggestions,
@@ -367,6 +375,10 @@ extension SettingsBackup {
             settings.compactMode = flag
             count += 1
         }
+        if let value = s.widgetLayout, WidgetLayout(value) != nil { settings.widgetLayout = value }
+        if let value = s.widgetsHidden { settings.widgetsHidden = value }
+        if let value = s.weatherCity { settings.weatherCity = value }
+        if let value = s.weatherFahrenheit { settings.weatherFahrenheit = value }
         if let flag = s.showFavoritesInCompactMode {
             settings.showFavoritesInCompactMode = flag
             count += 1
