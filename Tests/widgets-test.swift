@@ -10,6 +10,7 @@ enum WidgetTests {
         let system = WidgetSystem(cpu: 0.2, memory: 0.8, battery: nil, free: 25, capacity: 100)
         precondition(system.readings.map(\.id) == ["CPU", "RAM", "Battery", "Disk free"])
         precondition(system.readings.map(\.value) == ["20%", "80%", "—", "25%"])
+        checkSystemLayout(system)
         checkPlans()
         checkFiles()
         checkDates()
@@ -49,6 +50,22 @@ enum WidgetTests {
         precondition(WidgetPageStyle.tiles.pages(units: 3, count: 10) == 4)
         precondition(WidgetPageStyle.stats.capacity(units: 8) == 3)
         precondition(WidgetPageStyle.gauges.capacity(units: 4) == 2)
+    }
+
+    private static func checkSystemLayout(_ system: WidgetSystem) {
+        for units in 2...4 {
+            let first = WidgetSystem.Layout(units: units, page: 0)
+            let second = WidgetSystem.Layout(units: units, page: 1)
+            precondition(first.pages == 2 && second.pages == 2)
+            precondition(system.readings[first.visible].map(\.id) == ["CPU", "RAM"])
+            precondition(system.readings[second.visible].map(\.id) == ["Battery", "Disk free"])
+        }
+        for units in [5, 6, 8, 9, 12] {
+            for page in 0...1 {
+                let layout = WidgetSystem.Layout(units: units, page: page)
+                precondition(layout.pages == 1 && layout.visible == system.readings.indices)
+            }
+        }
     }
 
     private static func checkDragging() {

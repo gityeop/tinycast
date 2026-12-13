@@ -55,6 +55,8 @@ and Return or Space toggles a choice. ⌘↓ expands compact search directly.
   to the forecast endpoint. Data is held in memory for 15 minutes. Times use the Mac's zone.
 - System refreshes every three seconds while visible. CPU is busy time between samples.
   RAM counts active, wired and compressed pages. Battery and free disk space use macOS readings.
+  At 5 of 12 units or wider, all four gauges share one row without page dots in compact
+  and expanded search. Narrower cards page between CPU and RAM, then Battery and Disk free.
   A dash marks a missing reading. Return opens Activity Monitor.
 - World Clock shows two to four time zones. Choose cities under Settings → Widgets.
   A signed day offset marks a different calendar day. Select a city to copy its time.
