@@ -121,7 +121,21 @@ struct WidgetRow: View {
     private func grip(_ id: String, width: CGFloat) -> some View {
         let dragging = resize?.id == id
         let side = metrics.scaled(13)
-        return Path { path in
+        return Color.clear
+            .frame(width: metrics.scaled(28), height: metrics.scaled(28))
+            .overlay(alignment: .center) {
+                if dragging || isHovered(id) { corner(side: side, dragging: dragging).allowsHitTesting(false) }
+            }
+            .contentShape(Rectangle())
+            .background(WidgetResizeCursor())
+            .highPriorityGesture(drag(id, width: width))
+            .help("Drag left to narrow or right to widen")
+            .accessibilityLabel("Resize card")
+            .accessibilityAdjustableAction { widgets.resize(id, by: $0 == .increment ? 1 : -1) }
+    }
+
+    private func corner(side: CGFloat, dragging: Bool) -> some View {
+        Path { path in
             path.move(to: CGPoint(x: 0, y: side))
             path.addQuadCurve(to: CGPoint(x: side, y: 0), control: CGPoint(x: side, y: side))
         }
@@ -130,14 +144,6 @@ struct WidgetRow: View {
         .foregroundStyle(dragging ? Color.accentColor : Theme.Colors.textPrimary)
         .padding(metrics.spacing.xs)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: metrics.radius.card))
-        .frame(width: metrics.scaled(28), height: metrics.scaled(28))
-        .contentShape(Rectangle())
-        .opacity(dragging || isHovered(id) ? 1 : 0)
-        .background(WidgetResizeCursor())
-        .highPriorityGesture(drag(id, width: width))
-        .help("Drag left to narrow or right to widen")
-        .accessibilityLabel("Resize card")
-        .accessibilityAdjustableAction { widgets.resize(id, by: $0 == .increment ? 1 : -1) }
     }
 
     @ViewBuilder
