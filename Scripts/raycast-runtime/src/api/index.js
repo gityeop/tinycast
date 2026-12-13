@@ -1,6 +1,6 @@
 // Assembles the module an extension gets from `require("@raycast/api")`.
 
-import { Action, ActionPanel, Detail, Form, Grid, List, MenuBarExtra, Navigation, setActionEffects, useNavigation } from "./components.js";
+import { Action, ActionPanel, Detail, Form, Grid, List, MenuBarExtra, Widget, Navigation, setActionEffects, useNavigation } from "./components.js";
 import * as enums from "./enums.generated.js";
 import { OAuth } from "./oauth.js";
 import * as system from "./system.js";
@@ -103,6 +103,7 @@ export const raycastApi = {
   ActionPanel,
   Action,
   MenuBarExtra,
+  Widget,
   Icon: flatEnums.Icon,
   Color: flatEnums.Color,
   Image,

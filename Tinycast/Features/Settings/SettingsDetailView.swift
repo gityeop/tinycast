@@ -8,6 +8,7 @@ struct SettingsDetailView: View {
         // Not a `TabView`: `NSTabView` re-hosts on selection and breaks the recorder.
         Group {
             switch navigation.tab {
+            case .widgets: WidgetSettingsView()
             case .general: GeneralSettingsView()
             case .applications: ApplicationsSettingsView()
             case .systemSettings: SystemSettingsSettingsView()

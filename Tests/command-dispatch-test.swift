@@ -30,6 +30,15 @@ struct CommandDispatchTests {
             windowSwitchCoordinator: feature, notesCoordinator: notes,
             extensionCoordinator: feature, calendarCoordinator: feature, core: core)
 
+        coordinator.runCommand(.manageWidgets)
+        coordinator.runCommand(.toggleWidgets)
+        check("empty row opens configuration", feature.calls == ["widgets", "widgets"])
+        core.settings.widgetLayout = ["12:clock"]
+        coordinator.runCommand(.toggleWidgets)
+        check("hide retains layout", core.settings.widgetsHidden && core.settings.widgetLayout == ["12:clock"])
+        coordinator.runCommand(.toggleWidgets)
+        check("second toggle restores row", !core.settings.widgetsHidden)
+
         for (command, mode) in [
             (CommandID.calculatorHistory, PaletteMode.calculatorHistory), (.clipboardHistory, .clipboard),
             (.searchEmoji, .emoji), (.searchQuicklinks, .quicklinks)
@@ -222,7 +231,10 @@ final class DispatchProbe {
     func importQuicklinks() async {}
     func exportQuicklinks() async {}
     func showBackupSettings() {}
-    func showSettings() {}
+    enum Tab { case widgets }
+    func showSettings(tab: Tab? = nil) {
+        if tab == .widgets { calls.append("widgets") }
+    }
     func showAbout() {}
 }
 typealias SettingsCoordinator = DispatchProbe
@@ -260,6 +272,11 @@ final class ExtensionManager {
 
 @MainActor
 final class AppCore {
+    struct Settings {
+        var widgetLayout: [String] = []
+        var widgetsHidden = false
+    }
+    var settings = Settings()
     let quickAICoordinator = DispatchProbe()
     let aiChatCoordinator = DispatchProbe()
     let quickActionCoordinator = DispatchProbe()

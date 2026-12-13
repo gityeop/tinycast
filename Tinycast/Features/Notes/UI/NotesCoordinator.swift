@@ -5,7 +5,8 @@ import OSLog
 @MainActor
 @Observable
 final class NotesCoordinator {
-    private enum Presentation {
+    private enum Presentation: Equatable {
+        case note(NoteID)
         case editor
         case create
         case search
@@ -129,6 +130,10 @@ final class NotesCoordinator {
         } else {
             request(.editor)
         }
+    }
+
+    func openNote(_ id: NoteID) {
+        request(.note(id))
     }
 
     func show() {
@@ -449,6 +454,12 @@ final class NotesCoordinator {
 
     private func present(_ presentation: Presentation) async {
         switch presentation {
+        case .note(let id):
+            let generation = presentationGeneration
+            guard await store.select(id), settings.notesEnabled, !Task.isCancelled,
+                generation == presentationGeneration else { return }
+            closeSwitcher()
+            windowController.show(focusEditor: true)
         case .editor:
             closeSwitcher()
             windowController.show(focusEditor: true)

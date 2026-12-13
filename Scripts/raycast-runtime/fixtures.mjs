@@ -909,6 +909,26 @@ export async function runFixtures() {
     "window.endSystemDialog": () => canceledDialogEvents.push("end"),
     "feedback.showHUD": ([title]) => canceledDialogEvents.push(title),
   } });
+  await run("Widget item and card actions", `
+    import { Widget, ActionPanel, Action } from "@raycast/api";
+    import { useState } from "react";
+    export default function Test() {
+      const [n, setN] = useState(0);
+      const actions = <ActionPanel><Action title="Add" onAction={() => setN(n + 1)} /></ActionPanel>;
+      return <Widget.List isLoading={false} layout={Widget.List.Layout.Rows} actions={actions}>
+        <Widget.EmptyState title="Empty" />
+        <Widget.List.Item id="a" title={"Value " + n} actions={actions} />
+      </Widget.List>;
+    }
+  `, "view", async (harness) => {
+    const widget = harness.state.trees.at(-1).children[0].children[0];
+    check("widget and layout", widget.type === "Widget.List" && widget.props.layout === "rows");
+    check("widget actions", widget.props.actions.type === "ActionPanel");
+    harness.dispatch("s1", widget.children[1].props.actions.children[0].props.onAction.$fn);
+    await wait();
+    check("item updates widget", JSON.stringify(harness.state.trees.at(-1)).includes("Value 1"));
+  });
+
   await run("List with sections, actions and a dropdown", listSource, "view", async (harness) => {
     const tree = harness.state.trees.at(-1);
     const dump = tree ? describeTree(tree) : "";

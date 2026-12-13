@@ -6,6 +6,7 @@ import AppKit
 final class AppCore {
     static let shared = AppCore()
 
+    @ObservationIgnored private(set) lazy var widgets = WidgetCoordinator(core: self)
     let launcherRanking: LauncherRankingStore
     let appIndex: AppIndex
     let customCommands = CustomCommandStore()
@@ -265,6 +266,7 @@ final class AppCore {
             // Shorten AppKit's ~2–3s tooltip delay; registration domain, so a user default wins.
             UserDefaults.standard.register(defaults: ["NSInitialToolTipDelay": 250])
             NSApp.setActivationPolicy(.accessory)
+            widgets.playback.observe()
             applyAppearance()
             observeEffectiveAppearance()
             pinnedEmoji.onPersistenceFailure = { [weak self] in

@@ -380,6 +380,7 @@ private struct ExtensionSettingsIcon: View {
 
 /// A summary row, and while open its settings on an inset card — separators and fill, never glass.
 private struct ExtensionDisclosure: View {
+    @Environment(WidgetCoordinator.self) private var widgets
     let installed: InstalledExtension
     let isExpanded: Bool
     let isUpdating: Bool
@@ -454,7 +455,21 @@ private struct ExtensionDisclosure: View {
             }
 
             rule
-            heading(installed.manifest.commands.count == 1 ? "Command" : "Commands")
+            ForEach(installed.manifest.widgets) { command in
+                let id = ExtensionWidget(owner: installed, command: command).id
+                let added = widgets.layout.ids.contains(id)
+                SettingsCardRow(title: command.title, detail: command.description, indent: 0) {
+                    Button(added ? "Remove Card" : "Add Card") { widgets.toggle(id) }
+                        .disabled(!added && widgets.layout.slots.count == 4)
+                }
+                ForEach(command.preferences, id: \.name) { schema in
+                    ExtensionPreferenceRow(extensionName: installed.id, schema: schema)
+                }
+                rule
+            }
+            if !installed.manifest.commands.isEmpty {
+                heading(installed.manifest.commands.count == 1 ? "Command" : "Commands")
+            }
             ForEach(Array(installed.manifest.commands.enumerated()), id: \.element.id) {
                 index, command in
                 if index > 0 { rule }

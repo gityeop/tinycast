@@ -218,7 +218,10 @@ enum ExtensionCatalog {
         let built = manifest.commands.filter {
             fm.fileExists(atPath: source.appendingPathComponent("\($0.name).js").path)
         }
-        guard !built.isEmpty else { throw InstallError.noBuiltCommands(manifest.title) }
+        let widgets = manifest.widgets.filter {
+            fm.fileExists(atPath: source.appendingPathComponent("widgets/\($0.name).js").path)
+        }
+        guard !built.isEmpty || !widgets.isEmpty else { throw InstallError.noBuiltCommands(manifest.title) }
 
         let destination = directory.appendingPathComponent(
             manifest.name.replacingOccurrences(of: "/", with: "-"), isDirectory: true)
@@ -233,6 +236,13 @@ enum ExtensionCatalog {
                 try fm.copyItem(
                     at: source.appendingPathComponent(file),
                     to: destination.appendingPathComponent(file))
+            }
+            if !widgets.isEmpty {
+                try fm.createDirectory(at: destination.appendingPathComponent("widgets"), withIntermediateDirectories: true)
+                for widget in widgets {
+                    let file = "widgets/\(widget.name).js"
+                    try fm.copyItem(at: source.appendingPathComponent(file), to: destination.appendingPathComponent(file))
+                }
             }
             let assets = source.appendingPathComponent("assets")
             if fm.fileExists(atPath: assets.path) {
@@ -274,6 +284,8 @@ enum ExtensionCatalog {
                     // Skip half-installed or source-only directories.
                     manifest.commands.contains(where: {
                         fm.fileExists(atPath: directory.appendingPathComponent("\($0.name).js").path)
+                    }) || manifest.widgets.contains(where: {
+                        fm.fileExists(atPath: directory.appendingPathComponent("widgets/\($0.name).js").path)
                     })
                 else { return nil }
                 return InstalledExtension(manifest: manifest, directory: directory)

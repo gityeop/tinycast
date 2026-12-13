@@ -19,6 +19,9 @@ final class PalettePanel: NSPanel {
     var onFieldEditorFocused: ((NSTextInputContext) -> Void)?
     /// Inline argument fields use arrows at their text boundaries to continue their focus ring.
     var onHeaderFieldBoundaryArrow: ((HeaderFieldBoundary) -> Bool)?
+    var onOptionChanged: ((Bool) -> Void)?
+    let horizontalResizeRegions = NSHashTable<NSView>.weakObjects()
+    var onWidgetKey: ((NSEvent) -> Bool)?
     var onDismissMenu: (() -> Void)?
     private var dismissingMouseButton: Int?
     /// Arms hover from `sendEvent`, the one place both event streams pass through.
@@ -148,6 +151,10 @@ final class PalettePanel: NSPanel {
     }
 
     func cursor(at point: NSPoint) -> NSCursor {
+        for region in horizontalResizeRegions.allObjects where !region.isHiddenOrHasHiddenAncestor {
+            let local = region.convert(point, from: nil)
+            if region.bounds.intersection(region.visibleRect).contains(local) { return .columnResize }
+        }
         if let contentView, isEditableText(in: contentView, at: point) { return .iBeam }
         guard paletteState?.mode.isNativeEditor != true else { return .arrow }
         // Outset: the field editor AppKit installs is a point taller than the field it serves.
@@ -188,6 +195,7 @@ final class PalettePanel: NSPanel {
         case .keyDown, .scrollWheel:
             paletteState?.disarmHoverHighlight(pointerAt: NSEvent.mouseLocation)
         case .flagsChanged:
+            onOptionChanged?(event.modifierFlags.contains(.option))
             paletteState?.noteCommandHeld(event.modifierFlags.contains(.command))
         default: break
         }
@@ -197,6 +205,7 @@ final class PalettePanel: NSPanel {
             sendEvent(arrow)
             return
         }
+        if event.type == .keyDown, onWidgetKey?(event) == true { return }
         // A palette menu owns the keyboard. See docs/features/palette.md#menu-open-input-freeze.
         if event.type == .keyDown,
             paletteState?.menuOpen == true,

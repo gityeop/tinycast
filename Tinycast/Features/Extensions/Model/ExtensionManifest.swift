@@ -205,6 +205,7 @@ struct ExtensionManifest: Sendable, Hashable {
     let categories: [String]
     let platforms: [String]?
     let commands: [ExtensionCommand]
+    let widgets: [ExtensionCommand]
     let preferences: [ExtensionPreferenceSchema]
 
     /// The handle the store lists it under: its organisation's when it has one.
@@ -244,7 +245,9 @@ struct ExtensionManifest: Sendable, Hashable {
     init?(json: [String: Any]) {
         guard let name = json["name"] as? String else { return nil }
         let commands = (json["commands"] as? [Any] ?? []).compactMap(ExtensionCommand.init(json:))
-        guard !commands.isEmpty else { return nil }
+        widgets = (json["widgets"] as? [Any] ?? []).compactMap(ExtensionCommand.init(json:))
+            .filter { !$0.name.isEmpty && !$0.name.contains("/") }
+        guard !commands.isEmpty || !widgets.isEmpty else { return nil }
         self.name = name
         title = json["title"] as? String ?? name
         description = json["description"] as? String ?? ""

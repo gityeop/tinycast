@@ -12,6 +12,9 @@ produces, rendered natively into the palette. No Electron, no browser, no Node.j
 
 ## Invariants
 
+- **Widgets run separately.** A manifest can declare `widgets` with prebuilt `widgets/<name>.js`
+  bundles. Each added widget has its own scoped bridge while its row is visible in search or Settings.
+  It runs as a background view until an action is selected. See [Widgets](widgets.md).
 - **At most two commands run concurrently.** The palette and scheduled `no-view` refreshes share one
   runtime; a foreground launch preempts its background refresh. Menu commands use a separate runtime,
   serialized by `ExtensionMenuBarManager`. Every menu session has its own bridge and an immutable

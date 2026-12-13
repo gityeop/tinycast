@@ -383,6 +383,7 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
         let panel = PalettePanel(rootView: root)
         panel.delegate = self
         panel.paletteState = core.palette
+        panel.onOptionChanged = { [weak self] held in self?.core.widgets.optionHeld = held }
         // The switch is scoped to the palette's own editing context, never applied globally.
         panel.onFieldEditorFocused = { [weak self] context in
             self?.core.inputSourceSwitcher.applySession(to: context)
@@ -491,7 +492,10 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
     private func positionPanel(_ panel: NSPanel, collapsed: Bool) {
         guard let anchor = resolveAnchor() else { return }
         let size = metrics.size
-        let height = collapsed ? size.compactHeight : size.panelHeight
+        let compactHeight = core.widgets.visible
+            ? size.headerHeight + size.headerPadding + WidgetRow.height(metrics)
+            : size.compactHeight
+        let height = collapsed ? compactHeight : size.panelHeight
         let frame = NSRect(
             x: anchor.x, y: anchor.y - height, width: size.panelWidth, height: height)
         panel.setFrame(frame, display: true)

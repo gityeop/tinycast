@@ -23,7 +23,9 @@ bottom with the model picker. ⌘J hands a Quick AI conversation to the window.
 - **AI is off out of the box, and off means fully off.** `AppSettings.aiEnabled` is the flag:
   no `Quick AI` or `AI Chat` command in the launcher, no history database opened or created, no Codex
   helper for chat, no stop for it on Tab's ring, the palette leaves `.ai` and the window closes.
-  Installed providers may still remain available for Quick Actions, which has its own switch and route. Turning AI off cancels
+  Quick Actions has its own switch and route. The optional AI Limits widget checks local CLI
+  sign-in and quota independently of chat enablement, without enabling a chat provider, loading
+  models or reading the provider's saved environment. Turning AI off cancels
   every streaming reply and drops both transcripts, but touches neither the saved conversations in
   `ai-chats.sqlite3` nor a Keychain key. `aiEnabled` is excluded from settings backups like every
   other AI key, so an import can never arm a feature it cannot configure.

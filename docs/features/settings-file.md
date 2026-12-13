@@ -6,6 +6,12 @@ stays the store; the file follows it, and an edit made to the file applies at on
 in `Features/Settings/` (`Model/`, `Service/`, `SettingsFileSchema.swift`), the launcher's part in
 `Features/Launcher/`, and window management's in `Features/WindowManagement/`.
 
+The `widgets` section mirrors layout records (`units:id`), hidden state, forecast city and units,
+and shortcuts for the two [widget commands](widgets.md). `worldClockCities` holds two to four
+distinct time zone identifiers. `countdownDates` holds up to twelve `YYYY-MM-DD:name` records.
+A row with invalid widths or repeated IDs is rejected as a whole. The Downloads switch stays
+on the current Mac and is excluded from the file and backups.
+
 ## Invariants
 
 - **`UserDefaults` is the store; the file is a mirror.** Every value keeps its `AppSettingsKey` and its
