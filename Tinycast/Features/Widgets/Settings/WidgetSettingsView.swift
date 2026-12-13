@@ -36,8 +36,12 @@ struct WidgetSettingsView: View {
             } header: {
                 Text("Launcher preview")
             } footer: {
-                Text("Drag to reorder, drag a gap to resize or drop onto the controls to remove. "
-                    + "Use ↑ in full search or ↓ in compact search.")
+                if widgets.layout.hasAdjustableWidths {
+                    Text("Drag a bottom-right corner or gap to resize. "
+                        + "Drag a card to reorder or drop it on the controls to remove.")
+                } else {
+                    Text("Widths are adjustable with two or three cards. Use ↑ in full search or ↓ in compact search.")
+                }
             }
             WidgetDateSettings()
             if widgets.layout.ids.contains("recent") {

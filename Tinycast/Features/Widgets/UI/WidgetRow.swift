@@ -50,6 +50,10 @@ struct WidgetRow: View {
             }
             .frame(width: proxy.size.width)
             .coordinateSpace(name: rowSpace)
+            .transaction { transaction in
+                // A wider page can absorb the next one without a page turn.
+                if resize != nil { transaction.disablesAnimations = true }
+            }
         }
         .frame(maxWidth: .infinity)
         .frame(height: Self.height(metrics) - 2 * metrics.spacing.md)
@@ -111,6 +115,10 @@ struct WidgetRow: View {
             }
     }
 
+    private func isHovered(_ id: String) -> Bool {
+        resize == nil && hovered == id
+    }
+
     private func grip(_ id: String, unit: CGFloat) -> some View {
         let dragging = resize?.id == id
         return Image(systemName: "chevron.right")
@@ -119,7 +127,7 @@ struct WidgetRow: View {
             .foregroundStyle(dragging ? Color.accentColor : Theme.Colors.menuSymbol)
             .frame(width: metrics.scaled(26), height: metrics.scaled(26))
             .contentShape(Rectangle())
-            .opacity(dragging || hovered == id ? 1 : 0)
+            .opacity(dragging || isHovered(id) ? 1 : 0)
             .highPriorityGesture(drag(id, unit: unit))
             .help("Drag left to narrow or right to widen")
             .accessibilityLabel("Resize card")
@@ -144,7 +152,7 @@ struct WidgetRow: View {
         let position = min(widgets.pages[slot.id, default: 0] + 1, page.pages)
         let content = WidgetCard(
             title: option?.title ?? "Unavailable",
-            selected: slot.id == highlight || resize?.id == slot.id, hovered: hovered == slot.id,
+            selected: slot.id == highlight || resize?.id == slot.id, hovered: isHovered(slot.id),
             position: position, pages: page.pages, direction: widgets.pageDirection[slot.id, default: 1]
         ) {
             if option?.enabled == true {
@@ -157,7 +165,7 @@ struct WidgetRow: View {
         return interactive(content, slot: slot, index: index, title: option?.title, page: page)
             .overlay {
                 if page.pages > 1 {
-                    WidgetPager(position: position, pages: page.pages, hovered: hovered == slot.id,
+                    WidgetPager(position: position, pages: page.pages, hovered: isHovered(slot.id),
                                 resizable: resizable) { step in
                         widgets.changePage(slot.id, delta: step, total: page.pages)
                     }
