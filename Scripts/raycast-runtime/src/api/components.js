@@ -500,6 +500,20 @@ Action.InstallMCPServer = convenience("Action.InstallMCPServer", (props) => ({
 
 // ─── Menu bar ───────────────────────────────────────────────────────
 
+function widgetElement(type) {
+  return ({ children, actions, ...props }) => h(type, props, slot("actions", actions), children);
+}
+
+export const Widget = {};
+for (const name of ["List", "Gauges", "Charts", "Stats", "Media", "Timer", "Status", "EmptyState"]) {
+  Widget[name] = widgetElement("Widget." + name);
+}
+for (const name of ["List", "Gauges", "Charts", "Stats"]) {
+  Widget[name].Item = widgetElement("Widget." + name + ".Item");
+}
+Widget.List.Layout = { Rows: "rows", Tiles: "tiles" };
+Widget.Gauges.Variant = { Ring: "ring", Dial: "dial" };
+
 function MenuBarExtra(props) {
   return h("MenuBarExtra", omit(props, ["children"]), props.children);
 }

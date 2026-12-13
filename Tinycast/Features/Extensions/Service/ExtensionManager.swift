@@ -73,6 +73,18 @@ final class ExtensionManager: ExtensionRuntimeDelegate, ExtensionHostContext {
     }
 
     /// Wires collaborators only; the coordinator decides whether anything scans.
+    func widgetExecution(owner: InstalledExtension, widget: ExtensionCommand) -> ExtensionMenuBarManager.Execution? {
+        guard let coordinator, isEnabled else { return nil }
+        let host = ExtensionMenuBarHost(
+            owner: owner, command: widget, launchType: .background, storage: storage,
+            manager: self, coordinator: coordinator)
+        let scoped = bridge.scoped(to: host)
+        return .init(
+            runtime: ExtensionRuntime(hostAPI: scoped, priority: .utility),
+            stop: { host.stop(); scoped.context = nil },
+            enableInteraction: { host.enableInteraction() })
+    }
+
     func start(appIndex: AppIndex, coordinator: ExtensionCoordinator) {
         self.appIndex = appIndex
         self.coordinator = coordinator
