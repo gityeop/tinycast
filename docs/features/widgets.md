@@ -53,9 +53,11 @@ a selected card, and Return or Space toggles a choice. ⌘↓ expands compact se
   Adding this card lets each local CLI check its own account and remaining quota. Oncast
   runs Claude Code's `auth status` and structured `get_usage` with `skip_behaviors` and
   asks a short-lived Codex app-server for its account and limits. Neither sends a prompt.
-  At quarter width, page between providers. Wider cards show both together.
-  A metered Claude plan with weekly usage and an explicitly idle five-hour window shows
-  100% left until the first message starts the clock. Unreported values use a dash.
+  At quarter width, page between providers. Wider cards share a row for each period.
+  The fill and percentage show remaining quota. Hover a reading for its reset time.
+  Wide columns show the time inline. A metered Claude plan with weekly usage and an
+  idle five-hour window shows a full bar until the first message starts the clock.
+  Unreported values use a dash.
   Refresh via ⌘K or leave the row visible for a five-minute refresh.
 
 ## Extensions

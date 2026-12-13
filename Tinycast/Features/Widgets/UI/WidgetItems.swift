@@ -67,21 +67,24 @@ struct WidgetTransport: View {
     let units: Int
 
     var body: some View {
+        let metadata = !title.isEmpty || !artist.isEmpty
         let wide = units >= 6
         let layout = wide ? AnyLayout(HStackLayout(spacing: metrics.spacing.lg))
             : AnyLayout(VStackLayout(spacing: metrics.spacing.xxs))
         layout {
-            if wide {
-                Image(systemName: "waveform")
-                    .font(.system(size: metrics.scaled(24)))
-                    .foregroundStyle(Theme.Colors.menuSymbol)
+            if metadata {
+                if wide {
+                    Image(systemName: "waveform")
+                        .font(.system(size: metrics.scaled(24)))
+                        .foregroundStyle(Theme.Colors.menuSymbol)
+                }
+                VStack(alignment: wide ? .leading : .center, spacing: 0) {
+                    if !title.isEmpty { Text(title).fontWeight(.medium) }
+                    if !artist.isEmpty { Text(artist).foregroundStyle(Theme.Colors.textSecondary) }
+                }
+                .help([title, artist].filter { !$0.isEmpty }.joined(separator: " · "))
+                if wide { Spacer(minLength: 0) }
             }
-            VStack(alignment: wide ? .leading : .center, spacing: 0) {
-                Text(title.isEmpty ? "System audio" : title).fontWeight(.medium)
-                if !artist.isEmpty { Text(artist).foregroundStyle(Theme.Colors.textSecondary) }
-            }
-            .help([title, artist].filter { !$0.isEmpty }.joined(separator: " · "))
-            if wide { Spacer(minLength: 0) }
             HStack(spacing: metrics.spacing.md) {
                 ForEach(controls.indices, id: \.self) { i in
                     let action = controls[i]

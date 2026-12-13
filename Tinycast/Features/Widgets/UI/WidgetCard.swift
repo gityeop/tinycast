@@ -66,15 +66,16 @@ struct WidgetStatus: View {
     var loading = false
 
     var body: some View {
-        HStack(spacing: Theme.Spacing.sm) {
-            if loading {
-                Image(systemName: "arrow.triangle.2.circlepath")
-                    .symbolEffect(.rotate, options: .repeating)
-                    .accessibilityHidden(true)
-            }
+        if loading {
+            Image(systemName: "arrow.triangle.2.circlepath")
+                .symbolEffect(.rotate, options: .repeating)
+                .foregroundStyle(Theme.Colors.menuSymbol)
+                .accessibilityLabel(text)
+        } else {
             Text(text)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
-        }.foregroundStyle(Theme.Colors.textSecondary)
+                .foregroundStyle(Theme.Colors.textSecondary)
+        }
     }
 }

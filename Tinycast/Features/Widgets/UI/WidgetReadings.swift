@@ -100,7 +100,6 @@ struct WidgetCountdown: View {
     @Environment(\.metrics) private var metrics
     let seconds: Int
     let started: Bool
-    let units: Int
 
     var body: some View {
         HStack(spacing: metrics.spacing.md) {
@@ -115,11 +114,8 @@ struct WidgetCountdown: View {
             .accessibilityHidden(true)
             Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
                 .font(.system(size: metrics.scaled(22), weight: .medium).monospacedDigit())
-            if units >= 6 {
-                Spacer()
-                Text(started && seconds > 0 ? "Stop timer" : "Start 25 minutes")
-                    .foregroundStyle(Theme.Colors.textSecondary)
-            }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(started && seconds > 0 ? "Stop timer" : "Start 25 minutes")
     }
 }

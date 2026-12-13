@@ -74,6 +74,14 @@ struct WidgetPlan: Equatable, Sendable {
         return .unavailable
     }
 
+    static func periods(in plans: [WidgetPlan]) -> [String] {
+        var labels: [String] = []
+        for window in plans.flatMap(\.windows) where !labels.contains(window.label) {
+            labels.append(window.label)
+        }
+        return labels
+    }
+
     static func visible(codex: WidgetPlan?, claude: Read) -> [WidgetPlan] {
         var plans: [WidgetPlan] = []
         switch claude {

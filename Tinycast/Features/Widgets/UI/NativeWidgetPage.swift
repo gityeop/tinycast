@@ -97,7 +97,7 @@ extension WidgetCoordinator {
             ]) { _ in
                 AnyView(TimelineView(.periodic(from: .now, by: 1)) { context in
                     let seconds = max(0, Int(self.focusEnd?.timeIntervalSince(context.date) ?? 1500))
-                    WidgetCountdown(seconds: seconds, started: self.focusEnd != nil, units: slot.units)
+                    WidgetCountdown(seconds: seconds, started: self.focusEnd != nil)
                 })
             }
         default: return WidgetPage { _ in AnyView(WidgetStatus(text: "Loading…", loading: true)) }

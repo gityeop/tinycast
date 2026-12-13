@@ -67,7 +67,8 @@ extension WidgetCoordinator {
 
     func limitsPage(_ slot: WidgetLayout.Slot, page: Int) -> WidgetPage {
         let plans = planReader.plans
-        let count = slot.units >= 4 ? 1 : max(1, plans.count)
+        let together = slot.units >= 4 && WidgetPlan.periods(in: plans).count <= 2
+        let count = together ? 1 : max(1, plans.count)
         let visible = count == 1 ? plans : [plans[min(page, count - 1)]]
         let configure = PopoverMenuItem(title: "AI Settings", systemImage: "gear") { self.configure(slot.id) }
         let refresh = PopoverMenuItem(title: "Refresh Limits", systemImage: "arrow.clockwise") {

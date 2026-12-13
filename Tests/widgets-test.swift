@@ -62,6 +62,10 @@ enum WidgetTests {
         }
         let both = WidgetPlan.visible(codex: codex, claude: plans(session))
         precondition(both.map(\.name) == ["Claude", "Codex"])
+        let weeklyOnly = WidgetPlan(name: "Codex", windows: [both[0].windows[1]])
+        precondition(WidgetPlan.periods(in: [both[0], weeklyOnly]) == ["5h", "7d"])
+        precondition(WidgetPlan.periods(in: [weeklyOnly]) == ["7d"])
+        precondition(WidgetPlan.periods(in: [codex]).isEmpty)
         let windows = both[0].windows
         precondition(windows.map(\.remaining) == [0, 76.5])
         precondition(windows[0].reset != nil && windows[0].reset == windows[1].reset)
