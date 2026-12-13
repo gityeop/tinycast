@@ -39,6 +39,7 @@ final class WidgetCoordinator {
     var focusEnd: Date?
     var selected: String?
     var optionHeld = false
+    private(set) var pageDirection: [String: Int] = [:]
     var pages: [String: Int] = [:]
     private var sessions: [String: ExtensionWidgetSession] = [:]
     @ObservationIgnored private var surfaces: Set<String> = []
@@ -156,7 +157,10 @@ final class WidgetCoordinator {
         var items = page.menu
         let title = options.first { $0.id == id }?.title
         if page.pages > 1 {
-            items.append(.init(title: "Next Page", systemImage: "chevron.down", shortcut: "⇧⌘↓") {
+            items.append(.init(title: "Previous Page", systemImage: "chevron.left", shortcut: "⇧⇥") {
+                self.changePage(id, delta: -1, total: page.pages)
+            })
+            items.append(.init(title: "Next Page", systemImage: "chevron.right", shortcut: "⇥") {
                 self.changePage(id, delta: 1, total: page.pages)
             })
         }
@@ -184,8 +188,8 @@ final class WidgetCoordinator {
     }
 
     func changePage(_ id: String, delta: Int, total: Int) {
-        let from = min(pages[id, default: 0], total - 1)
-        pages[id] = (from + total + delta) % total
+        pageDirection[id] = delta
+        pages[id] = WidgetPaging.page(after: pages[id, default: 0], step: delta, count: total)
     }
 
     func handle(_ event: NSEvent, fromMenu: Bool = false, actions: () -> Void) -> Bool {
@@ -226,6 +230,9 @@ final class WidgetCoordinator {
         case ([], kVK_Space) where card.playback != nil: card.playback?()
         case (.command, kVK_ANSI_K): actions()
         case ([.command, .shift], kVK_ANSI_Comma): configure(id)
+        case ([], kVK_Tab), (.shift, kVK_Tab):
+            guard card.pages > 1 else { return false }
+            changePage(id, delta: flags.contains(.shift) ? -1 : 1, total: card.pages)
         case ([.command, .shift], kVK_DownArrow), ([.command, .shift], kVK_UpArrow):
             changePage(id, delta: key == kVK_UpArrow ? -1 : 1, total: card.pages)
         case ([.command, .option], kVK_LeftArrow), ([.command, .option], kVK_RightArrow):

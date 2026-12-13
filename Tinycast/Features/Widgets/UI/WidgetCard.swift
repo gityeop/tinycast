@@ -5,9 +5,10 @@ struct WidgetCard<Content: View>: View {
     let title: String
     let selected: Bool
     let hovered: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let position: Int
     let pages: Int
-    let nextPage: () -> Void
+    let direction: Int
     @ViewBuilder var content: () -> Content
 
     private var border: Color {
@@ -17,27 +18,15 @@ struct WidgetCard<Content: View>: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: metrics.radius.card, style: .continuous)
-        VStack(spacing: 0) {
+        ZStack {
             content()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if pages > 1 {
-                Button(action: nextPage) {
-                    HStack(spacing: metrics.spacing.xs) {
-                        ForEach(1...pages, id: \.self) { page in
-                            Capsule()
-                                .fill(page == position ? Theme.Colors.menuSymbol : Theme.Colors.textSecondary.opacity(0.4))
-                                .frame(width: page == position ? metrics.spacing.lg : metrics.spacing.xs,
-                                       height: metrics.spacing.xs)
-                        }
-                    }
-                    .frame(minWidth: metrics.scaled(48), minHeight: metrics.scaled(16))
-                    .contentShape(Rectangle())
-                }
-                .fixedSize()
-                .help("Next page (⇧⌘↓)")
-                .accessibilityLabel("Page \(position) of \(pages), next page")
-            }
+                .id(position)
+                .transition(.push(from: direction > 0 ? .trailing : .leading))
         }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: position)
+        .clipped()
+        .padding(.bottom, pages > 1 ? metrics.scaled(16) : 0)
         .lineLimit(1)
         .font(.system(size: metrics.scaled(12)))
         .buttonStyle(.plain)

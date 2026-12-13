@@ -13,6 +13,8 @@ enum WidgetTests {
         checkFiles()
         checkDates()
         checkWidths()
+        checkDragging()
+        checkPaging()
         var row = WidgetLayout()
         for id in ["clock", "notes", "agenda", "links", "extra"] { row.toggle(id) }
         precondition(row.records == ["3:clock", "3:notes", "3:agenda", "3:links"])
@@ -41,6 +43,42 @@ enum WidgetTests {
         precondition(WidgetPageStyle.tiles.pages(units: 3, count: 10) == 4)
         precondition(WidgetPageStyle.stats.capacity(units: 8) == 3)
         precondition(WidgetPageStyle.gauges.capacity(units: 4) == 2)
+    }
+
+    private static func checkDragging() {
+        let two = WidgetLayout(["6:a", "6:b"])!
+        for (delta, width) in [(-10.0, 3), (-2, 4), (-0.99, 6), (1.01, 8), (2.5, 8), (10, 9)] {
+            let preview = two.dragging("b", by: delta)
+            precondition(preview.slots.map(\.units) == [12 - width, width])
+            precondition(WidgetLayout(preview.records) == preview)
+        }
+        let three = WidgetLayout(["4:a", "4:b", "4:c"])!
+        for id in three.ids {
+            let wide = three.dragging(id, by: 2)
+            precondition(wide.slots.map(\.units) == three.ids.map { $0 == id ? 6 : 3 })
+            precondition(wide.dragging(id, by: -2) == three)
+            let narrow = wide.dragging(id, by: -3)
+            precondition(narrow.slots.first { $0.id == id }?.units == 3)
+            precondition(narrow.dragging(id, by: 3) == wide)
+            precondition(WidgetLayout(narrow.records) == narrow)
+        }
+        for fixed in [WidgetLayout(["12:a"])!, WidgetLayout(["3:a", "3:b", "3:c", "3:d"])!] {
+            precondition(!fixed.hasAdjustableWidths && fixed.dragging("a", by: 4) == fixed)
+        }
+    }
+
+    private static func checkPaging() {
+        precondition(WidgetPaging.page(after: 0, step: -1, count: 4) == 3)
+        precondition(WidgetPaging.page(after: 3, step: 1, count: 4) == 0)
+        precondition(WidgetPaging.page(after: 3, step: 1, count: 2) == 0)
+        var paging = WidgetPaging()
+        precondition(paging.swipe(delta: -10, began: true) == nil)
+        precondition(paging.swipe(delta: -14, began: false) == 1)
+        precondition(paging.swipe(delta: -50, began: false) == nil)
+        precondition(paging.swipe(delta: 60, began: true) == -1)
+        precondition(paging.wheel(delta: -1, at: 1) == 1)
+        precondition(paging.wheel(delta: -1, at: 1.05) == nil)
+        precondition(paging.wheel(delta: 1, at: 1.3) == -1)
     }
 
     private static func checkPlans() {

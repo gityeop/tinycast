@@ -22,9 +22,15 @@ Remove a saved card from the preview if you no longer want its slot.
 From the first result press ↑. In compact mode press ↓ instead. Move with ← and →.
 ↓ returns to results. Click or press Return to act and use right-click or ⌘K for other actions.
 ⌘1 through ⌘0 target the selected card's visible items. Add Option to count across the row.
-Use ⇧⌘↑ and ⇧⌘↓ to page, or click the dots at the bottom of the card. Space toggles playback.
+On a selected multi-page card, Tab advances and Shift-Tab goes back. The hint appears
+in the action bar or beside compact search. ⇧⌘↑ and ⇧⌘↓ still work. Space toggles playback.
+Swipe or scroll horizontally over a card, click its hover arrows, or click anywhere on
+the left or right half of the dot strip. Pages wrap in either direction.
 Move with ⌥⌘← or ⌥⌘→ and resize with ⌘− or ⌘+. Use ⌃X to remove a card and ⇧⌘, for settings.
-Drag cards or a gap in either search or the preview. In the preview, click for controls
+Drag a card to reorder it. With two or three cards, hover and drag the bottom-right corner
+left to narrow or right to widen. Dragging a gap also previews the nearest split. Neighbours
+adjust to fill one fixed-height row. Release to save in either search or the Settings preview.
+In the preview, click for controls
 or right-click a card for its menu. Tab switches between cards and choices, Delete removes
 a selected card, and Return or Space toggles a choice. ⌘↓ expands compact search directly.
 

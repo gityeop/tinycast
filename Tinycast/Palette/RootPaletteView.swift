@@ -746,6 +746,7 @@ struct RootPaletteView: View {
                         action: toggleAIReasoning)
                 }
             }
+            if isCollapsed { widgetPageHint }
             // Compact pins favorites beside the field; expanded shows them as rows.
             if isCollapsed, settings.showFavoritesInCompactMode,
                 let launcher = screen as? LauncherScreen
@@ -921,6 +922,20 @@ struct RootPaletteView: View {
         vm.mode == .uninstall ? Theme.Colors.destructive : .primary
     }
 
+    @ViewBuilder
+    private var widgetPageHint: some View {
+        if let page = widgets.current, page.pages > 1 {
+            HStack(spacing: metrics.spacing.xs) {
+                Text("Pages").font(metrics.typography.keyCap).foregroundStyle(Theme.Colors.textSecondary)
+                KeyCapChip(text: "⇧⇥", style: .outline)
+                KeyCapChip(text: "⇥", style: .outline)
+            }
+            .fixedSize()
+            .padding(.leading, metrics.spacing.md)
+            .accessibilityLabel("Shift Tab for previous page, Tab for next page")
+        }
+    }
+
     private func bottomBar(
         pillLabel: String, showActionGroup: Bool, formPrimaryShortcut: Bool,
         primaryActionEnabled: Bool, showActions: Bool
@@ -929,6 +944,7 @@ struct RootPaletteView: View {
         HStack(spacing: 0) {
             appMenuButton
                 .modifier(ExtensionToastSlot(extensions: extensions, showing: vm.mode == .extensionCommand))
+            widgetPageHint
             Spacer()
             if showActionGroup {
                 actionGroup(

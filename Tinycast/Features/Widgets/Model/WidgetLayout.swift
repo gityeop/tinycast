@@ -68,6 +68,21 @@ struct WidgetLayout: Equatable, Sendable {
         slots.insert(slot, at: i + delta)
     }
 
+    var hasAdjustableWidths: Bool { slots.count == 2 || slots.count == 3 }
+
+    func dragging(_ id: String, by units: CGFloat) -> Self {
+        guard let index = ids.firstIndex(of: id), hasAdjustableWidths else { return self }
+        let target = CGFloat(slots[index].units) + units
+        var nearest = self
+        while true {
+            var candidate = nearest
+            candidate.resize(id, by: units > 0 ? 1 : -1)
+            let distance = abs(target - CGFloat(nearest.slots[index].units))
+            guard abs(target - CGFloat(candidate.slots[index].units)) < distance else { return nearest }
+            nearest = candidate
+        }
+    }
+
     func canResize(_ id: String, by delta: Int) -> Bool {
         var resized = self
         resized.resize(id, by: delta)
