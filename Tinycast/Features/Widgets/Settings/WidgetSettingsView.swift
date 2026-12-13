@@ -172,21 +172,6 @@ struct WidgetSettingsView: View {
         let option = widgets.options.first { $0.id == id }
         return HStack {
             Text(option?.title ?? "Unavailable").lineLimit(1).fontWeight(.medium)
-            ForEach([-1, 1], id: \.self) { delta in
-                let left = delta < 0
-                Button { widgets.move(id, by: delta) } label: {
-                    Image(systemName: left ? "arrow.left" : "arrow.right")
-                }
-                .disabled(id == (left ? widgets.layout.ids.first : widgets.layout.ids.last))
-                .help(left ? "Move left (⌥⌘←)" : "Move right (⌥⌘→)")
-            }
-            ForEach([-1, 1], id: \.self) { delta in
-                Button { widgets.resize(id, by: delta) } label: {
-                    Image(systemName: delta < 0 ? "minus" : "plus")
-                }
-                .disabled(!widgets.layout.canResize(id, by: delta))
-                .help(delta < 0 ? "Narrow (⌘−)" : "Widen (⌘+)")
-            }
             Spacer()
             if let option, option.settings != .widgets {
                 Button("Settings…") { widgets.configure(id) }

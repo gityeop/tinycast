@@ -37,9 +37,10 @@ when the card or the rest of the row reaches its limit. To resize the last card,
 the gap on its left or use the shortcuts on the preceding card. A boundary with no room
 to move has no handle. Content keeps its layout until you release to snap and save in
 search or the Settings preview.
-In the preview, click for controls
-or right-click a card for its menu. Tab switches between cards and choices, Delete removes
-a selected card, and Return or Space toggles a choice. ⌘↓ expands compact search directly.
+In the preview, click a card to select it. The row below shows its name, Remove and
+any card-specific settings. Use the shortcuts above or right-click a card to move
+or resize it. Tab switches between cards and choices, Delete removes a selected card,
+and Return or Space toggles a choice. ⌘↓ expands compact search directly.
 
 ## Sources
 
