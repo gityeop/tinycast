@@ -256,7 +256,9 @@ private struct WidgetResizeHandle: NSViewRepresentable {
         }
 
         override func resetCursorRects() {
-            if !(window is PalettePanel) { addCursorRect(bounds.intersection(visibleRect), cursor: .columnResize) }
+            guard let window, !(window is PalettePanel),
+                let rect = WidgetResizeGeometry.cursorRect(bounds: bounds, visible: visibleRect) else { return }
+            addCursorRect(rect, cursor: .columnResize)
         }
     }
 }

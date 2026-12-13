@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 struct WidgetLayout: Equatable, Sendable {
@@ -139,6 +140,20 @@ struct WidgetLayout: Equatable, Sendable {
         guard let current = stops.firstIndex(of: self) else { return }
         let next = current + delta.signum()
         if stops.indices.contains(next) { self = stops[next] }
+    }
+}
+
+enum WidgetResizeGeometry {
+    static func cursorRect(bounds: CGRect, visible: CGRect) -> CGRect? {
+        func valid(_ rect: CGRect) -> Bool {
+            !rect.isInfinite && rect.origin.x.isFinite && rect.origin.y.isFinite
+                && rect.size.width.isFinite && rect.size.height.isFinite
+                && rect.size.width > 0 && rect.size.height > 0
+        }
+        guard valid(bounds), valid(visible) else { return nil }
+        // A clipped-out handle has a null intersection whose origin is infinite.
+        let rect = bounds.intersection(visible)
+        return valid(rect) ? rect : nil
     }
 }
 

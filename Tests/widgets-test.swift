@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 @main
@@ -15,6 +16,7 @@ enum WidgetTests {
         checkWidths()
         checkDragging()
         checkCascade()
+        checkCursorRect()
         checkPaging()
         var row = WidgetLayout()
         for id in ["clock", "notes", "agenda", "links", "extra"] { row.toggle(id) }
@@ -136,6 +138,27 @@ enum WidgetTests {
         let blocked = WidgetLayout(["2:a", "3:b", "3:c", "4:d"])!
         precondition(!blocked.canResize("c", by: -1) && !blocked.canResize("d", by: -1))
         precondition(blocked.edge(after: 2, width: 624, gap: 8)!.released(at: -50) == blocked)
+    }
+
+    private static func checkCursorRect() {
+        let handle = CGRect(x: 0, y: 0, width: 28, height: 28)
+        let clipped = CGRect(x: 0, y: 20, width: 36, height: 40)
+        let outside = CGRect(x: 0, y: 40, width: 28, height: 28)
+        precondition(!handle.intersection(outside).origin.x.isFinite)
+        precondition(WidgetResizeGeometry.cursorRect(bounds: handle, visible: handle) == handle)
+        precondition(WidgetResizeGeometry.cursorRect(bounds: handle, visible: clipped)
+            == CGRect(x: 0, y: 20, width: 28, height: 8))
+        let invalid: [CGRect] = [
+            .null, .infinite, .zero, outside, handle.offsetBy(dx: 28, dy: 0),
+            CGRect(x: CGFloat.nan, y: 0, width: 28, height: 28),
+            CGRect(x: 0, y: CGFloat.infinity, width: 28, height: 28),
+            CGRect(x: 0, y: 0, width: -1, height: 28),
+            CGRect(x: 0, y: 0, width: 28, height: CGFloat.infinity)
+        ]
+        for rect in invalid {
+            precondition(WidgetResizeGeometry.cursorRect(bounds: handle, visible: rect) == nil)
+            precondition(WidgetResizeGeometry.cursorRect(bounds: rect, visible: handle) == nil)
+        }
     }
 
     private static func checkPaging() {
