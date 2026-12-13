@@ -1,6 +1,18 @@
 import Foundation
 
 struct WidgetSystem: Sendable {
+    struct Layout: Sendable {
+        let pages: Int
+        let visible: Range<Int>
+
+        init(units: Int, page: Int) {
+            pages = units >= 5 ? 1 : 2
+            let size = 4 / pages
+            let start = min(page, pages - 1) * size
+            visible = start..<(start + size)
+        }
+    }
+
     struct Ticks: Sendable {
         let busy: UInt32
         let idle: UInt32

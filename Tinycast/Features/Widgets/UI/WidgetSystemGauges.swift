@@ -25,7 +25,9 @@ struct WidgetSystemGauges: View {
     }
 
     private func ring(_ reading: WidgetSystem.Reading) -> some View {
-        ZStack {
+        let allVisible = readings.count == 4
+        let diameter = metrics.scaled(allVisible ? 48 : units == 2 ? 36 : 43)
+        return ZStack {
             Circle().stroke(Theme.Colors.controlSurface, lineWidth: metrics.scaled(3))
             if let fraction = reading.fraction {
                 Circle().trim(from: 0, to: fraction)
@@ -33,9 +35,11 @@ struct WidgetSystemGauges: View {
                     .rotationEffect(.degrees(-90))
             }
             Text(reading.value)
-                .font(.system(size: metrics.scaled(11), weight: .semibold).monospacedDigit())
+                .font(.system(size: metrics.scaled(allVisible ? 12 : 11), weight: .semibold).monospacedDigit())
                 .minimumScaleFactor(0.75)
+                .padding(.horizontal, metrics.spacing.xs)
         }
-        .frame(width: metrics.scaled(units == 2 ? 36 : 43), height: metrics.scaled(units == 2 ? 36 : 43))
+        .aspectRatio(1, contentMode: .fit)
+        .frame(maxWidth: diameter, maxHeight: diameter)
     }
 }

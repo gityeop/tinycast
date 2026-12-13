@@ -9,17 +9,16 @@ extension WidgetCoordinator {
         switch slot.id {
         case "recent": return recentPage(slot, page: page)
         case "system":
-            let count = slot.units < 6 ? 2 : 1
-            let start = count == 2 ? min(1, page) * 2 : 0
+            let layout = WidgetSystem.Layout(units: slot.units, page: page)
             let monitor = PopoverMenuItem(title: "Open Activity Monitor", systemImage: "waveform.path.ecg") {
                 core.paletteCoordinator.hidePalette()
                 NSWorkspace.shared.open(URL(filePath: "/System/Applications/Utilities/Activity Monitor.app"))
             }
-            return WidgetPage(actions: [monitor], pages: count) { _ in
+            return WidgetPage(actions: [monitor], pages: layout.pages) { _ in
                 guard let values = self.systemMonitor.snapshot?.readings else {
                     return AnyView(WidgetStatus(text: "Measuring…", loading: true))
                 }
-                let readings = Array(values.dropFirst(start).prefix(4 / count))
+                let readings = Array(values[layout.visible])
                 return AnyView(WidgetSystemGauges(readings: readings, units: slot.units))
             }
         case "world": return worldPage(slot, page: page)
