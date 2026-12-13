@@ -213,6 +213,17 @@ struct ExtensionCleanupTests {
                 "reinstall without dependencies removes the previous bundled packages")
             expect(
                 replaced.bundleURL(for: replaced.manifest.commands[0]) != nil, "inlined builds still install")
+            let widgetManifest = #"{"name":"fixture","title":"Fixture","widgets":[{"name":"pulse","title":"Pulse"}]}"#
+            try Data(widgetManifest.utf8).write(to: source.appendingPathComponent("package.json"))
+            let folder = source.appendingPathComponent("widgets")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data("module.exports = {};".utf8).write(to: folder.appendingPathComponent("pulse.js"))
+            let cards = try ExtensionCatalog.install(from: source, in: destination)
+            expect(cards.manifest.commands.isEmpty, "a widget never becomes a command")
+            expect(cards.manifest.widgets.first?.name == "pulse", "widget-only manifest installs")
+            expect(
+                FileManager.default.fileExists(atPath: cards.directory.appendingPathComponent("widgets/pulse.js").path),
+                "installed widget keeps the SDK widgets subdirectory")
         } catch {
             expect(false, "install fixture failed: \(error)")
         }

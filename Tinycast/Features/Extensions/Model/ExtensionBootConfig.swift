@@ -26,10 +26,14 @@ struct ExtensionBootConfig: Sendable {
             + "/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
         variables["HOME"] = FileManager.default.homeDirectoryForCurrentUser.path
 
+        // ProcessInfo.hostName blocks the launcher on reverse DNS when opening a widget.
+        var host = [CChar](repeating: 0, count: Int(MAXHOSTNAMELEN) + 1)
+        gethostname(&host, host.count)
+        let hostname = host.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
         return ExtensionBootConfig(
             arch: arch,
             release: info.operatingSystemVersionString,
-            hostname: info.hostName,
+            hostname: hostname,
             username: NSUserName(),
             shell: info.environment["SHELL"] ?? "/bin/zsh",
             homeDirectory: FileManager.default.homeDirectoryForCurrentUser.path,

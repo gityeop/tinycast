@@ -72,19 +72,21 @@ final class ExtensionManager: ExtensionRuntimeDelegate, ExtensionHostContext {
         bridge.context = self
     }
 
-    /// Wires collaborators only; the coordinator decides whether anything scans.
-    func widgetExecution(owner: InstalledExtension, widget: ExtensionCommand) -> ExtensionMenuBarManager.Execution? {
+    func scopedExecution(
+        owner: InstalledExtension, command: ExtensionCommand, type: ExtensionLaunchType
+    ) -> ExtensionMenuBarManager.Execution? {
         guard let coordinator, isEnabled else { return nil }
         let host = ExtensionMenuBarHost(
-            owner: owner, command: widget, launchType: .background, storage: storage,
+            owner: owner, command: command, launchType: type, storage: storage,
             manager: self, coordinator: coordinator)
         let scoped = bridge.scoped(to: host)
         return .init(
-            runtime: ExtensionRuntime(hostAPI: scoped, priority: .utility),
+            runtime: ExtensionRuntime(hostAPI: scoped, priority: type == .background ? .utility : .userInitiated),
             stop: { host.stop(); scoped.context = nil },
             enableInteraction: { host.enableInteraction() })
     }
 
+    /// Wires collaborators only; the coordinator decides whether anything scans.
     func start(appIndex: AppIndex, coordinator: ExtensionCoordinator) {
         self.appIndex = appIndex
         self.coordinator = coordinator
@@ -115,20 +117,8 @@ final class ExtensionManager: ExtensionRuntimeDelegate, ExtensionHostContext {
                 storage: storage,
                 commandMetadata: commandMetadata,
                 supportDirectory: ExtensionCatalog.supportRoot(),
-                makeExecution: { [weak self, weak coordinator] owner, command, type in
-                    guard let self, let coordinator else { return nil }
-                    let host = ExtensionMenuBarHost(
-                        owner: owner, command: command, launchType: type, storage: self.storage,
-                        manager: self, coordinator: coordinator)
-                    let bridge = self.bridge.scoped(to: host)
-                    return .init(
-                        runtime: ExtensionRuntime(
-                            hostAPI: bridge,
-                            priority: type == .background ? .utility : .userInitiated),
-                        stop: {
-                            host.stop()
-                            bridge.context = nil
-                        }, enableInteraction: { host.enableInteraction() })
+                makeExecution: { [weak self] owner, command, type in
+                    self?.scopedExecution(owner: owner, command: command, type: type)
                 },
                 onError: { [weak coordinator] message, owner, needsPreferences in
                     coordinator?.showHUD(message)

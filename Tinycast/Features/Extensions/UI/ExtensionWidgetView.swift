@@ -20,9 +20,10 @@ extension ExtensionWidgetSession {
         let entries = Array(elements.dropFirst(min(page, pages - 1) * size).prefix(size))
         let actions = commands(root.node("actions"))
         let items = entries.map { commands($0.node("actions")) }
+        let playing = root.object("media")?["isPlaying"]?.boolValue == true
         let transport = [
             ("onPrevious", "Previous", "backward.fill"),
-            ("onTogglePlayback", "Play or Pause", root.object("media")?["isPlaying"]?.boolValue == true ? "pause.fill" : "play.fill"),
+            ("onTogglePlayback", "Play or Pause", playing ? "pause.fill" : "play.fill"),
             ("onNext", "Next", "forward.fill")
         ].compactMap { key, title, symbol -> PopoverMenuItem? in
             guard let handler = root.handler(key) else { return nil }
@@ -131,7 +132,7 @@ private struct ExtensionWidgetView: View {
             if let fraction {
                 Gauge(value: fraction) { EmptyView() }
                     .gaugeStyle(.accessoryCircularCapacity)
-                    .scaleEffect(0.6).frame(width: 29, height: 29)
+                    .scaleEffect(0.55).frame(width: 37, height: 33)
             }
             VStack(alignment: .leading, spacing: 1) {
                 if let value = entry.string("value") { Text(value).font(.headline) }

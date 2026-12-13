@@ -39,7 +39,7 @@ final class ExtensionWidgetSession: ExtensionRuntimeDelegate {
             preferences: manager.storage.resolvedPreferences(extension: owner.id, schemas: schemas),
             caches: manager.storage.caches(extension: owner.id), arguments: [:],
             fallbackText: nil, launchType: .background, isDarkAppearance: NSApp.effectiveAppearance.isDark)
-        guard let execution = manager.widgetExecution(owner: owner, widget: command) else { return }
+        guard let execution = manager.scopedExecution(owner: owner, command: command, type: .background) else { return }
         self.execution = execution
         let runtime = execution.runtime
         runtime.setDelegate(self)
@@ -47,12 +47,13 @@ final class ExtensionWidgetSession: ExtensionRuntimeDelegate {
         generation = session
         task = Task { [weak self, weak manager] in
             do {
-                let code = try await Task.detached(priority: .utility) {
+                let (code, config) = try await Task.detached(priority: .utility) {
                     try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
-                    return try String(contentsOf: bundle, encoding: .utf8)
+                    let code = try String(contentsOf: bundle, encoding: .utf8)
+                    return (code, ExtensionBootConfig.current(supportDirectory: support))
                 }.value
                 try Task.checkCancellation()
-                try await runtime.boot(config: .current(supportDirectory: support))
+                try await runtime.boot(config: config)
                 try Task.checkCancellation()
                 await runtime.start(session: session, code: code, file: bundle, mode: .view, context: context)
                 if let interval = command.interval, let manager {
