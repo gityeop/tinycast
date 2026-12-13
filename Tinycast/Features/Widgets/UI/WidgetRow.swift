@@ -99,7 +99,7 @@ struct WidgetRow: View {
         let page = widgets.page(slot)
         let option = widgets.options.first { $0.id == slot.id }
         let content = WidgetCard(
-            title: option?.title ?? "Unavailable", symbol: option?.symbol ?? "puzzlepiece.extension",
+            title: option?.title ?? "Unavailable",
             selected: slot.id == highlight, hovered: hovered == slot.id,
             position: min(widgets.pages[slot.id, default: 0] + 1, page.pages), pages: page.pages,
             nextPage: { widgets.changePage(slot.id, delta: 1, total: page.pages) }

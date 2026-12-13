@@ -39,6 +39,13 @@ struct WidgetItems: View {
                         Text(detail).foregroundStyle(Theme.Colors.textSecondary)
                             .monospacedDigit().layoutPriority(1)
                     }
+                    if item.detail == nil, case .symbol(let icon) = item.icon {
+                        Image(systemName: icon)
+                            .font(.system(size: metrics.scaled(11)))
+                            .frame(width: metrics.scaled(14))
+                            .foregroundStyle(Theme.Colors.textSecondary)
+                            .accessibilityHidden(true)
+                    }
                     Text(item.title).fontWeight(.medium).truncationMode(.tail)
                     if items.count > 1 { Spacer(minLength: 0) }
                 }
@@ -49,7 +56,7 @@ struct WidgetItems: View {
                 }
             }
             .padding(.horizontal, metrics.spacing.xxs)
-            .frame(maxWidth: .infinity, minHeight: metrics.scaled(16))
+            .frame(maxWidth: .infinity, minHeight: metrics.scaled(19))
             .background(hovered == index ? Theme.Colors.controlHover : Color.clear,
                         in: RoundedRectangle(cornerRadius: metrics.radius.menu))
             .contentShape(Rectangle())

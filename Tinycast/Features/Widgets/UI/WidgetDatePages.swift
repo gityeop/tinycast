@@ -40,7 +40,7 @@ extension WidgetCoordinator {
                     PopoverMenuItem(title: day.title, icon: .symbol("calendar"),
                                     detail: day.badge(from: tick.date, calendar: calendar), action: actions[index].action)
                 }
-                WidgetItems(items: items, empty: "Add a date", hints: hints)
+                WidgetItems(items: items, empty: "Add a countdown", hints: hints)
             })
         }
     }

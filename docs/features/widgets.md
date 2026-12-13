@@ -10,6 +10,7 @@ Remove a saved card from the preview if you no longer want its slot.
 - Widgets stay outside the launcher's result index. The first result keeps its default action.
 - Typing, IME composition and leaving root search hide the row. A widget shortcut only applies
   while the row is visible and the search field owns input.
+- Cards show content directly. VoiceOver, the actions panel and Settings keep each card's name.
 - Search and preview use the same 12-unit row. After gaps, cards fill the available width.
   Adding or removing resets the row to equal widths. Two cards can split 1:2 or 1:3 and
   three can split 2:1:1. One card uses the full width and four share it equally.
@@ -21,7 +22,7 @@ Remove a saved card from the preview if you no longer want its slot.
 From the first result press ↑. In compact mode press ↓ instead. Move with ← and →.
 ↓ returns to results. Click or press Return to act and use right-click or ⌘K for other actions.
 ⌘1 through ⌘0 target the selected card's visible items. Add Option to count across the row.
-Use ⇧⌘↑ and ⇧⌘↓ to page, or click the page counter. Space toggles playback.
+Use ⇧⌘↑ and ⇧⌘↓ to page, or click the dots at the bottom of the card. Space toggles playback.
 Move with ⌥⌘← or ⌥⌘→ and resize with ⌘− or ⌘+. Use ⌃X to remove a card and ⇧⌘, for settings.
 Drag cards or a gap in either search or the preview. In the preview, click for controls
 or right-click a card for its menu. Tab switches between cards and choices, Delete removes

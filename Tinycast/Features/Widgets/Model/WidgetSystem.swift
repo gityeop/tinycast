@@ -26,9 +26,9 @@ struct WidgetSystem: Sendable {
     let capacity: Int64?
 
     var readings: [Reading] {
-        var storage = Reading(id: "Free", fraction: nil)
+        var storage = Reading(id: "Disk free", fraction: nil)
         if let free, let capacity, capacity > 0 {
-            storage = Reading(id: "Free", fraction: Double(free) / Double(capacity),
+            storage = Reading(id: "Disk free", fraction: Double(free) / Double(capacity),
                               detail: free.formatted(.byteCount(style: .file)))
         }
         return [

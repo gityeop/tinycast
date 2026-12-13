@@ -164,7 +164,9 @@ struct WidgetSettingsView: View {
     }
 
     private func controls(_ id: String) -> some View {
-        HStack {
+        let option = widgets.options.first { $0.id == id }
+        return HStack {
+            Text(option?.title ?? "Unavailable").lineLimit(1).fontWeight(.medium)
             ForEach([-1, 1], id: \.self) { delta in
                 let left = delta < 0
                 Button { widgets.move(id, by: delta) } label: {
@@ -181,7 +183,7 @@ struct WidgetSettingsView: View {
                 .help(delta < 0 ? "Narrow (⌘−)" : "Widen (⌘+)")
             }
             Spacer()
-            if widgets.options.first(where: { $0.id == id })?.settings != .widgets {
+            if let option, option.settings != .widgets {
                 Button("Settings…") { widgets.configure(id) }
             }
             Button("Remove") { add(id) }

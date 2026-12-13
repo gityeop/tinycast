@@ -50,7 +50,7 @@ extension WidgetCoordinator {
             let links = core.quicklinks.quicklinks.lazy.filter { $0.isEnabled && $0.showsInRootSearch }
             return list(slot, page, links.prefix(12).map { link in
                 PopoverMenuItem(title: link.name, systemImage: "link") { core.quicklinkCoordinator.openQuicklink(id: link.id) }
-            }, [command(.searchQuicklinks), command(.createQuicklink)], "No visible links")
+            }, [command(.searchQuicklinks), command(.createQuicklink)], "No quicklinks")
         case "agenda", "next":
             let events = core.calendarCoordinator.agenda.prefix(slot.id == "next" ? 1 : 12)
             var actions = [command(.mySchedule), command(.createEvent)]
@@ -65,7 +65,7 @@ extension WidgetCoordinator {
                 return PopoverMenuItem(title: event.title, icon: .symbol("calendar"), detail: day + time) {
                     core.calendarCoordinator.openInCalendar(event)
                 }
-            }, actions, core.calendarStore.access == .granted ? "Nothing scheduled" : "Allow Calendar access")
+            }, actions, core.calendarStore.access == .granted ? "No upcoming events" : "Allow Calendar access")
         case "chats":
             return list(slot, page, core.chatHistory.conversations.pinnedFirst.prefix(12).map { chat in
                 PopoverMenuItem(title: chat.displayTitle, systemImage: "bubble.left") {
@@ -73,7 +73,7 @@ extension WidgetCoordinator {
                     core.aiChatCoordinator.showWindow()
                     core.aiChatCoordinator.openChat(id: chat.id)
                 }
-            }, [command(.aiChat)], "No saved chats")
+            }, [command(.aiChat)], "No saved AI chats")
         case "usage": return limitsPage(slot, page: page)
         case "weather":
             return WidgetPage(actions: [

@@ -6,17 +6,17 @@ struct WidgetLimits: View {
     let loading: Bool
     let units: Int
 
-    private var rowHeight: CGFloat { metrics.scaled(16) }
+    private var rowHeight: CGFloat { metrics.scaled(18) }
     private var columnUnits: Int { units / max(plans.count, 1) }
 
     var body: some View {
         if plans.isEmpty {
-            WidgetStatus(text: loading ? "Checking…" : "Not connected", loading: loading)
+            WidgetStatus(text: loading ? "Checking…" : "No AI accounts connected", loading: loading)
         } else {
             let periods = WidgetPlan.periods(in: plans)
             HStack(alignment: .top, spacing: metrics.spacing.md) {
                 if !periods.isEmpty {
-                    VStack(alignment: .leading, spacing: metrics.spacing.xxs) {
+                    VStack(alignment: .leading, spacing: metrics.spacing.xs) {
                         ForEach(periods, id: \.self) { label in
                             Text(label)
                                 .font(.system(size: metrics.scaled(10), weight: .medium))
@@ -24,7 +24,7 @@ struct WidgetLimits: View {
                                 .frame(height: rowHeight)
                         }
                     }
-                    .padding(.top, rowHeight + metrics.spacing.xxs)
+                    .padding(.top, rowHeight + metrics.spacing.xs)
                     .accessibilityHidden(true)
                 }
                 HStack(alignment: .top, spacing: columnUnits < 3 ? metrics.spacing.xl : metrics.spacing.xxl) {
@@ -37,7 +37,7 @@ struct WidgetLimits: View {
     }
 
     private func column(_ plan: WidgetPlan, periods: [String]) -> some View {
-        VStack(alignment: .leading, spacing: metrics.spacing.xxs) {
+        VStack(alignment: .leading, spacing: metrics.spacing.xs) {
             Text(plan.name)
                 .font(.system(size: metrics.scaled(11), weight: .medium))
                 .frame(height: rowHeight)

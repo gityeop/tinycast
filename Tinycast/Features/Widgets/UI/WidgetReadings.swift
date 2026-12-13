@@ -76,16 +76,17 @@ struct WidgetForecast: View {
         HStack(spacing: metrics.spacing.sm) {
             Image(systemName: forecast.current.symbol)
                 .symbolRenderingMode(scheme == .dark ? .multicolor : .hierarchical)
-                .font(.system(size: metrics.scaled(units >= 6 ? 30 : 23)))
+                .font(.system(size: metrics.scaled(units >= 6 ? 36 : 28)))
             VStack(alignment: .leading, spacing: metrics.spacing.xxs) {
                 Text("\(Int(forecast.current.temperature_2m.rounded()))°")
-                    .font(.system(size: metrics.scaled(22), weight: .medium).monospacedDigit())
-                Text(city).foregroundStyle(Theme.Colors.textSecondary).help(city)
+                    .font(.system(size: metrics.scaled(26), weight: .medium).monospacedDigit())
+                    .minimumScaleFactor(0.8)
+                Text(city).lineLimit(2).foregroundStyle(Theme.Colors.textSecondary).help(city)
             }
             ForEach(forecast.hourly.time.indices.dropFirst().prefix(units / 2 - 1), id: \.self) { i in
                 Spacer(minLength: 0)
                 VStack(spacing: metrics.spacing.xs) {
-                    Text(Date(timeIntervalSince1970: forecast.hourly.time[i]), format: .dateTime.hour())
+                    Text(Date(timeIntervalSince1970: forecast.hourly.time[i]), format: .dateTime.hour().minute())
                         .foregroundStyle(Theme.Colors.textSecondary)
                     Text("\(Int(forecast.hourly.temperature_2m[i].rounded()))°").fontWeight(.medium)
                 }

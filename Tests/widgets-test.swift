@@ -7,6 +7,7 @@ enum WidgetTests {
         precondition(start.usage(since: start) == nil)
         precondition(WidgetSystem.Ticks(busy: 10, idle: 25).usage(since: start) == 0.25)
         let system = WidgetSystem(cpu: 0.2, memory: 0.8, battery: nil, free: 25, capacity: 100)
+        precondition(system.readings.map(\.id) == ["CPU", "RAM", "Battery", "Disk free"])
         precondition(system.readings.map(\.value) == ["20%", "80%", "—", "25%"])
         checkPlans()
         checkFiles()

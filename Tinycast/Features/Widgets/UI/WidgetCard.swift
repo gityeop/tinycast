@@ -3,7 +3,6 @@ import SwiftUI
 struct WidgetCard<Content: View>: View {
     @Environment(\.metrics) private var metrics
     let title: String
-    let symbol: String
     let selected: Bool
     let hovered: Bool
     let position: Int
@@ -18,37 +17,32 @@ struct WidgetCard<Content: View>: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: metrics.radius.card, style: .continuous)
-        VStack(spacing: metrics.spacing.xs) {
-            HStack(spacing: metrics.spacing.sm) {
-                Image(systemName: symbol)
-                    .foregroundStyle(selected ? Color.accentColor : Theme.Colors.menuSymbol)
-                    .accessibilityHidden(true)
-                Text(title).minimumScaleFactor(0.88).help(title)
-                Spacer(minLength: 0)
-                if pages > 1 {
-                    Button(action: nextPage) {
-                        Text("\(position)/\(pages)")
-                            .font(.system(size: metrics.scaled(10), weight: .medium).monospacedDigit())
-                            .padding(.horizontal, metrics.spacing.sm)
-                            .frame(height: metrics.scaled(17))
-                            .background(Theme.Colors.controlSurface, in: Capsule())
-                    }
-                    .fixedSize()
-                    .help("Next page (⇧⌘↓)")
-                    .accessibilityLabel("Page \(position) of \(pages), next page")
-                }
-            }
-            .frame(height: metrics.scaled(17))
-            .font(.system(size: metrics.scaled(11), weight: .semibold))
-            .foregroundStyle(Theme.Colors.menuSymbol)
+        VStack(spacing: 0) {
             content()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if pages > 1 {
+                Button(action: nextPage) {
+                    HStack(spacing: metrics.spacing.xs) {
+                        ForEach(1...pages, id: \.self) { page in
+                            Capsule()
+                                .fill(page == position ? Theme.Colors.menuSymbol : Theme.Colors.textSecondary.opacity(0.4))
+                                .frame(width: page == position ? metrics.spacing.lg : metrics.spacing.xs,
+                                       height: metrics.spacing.xs)
+                        }
+                    }
+                    .frame(minWidth: metrics.scaled(48), minHeight: metrics.scaled(16))
+                    .contentShape(Rectangle())
+                }
+                .fixedSize()
+                .help("Next page (⇧⌘↓)")
+                .accessibilityLabel("Page \(position) of \(pages), next page")
+            }
         }
         .lineLimit(1)
         .font(.system(size: metrics.scaled(12)))
         .buttonStyle(.plain)
         .padding(.horizontal, metrics.spacing.lg)
-        .padding(.vertical, metrics.spacing.md)
+        .padding(.vertical, pages > 1 ? metrics.spacing.sm : metrics.spacing.md)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.Colors.cardFill, in: shape)
         .background(selected ? Color.accentColor.opacity(0.12) : hovered ? Theme.Colors.rowHover : Color.clear, in: shape)

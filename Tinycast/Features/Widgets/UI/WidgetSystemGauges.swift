@@ -32,9 +32,9 @@ struct WidgetSystemGauges: View {
                     .rotationEffect(.degrees(-90))
             }
             Text(reading.value)
-                .font(.system(size: metrics.scaled(10), weight: .semibold).monospacedDigit())
+                .font(.system(size: metrics.scaled(11), weight: .semibold).monospacedDigit())
                 .minimumScaleFactor(0.75)
         }
-        .frame(width: metrics.scaled(37), height: metrics.scaled(37))
+        .frame(width: metrics.scaled(43), height: metrics.scaled(43))
     }
 }
