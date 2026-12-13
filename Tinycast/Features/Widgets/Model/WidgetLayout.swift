@@ -54,6 +54,12 @@ struct WidgetLayout: Equatable, Sendable {
         slots.insert(slot, at: i + delta)
     }
 
+    func canResize(_ id: String, by delta: Int) -> Bool {
+        var resized = self
+        resized.resize(id, by: delta)
+        return resized != self
+    }
+
     mutating func resize(_ id: String, by delta: Int) {
         guard let i = ids.firstIndex(of: id) else { return }
         let direction = delta.signum()

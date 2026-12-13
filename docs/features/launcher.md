@@ -685,6 +685,12 @@ contents alone, so a path-only key served the bitmap decoded first for the rest 
 because it is part of `iconKey` the re-scan on the next palette open re-decodes exactly the apps
 whose icon moved.
 
+## Widgets
+
+[Launcher widgets](widgets.md) sit between the search field and results when the query is empty.
+The row has its own selection. While a card is selected its items own the number keys and actions.
+The launcher keeps its existing favorite order and resumes at the first result on ↓.
+
 ## Favorites
 
 `FavoritesStore.keys` is the order — the array *is* the ranking, and it only shows while the query is
@@ -804,7 +810,7 @@ reading the list there left the dot on until some later launch or quit:
 - **Quit Application** — a row of an app's ⌘K Actions menu, shown only while that app is
   running, also bound to **⌃⇧Q** on the selected row. The chord guard mirrors the menu row's
   condition (an `.application` entry that `RunningAppsMonitor` reports running) so the key never
-  swallows a press it won't act on, and it's skipped in the compact bar, which shows no selection.
+  swallows a press it won't act on, and it's skipped in the compact bar, which shows no application selection.
   `AppLauncher.quit(bundleID:url:)` terminates instances at the selected path and reports whether
   anything was running; the palette only dismisses when something was, and it restores focus unless
   the app it just quit _was_ `previousApp`.

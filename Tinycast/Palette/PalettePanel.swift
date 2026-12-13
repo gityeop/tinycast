@@ -19,6 +19,8 @@ final class PalettePanel: NSPanel {
     var onFieldEditorFocused: ((NSTextInputContext) -> Void)?
     /// Inline argument fields use arrows at their text boundaries to continue their focus ring.
     var onHeaderFieldBoundaryArrow: ((HeaderFieldBoundary) -> Bool)?
+    var onOptionChanged: ((Bool) -> Void)?
+    var onWidgetKey: ((NSEvent) -> Bool)?
     var onDismissMenu: (() -> Void)?
     private var dismissingMouseButton: Int?
     /// Arms hover from `sendEvent`, the one place both event streams pass through.
@@ -188,6 +190,7 @@ final class PalettePanel: NSPanel {
         case .keyDown, .scrollWheel:
             paletteState?.disarmHoverHighlight(pointerAt: NSEvent.mouseLocation)
         case .flagsChanged:
+            onOptionChanged?(event.modifierFlags.contains(.option))
             paletteState?.noteCommandHeld(event.modifierFlags.contains(.command))
         default: break
         }
@@ -197,6 +200,7 @@ final class PalettePanel: NSPanel {
             sendEvent(arrow)
             return
         }
+        if event.type == .keyDown, onWidgetKey?(event) == true { return }
         // A palette menu owns the keyboard. See docs/features/palette.md#menu-open-input-freeze.
         if event.type == .keyDown,
             paletteState?.menuOpen == true,

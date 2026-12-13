@@ -6,6 +6,10 @@ stays the store; the file follows it, and an edit made to the file applies at on
 in `Features/Settings/` (`Model/`, `Service/`, `SettingsFileSchema.swift`), the launcher's part in
 `Features/Launcher/`, and window management's in `Features/WindowManagement/`.
 
+The `widgets` section mirrors layout records (`units:id`), hidden state, forecast city and units,
+and shortcuts for the two [widget commands](widgets.md). A row with invalid widths or repeated IDs
+is rejected as a whole.
+
 ## Invariants
 
 - **`UserDefaults` is the store; the file is a mirror.** Every value keeps its `AppSettingsKey` and its

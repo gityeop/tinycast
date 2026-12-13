@@ -1,0 +1,58 @@
+# Launcher widgets
+
+Run **Manage Oncast Widgets** or open Settings → Widgets. Add up to four cards. The row
+starts empty. **Toggle Launcher Widgets** keeps both order and widths when hidden. Assign
+aliases and shortcuts in the Widgets pane. Disabled features leave their saved slots intact.
+Remove a saved card from the preview if you no longer want its slot.
+
+## Invariants
+
+- Widgets stay outside the launcher's result index. The first result keeps its default action.
+- Typing, IME composition and leaving root search hide the row. A widget shortcut only applies
+  while the row is visible and the search field owns input.
+- The row totals 12 units. Adding or removing resets all widths. Four cards share equally.
+- The saved layout contains only IDs and widths. Calendar, Notes, Quicklinks, AI and Extensions
+  keep their own enablement and permission checks. The layout grants no access.
+
+## Controls
+
+From the first result press ↑. In compact mode press ↓ instead. Move with ← and →.
+↓ returns to results. Click or press Return to act and use right-click or ⌘K for other actions.
+⌘1 through ⌘0 target the selected card's visible items. Add Option to count across the row.
+Use ⇧⌘↑ and ⇧⌘↓ to page, or click the page counter. Space toggles playback.
+Move with ⌥⌘← or ⌥⌘→ and resize with ⌘− or ⌘+. Use ⌃X to remove a card and ⇧⌘, for settings.
+Drag cards or a gap in either search or the preview. In the preview, click for controls
+or right-click a card for its menu. Tab switches between cards and choices, Delete removes
+a selected card, and Return or Space toggles a choice. ⌘↓ expands compact search directly.
+
+## Sources
+
+- Agenda and Up Next use Oncast Calendar's upcoming events. Notes and conversations open
+  local records. Quicklinks excludes disabled entries and entries hidden from root search.
+- Local Time uses system formatting. Focus Timer is a local 25-minute countdown.
+- Playback sends system media controls. Track text comes from Music and Spotify playback
+  notifications while Oncast is running. System audio controls also work without track text.
+- City Forecast sends the entered city to Open-Meteo geocoding and its returned coordinates
+  to the forecast endpoint. Data is held in memory for 15 minutes. Times use the Mac's zone.
+- Codex Allowance reads existing usage windows from the AI provider. It never requests credentials.
+
+## Extensions
+
+Declare a `widgets` array in package.json with a unique name, title, description and optional
+preferences and interval. Ship prebuilt CommonJS in `widgets/<name>.js`. Configure preferences
+in Settings → Extensions. Widget-only packages install without command rows.
+
+```jsx
+import { Widget, ActionPanel, Action } from "@raycast/api";
+export default function Pulse() {
+  return <Widget.Status isLoading={false} title="Build ready" subtitle="Workspace"
+    actions={<ActionPanel><Action.OpenInBrowser title="Visit build" url="https://example.org/" /></ActionPanel>} />;
+}
+```
+
+The host supports Status, List, Stats, Gauges, Charts, Timer, Media and EmptyState, with
+action panels and identifiable item actions. The renderer uses Oncast typography and spacing.
+It omits custom artwork, some styling and advanced chart options. A widget is a single screen.
+While mounted, a declared interval follows the command refresh floor of one minute.
+The scoped runtime stops when neither the launcher nor the settings preview needs it.
+See the [SDK reference](https://developers.raycast.com/api-reference/widget) for the component shapes.

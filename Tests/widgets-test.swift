@@ -6,9 +6,11 @@ enum WidgetTests {
         var row = WidgetLayout()
         for id in ["clock", "notes", "agenda", "links", "extra"] { row.toggle(id) }
         precondition(row.records == ["3:clock", "3:notes", "3:agenda", "3:links"])
+        precondition(!row.canResize("notes", by: 1))
         row.resize("notes", by: 1)
         precondition(row.slots[1].units == 3)
         row.toggle("agenda")
+        precondition(row.canResize("clock", by: 1))
         row.resize("clock", by: 1)
         row.move("clock", by: 2)
         precondition(row.records == ["3:notes", "3:links", "6:clock"])

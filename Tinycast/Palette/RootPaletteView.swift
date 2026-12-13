@@ -23,6 +23,7 @@ struct RootPaletteView: View {
     @Environment(QuicklinkStore.self) private var quicklinks
     @Environment(SnippetsStore.self) private var snippets
     @Environment(ExtensionManager.self) private var extensions
+    @Environment(WidgetCoordinator.self) private var widgets
     @Environment(AppSettings.self) private var settings
     @Environment(\.metrics) private var metrics
     @Environment(\.openURL) private var openURL
@@ -55,7 +56,10 @@ struct RootPaletteView: View {
                 appIndex: appIndex, favorites: favorites, visibility: visibility,
                 currencyRates: currencyRates, core: core, vm: vm, running: selectionIsRunning,
                 meeting: core.calendarCoordinator.cardedMeeting, now: meetingClock.now,
-                openActions: openActions, openArgumentOptions: openArgumentOptions,
+                openActions: {
+                    widgets.selected = nil
+                    openActions()
+                }, openArgumentOptions: openArgumentOptions,
                 scrollToFollow: { scroll = ScrollIntent(kind: .follow) })
         case .uninstall:
             return UninstallScreen(
@@ -240,6 +244,13 @@ struct RootPaletteView: View {
     private var menuContent: PaletteMenuContent? {
         switch openMenu {
         case .actions:
+            if let id = widgets.selected, let page = widgets.current {
+                let filtered = widgets.menu(for: id, page: page).matching(ActionMenuSearchQuery(vm.menuQuery))
+                return PaletteMenuContent(
+                    popover: filtered.content, selection: $menuSelection,
+                    search: PopoverMenu.Search(placeholder: "Filter actions…", placement: .bottom),
+                    onActivate: activateMenuItem, preferredSelection: filtered.bestMatch)
+            }
             let screen = screen
             return screen.menuContent(
                 at: selection(in: screen), searchQuery: ActionMenuSearchQuery(vm.menuQuery),
@@ -303,9 +314,8 @@ struct RootPaletteView: View {
         let count = screen.rows.count
         let sel = selection(count: count)
         // An extension's Form has no rows to count, but ↵ still acts.
-        let showActionGroup =
-            (count > 0 || screen.actsWithoutRows)
-            && screen.hasPrimaryAction(at: sel)
+        let widget = widgets.current
+        let showActionGroup = widget != nil || ((count > 0 || screen.actsWithoutRows) && screen.hasPrimaryAction(at: sel))
 
         // One header position, so focus survives the swap. See docs/features/palette.md.
         return keyHandlers(
@@ -314,17 +324,18 @@ struct RootPaletteView: View {
                     if isCollapsed {
                         Color.clear
                     } else {
-                        screen.body(selection: sel, scroll: scroll)
+                        screen.body(selection: widget == nil ? sel : -1, scroll: scroll)
                     }
                 }
-                .safeAreaInset(edge: .top, spacing: 0) { header }
+                .safeAreaInset(edge: .top, spacing: 0) { launcherHeader }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if !isCollapsed {
                         bottomBar(
-                            pillLabel: screen.primaryActionTitle, showActionGroup: showActionGroup,
+                            pillLabel: widget.map { _ in "Run Card" } ?? screen.primaryActionTitle,
+                            showActionGroup: showActionGroup,
                             formPrimaryShortcut: screen.hidesSearchField && screen.actsWithoutRows,
-                            primaryActionEnabled: screen.isPrimaryActionEnabled(at: sel),
-                            showActions: screen.hasActions(at: sel))
+                            primaryActionEnabled: widget != nil || screen.isPrimaryActionEnabled(at: sel),
+                            showActions: widget != nil || screen.hasActions(at: sel))
                     }
                 }
                 // The panel has no title bar, so this thin top margin is the only place left to grab it.
@@ -391,7 +402,10 @@ struct RootPaletteView: View {
                 searchFocused = !screen.hidesSearchField
             }
             // A preserved screen re-summons as it was left, so a menu must end with the palette.
-            .modifier(PaletteHideObserver { if menuOpen { closeMenus() } })
+            .modifier(PaletteHideObserver {
+                widgets.selected = nil
+                if menuOpen { closeMenus() }
+            })
             .onChange(of: vm.query) {
                 if vm.collapseQueryLineBreaks() { return }
                 land(restoringNavigation: true)
@@ -468,6 +482,7 @@ struct RootPaletteView: View {
             .onChange(of: vm.menuQuery) { menuQueryChanged() }
             .onDisappear {
                 menuPanel.hide()
+                (hostWindow as? PalettePanel)?.onWidgetKey = nil
                 (hostWindow as? PalettePanel)?.onHeaderFieldBoundaryArrow = nil
             }
             // The first show builds this view after `prepare`, so no handler saw that reset.
@@ -627,7 +642,7 @@ struct RootPaletteView: View {
                         isDeleteKey: isDeleteKey,
                         matches: { ASCIIKeyboardLayout.matches(press.key, character: $0) })
                 else { return .ignored }
-                guard !shortcut.requiresExpanded || !isCollapsed else { return .ignored }
+                guard widgets.current == nil, !shortcut.requiresExpanded || !isCollapsed else { return .ignored }
                 let screen = screen
                 guard screen.perform(shortcut, at: selection(in: screen)) else { return .ignored }
                 if shortcut.closesMenu, menuOpen { closeMenus() }
@@ -776,7 +791,7 @@ struct RootPaletteView: View {
 
     /// Whichever screen offers one; the compact bar has no room for it.
     private var headerAccessory: PaletteHeaderAccessory? {
-        guard !isCollapsed else { return nil }
+        guard !isCollapsed, widgets.current == nil else { return nil }
         let screen = screen
         return screen.headerAccessory(at: selection(in: screen), focus: $argumentFocused)
     }
@@ -1165,6 +1180,11 @@ struct RootPaletteView: View {
             escapeMenu()
             return true
         }
+        if openMenu == .actions, widgets.current != nil,
+            widgets.handle(event, fromMenu: true, actions: {}) {
+            closeMenus()
+            return true
+        }
         if vm.mode.isNativeEditor,
             (hostWindow as? PalettePanel)?.onCommandShortcut?(event) == true
         {
@@ -1178,6 +1198,10 @@ struct RootPaletteView: View {
             moveMenu(-1)
             return true
         case .some(.carriageReturn), .some(.enter):
+            if widgets.current != nil {
+                activateMenuItem(menuSelection)
+                return true
+            }
             let screen = screen
             let selection = selection(in: screen)
             if modifiers.contains([.command, .control]), screen.tertiary(at: selection) { return true }
@@ -1216,6 +1240,7 @@ struct RootPaletteView: View {
             toggleActions()
             return true
         }
+        if widgets.current != nil { return false }
         if modifiers.contains(.command), character == "p", performFilterAction() { return true }
         if let shortcut = PaletteShortcut.resolve(
             command: modifiers.contains(.command), shift: modifiers.contains(.shift),
@@ -1359,6 +1384,7 @@ struct RootPaletteView: View {
 
     /// For the chords the panel hands over as tokens, which work while a menu is open.
     private func performShortcut(_ shortcut: PaletteShortcut) {
+        guard widgets.current == nil else { return }
         let screen = screen
         _ = screen.perform(shortcut, at: selection(in: screen))
     }
@@ -1399,6 +1425,9 @@ struct RootPaletteView: View {
     /// Right at an inline field's end and Left at its start continue the same ring as Tab.
     private func installHeaderArrowHandler(in window: NSWindow?) {
         guard let panel = window as? PalettePanel else { return }
+        panel.onWidgetKey = { event in
+            widgets.handle(event, actions: toggleActions)
+        }
         panel.onHeaderFieldBoundaryArrow = { boundary in
             guard !menuOpen, !vm.isControlListOpen, !isCollapsed,
                 let accessory = headerAccessory, !accessory.fieldNames.isEmpty
@@ -1475,7 +1504,31 @@ struct RootPaletteView: View {
         if !vm.pop() { core.paletteCoordinator.hidePalette() }
     }
 
+    private var launcherHeader: some View {
+        VStack(spacing: 0) {
+            header
+            if widgets.visible {
+                WidgetRow(
+                    active: vm.isVisible, commandHeld: vm.commandHeld, optionHeld: widgets.optionHeld,
+                    highlight: widgets.selected,
+                    actions: { id in
+                        widgets.selected = id
+                        openActions()
+                    })
+                    .padding(.horizontal, metrics.spacing.md)
+            }
+        }
+        .onChange(of: widgets.visible) {
+            if !widgets.visible { widgets.selected = nil }
+            core.paletteCoordinator.syncPaletteSize()
+        }
+    }
+
     private func activateSelection() {
+        if let page = widgets.current {
+            page.menu.first?.action()
+            return
+        }
         // Nothing is visibly selected when collapsed, so launch via ⌘1–⌘5 or typing.
         guard !isCollapsed else { return }
         // An unfilled field blocks the launch; focus it instead of acting on a half-typed row.
