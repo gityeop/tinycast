@@ -19,6 +19,8 @@ struct WidgetCard<Content: View>: View {
     let turn: WidgetPaging.Turn?
     let narrow: Bool
     let grip: Color?
+    let contentWidth: CGFloat?
+    let liveWidth: CGFloat
     @ViewBuilder var content: (Int?) -> Content
     @State private var sliding: WidgetPaging.Turn?
 
@@ -49,6 +51,9 @@ struct WidgetCard<Content: View>: View {
         .padding(.horizontal, narrow ? metrics.spacing.sm : metrics.spacing.lg)
         .padding(.vertical, metrics.spacing.lg)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(width: contentWidth)
+        .scaleEffect(contentWidth.map { min(1, liveWidth / $0) } ?? 1)
+        .frame(width: liveWidth)
         .background(Theme.Colors.cardFill, in: shape)
         .background(selected ? Color.accentColor.opacity(0.12) : hovered ? Theme.Colors.rowHover : Color.clear, in: shape)
         .overlay(shape.strokeBorder(border, lineWidth: selected ? 2 : 1))

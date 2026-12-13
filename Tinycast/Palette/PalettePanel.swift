@@ -152,7 +152,8 @@ final class PalettePanel: NSPanel {
 
     func cursor(at point: NSPoint) -> NSCursor {
         for region in horizontalResizeRegions.allObjects where !region.isHiddenOrHasHiddenAncestor {
-            if region.visibleRect.contains(region.convert(point, from: nil)) { return .columnResize }
+            let local = region.convert(point, from: nil)
+            if region.bounds.intersection(region.visibleRect).contains(local) { return .columnResize }
         }
         if let contentView, isEditableText(in: contentView, at: point) { return .iBeam }
         guard paletteState?.mode.isNativeEditor != true else { return .arrow }

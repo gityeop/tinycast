@@ -47,35 +47,45 @@ enum WidgetTests {
 
     private static func checkDragging() {
         let two = WidgetLayout(["6:a", "6:b"])!
-        for (delta, width) in [(-10.0, 3), (-2, 4), (-0.99, 6), (1.01, 8), (2.5, 8), (10, 9)] {
-            let preview = two.drag("b", by: delta, width: 734, gap: 8).snap
-            precondition(preview.slots.map(\.units) == [12 - width, width])
-            precondition(WidgetLayout(preview.records) == preview)
+        let middle = two.edge(after: 0, width: 608, gap: 8)!
+        for (delta, width) in [(-500.0, 3), (-100, 4), (-49.5, 6), (50.5, 8), (124, 8), (500, 9)] {
+            let released = middle.released(at: delta)
+            precondition(released.slots.map(\.units) == [width, 12 - width])
+            precondition(WidgetLayout(released.records) == released)
         }
         let three = WidgetLayout(["4:a", "4:b", "4:c"])!
-        for id in three.ids {
-            let wide = three.drag(id, by: 2, width: 734, gap: 8).snap
-            precondition(wide.slots.map(\.units) == three.ids.map { $0 == id ? 6 : 3 })
-            precondition(wide.drag(id, by: -2, width: 734, gap: 8).snap == three)
-            let narrow = wide.drag(id, by: -3, width: 734, gap: 8).snap
-            precondition(narrow.slots.first { $0.id == id }?.units == 3)
-            precondition(narrow.drag(id, by: 3, width: 734, gap: 8).snap == wide)
-            precondition(WidgetLayout(narrow.records) == narrow)
-        }
+        let second = three.edge(after: 1, width: 616, gap: 8)!
+        let wide = second.released(at: 43)
+        precondition(wide.records == ["4:a", "5:b", "3:c"] && WidgetLayout(wide.records) == wide)
+        precondition(WidgetPageStyle.gauges.capacity(units: 5) == 2)
+        precondition(wide.edge(after: 1, width: 616, gap: 8)!.released(at: -50) == three)
         let fixed = WidgetLayout(["12:a"])!
-        precondition(!fixed.hasAdjustableWidths && fixed.drag("a", by: 4, width: 734, gap: 8).snap == fixed)
+        precondition(!fixed.hasAdjustableWidths && fixed.edge(after: 0, width: 734, gap: 8) == nil)
         let four = WidgetLayout(["3:a", "3:b", "3:c", "3:d"])!
-        for (index, id) in four.ids.enumerated() {
-            for step in [-1, 1] {
-                let live = four.drag(id, by: 0.4 * CGFloat(step), width: 624, gap: 8)
-                precondition(live.snap == four && live.widths[index] == CGFloat(150 + step * 20))
-                precondition(live.widths.reduce(0, +) == 600)
-                let moved = four.drag(id, by: 0.7 * CGFloat(step), width: 624, gap: 8)
-                precondition(moved.snap.slots[index].units == 3 + step)
-                precondition(moved.snap.slots[index == 3 ? 2 : index + 1].units == 3 - step)
-                precondition(WidgetLayout(moved.snap.records) == moved.snap)
+        let widths = four.cardWidths(in: 624, gap: 8)
+        for index in 0..<3 {
+            let edge = four.edge(after: index, width: 624, gap: 8)!
+            for dx in [-54.0, -26, -24, -1.25, 0, 1.25, 24, 26, 54] {
+                let live = edge.widths(from: widths, translation: dx)
+                let movement = max(-50, min(50, dx))
+                precondition(live[index] == 150 + movement && live[index + 1] == 150 - movement)
+                precondition(live.prefix(index) == widths.prefix(index))
+                precondition(live.dropFirst(index + 2) == widths.dropFirst(index + 2))
+                let released = edge.released(at: dx)
+                precondition(released.ids == four.ids && WidgetLayout(released.records) == released)
+                precondition(released.slots[index].units == (abs(dx) < 25 ? 3 : dx < 0 ? 2 : 4))
+                precondition(edge.layout == four)
             }
         }
+        let original = WidgetLayout(["3:a", "2:b", "4:c", "3:d"])!
+        let edge = original.edge(after: 2, width: 624, gap: 8)!
+        let start = original.cardWidths(in: 624, gap: 8)
+        precondition(edge.widths(from: start, translation: -104) == [150, 100, 150, 200])
+        precondition(edge.released(at: -104).records == ["3:a", "2:b", "3:c", "4:d"])
+        precondition(original.edge(after: 3, width: 624, gap: 8) == nil)
+        let locked = WidgetLayout(["2:a", "2:b", "4:c", "4:d"])!
+        precondition(locked.edge(after: 0, width: 624, gap: 8) == nil)
+        precondition(locked.edge(after: 2, width: 624, gap: 8) == nil)
         var pairs = four
         pairs.resize("a", by: 1)
         pairs.resize("c", by: 1)

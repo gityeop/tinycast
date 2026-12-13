@@ -39,6 +39,7 @@ final class WidgetCoordinator {
     var focusEnd: Date?
     var selected: String?
     var optionHeld = false
+    var resizing = false
     private(set) var turns: [String: WidgetPaging.Turn] = [:]
     private var sessions: [String: ExtensionWidgetSession] = [:]
     @ObservationIgnored private var surfaces: Set<String> = []
@@ -197,11 +198,12 @@ final class WidgetCoordinator {
     }
 
     func changePage(_ id: String, delta: Int, total: Int) {
-        guard total > 1 else { return }
+        guard !resizing, total > 1 else { return }
         turns[id] = WidgetPaging.Turn(after: turns[id]?.to ?? 0, step: delta, count: total)
     }
 
     func handle(_ event: NSEvent, fromMenu: Bool = false, actions: () -> Void) -> Bool {
+        if resizing { return true }
         let vm = core.palette
         guard visible, fromMenu || !vm.menuOpen, !vm.isEditingField, !vm.isControlListOpen else { return false }
         let flags = event.modifierFlags.intersection([.option, .command, .control, .shift])

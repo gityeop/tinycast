@@ -13,7 +13,7 @@ Remove a saved card from the preview if you no longer want its slot.
 - Cards show content directly. VoiceOver, the actions panel and Settings keep each card's name.
 - Search and preview use the same 12-unit row. After gaps, cards fill the available width.
   Adding or removing resets the row to equal widths. Two cards can split 1:2 or 1:3 and
-  three can split 2:1:1. One card uses the full width. Four start at quarters and can
+  three can split 2:1:1 or 3:4:5. One card uses the full width. Four start at quarters and can
   exchange one twelfth with a neighbour, ranging from a sixth to a third each.
 - The saved layout contains only IDs and widths. Calendar, Notes, Quicklinks, AI and Extensions
   keep their own enablement and permission checks. The layout grants no access.
@@ -30,8 +30,10 @@ the left half to go back. Horizontal scrolling works too. Next always slides lef
 including last to first. Previous always slides right. Reduce Motion skips the slide.
 Move with ⌥⌘← or ⌥⌘→ and resize with ⌘− or ⌘+. Use ⌃X to remove a card and ⇧⌘, for settings.
 Drag a card to reorder it. With two to four cards, hover and drag the curved bottom-right
-handle left to narrow or right to widen. Dragging a gap also previews the width continuously.
-Neighbours fill one fixed-height row. Release to snap and save in search or the Settings preview.
+handle or the gap between two cards. Only the two cards sharing that edge change width.
+The outer edges stay fixed. To resize the last card, drag the gap on its left. A boundary
+with no room to move has no handle. Content keeps its layout until you release to snap
+and save in search or the Settings preview.
 In the preview, click for controls
 or right-click a card for its menu. Tab switches between cards and choices, Delete removes
 a selected card, and Return or Space toggles a choice. ⌘↓ expands compact search directly.

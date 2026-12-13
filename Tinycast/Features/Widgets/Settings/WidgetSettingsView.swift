@@ -37,7 +37,7 @@ struct WidgetSettingsView: View {
                 Text("Launcher preview")
             } footer: {
                 if widgets.layout.hasAdjustableWidths {
-                    Text("Drag a bottom-right corner or gap to resize. "
+                    Text("Drag a curved handle or gap between cards to resize. "
                         + "Drag a card to reorder or drop it on the controls to remove.")
                 } else {
                     Text("Add at least two cards to resize. Use ↑ in full search or ↓ in compact search.")
@@ -142,9 +142,10 @@ struct WidgetSettingsView: View {
         .focused($previewFocused)
         .focusEffectDisabled()
         .onDeleteCommand {
-            if let selected, widgets.layout.ids.contains(selected) { add(selected) }
+            if !widgets.resizing, let selected, widgets.layout.ids.contains(selected) { add(selected) }
         }
         .onKeyPress(phases: .down) { press in
+            if widgets.resizing { return .handled }
             let ids = widgets.layout.ids
             guard let id = selected, let index = ids.firstIndex(of: id) else { return .ignored }
             let flags = press.modifiers.intersection([.command, .shift, .option, .control])

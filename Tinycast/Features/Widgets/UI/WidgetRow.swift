@@ -13,20 +13,18 @@ struct WidgetRow: View {
     var actions: (String) -> Void = { _ in }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hovered: String?
-    @GestureState private var resize: Resize?
-    @Namespace private var rowSpace
+    @State private var resize: Resize?
 
     private struct Resize {
-        let id: String
-        let drag: WidgetLayout.Drag
+        let edge: WidgetLayout.Edge
+        let translation: CGFloat
     }
 
     static func height(_ metrics: InterfaceMetrics) -> CGFloat {
         WidgetCardGeometry(metrics: metrics).height + 2 * metrics.spacing.md
     }
 
-    private var saved: WidgetLayout { editing ? widgets.layout : widgets.available }
-    private var row: WidgetLayout { resize?.drag.snap ?? saved }
+    private var row: WidgetLayout { editing ? widgets.layout : widgets.available }
     private var resizable: Bool { row.hasAdjustableWidths && row.ids == widgets.layout.ids }
 
     var body: some View {
@@ -35,27 +33,40 @@ struct WidgetRow: View {
         GeometryReader { proxy in
             let gap = metrics.spacing.md
             let width = proxy.size.width
-            let widths = resize?.drag.widths ?? layout.cardWidths(in: width, gap: gap)
+            let original = layout.cardWidths(in: width, gap: gap)
+            let drag = resize?.edge.layout == layout ? resize : nil
+            let widths = drag.map { $0.edge.widths(from: original, translation: $0.translation) } ?? original
             HStack(spacing: 0) {
                 ForEach(Array(slots.enumerated()), id: \.element.id) { index, slot in
-                    if index > 0 {
-                        separator(index: index, gap: gap, width: width)
-                    }
-                    card(slot, index: index)
+                    let edge = resizable ? layout.edge(after: index, width: width, gap: gap) : nil
+                    card(slot, index: index, edge: edge, original: original[index], width: widths[index])
                         .frame(width: widths[index], height: proxy.size.height)
+                        .allowsHitTesting(drag == nil)
                         .overlay(alignment: .bottomTrailing) {
-                            if resizable { grip(slot.id, width: width) }
+                            if let edge {
+                                handle(edge)
+                                    .frame(width: metrics.scaled(28), height: metrics.scaled(28))
+                                    .accessibilityLabel("Resize card")
+                                    .accessibilityAdjustableAction { direction in
+                                        widgets.resize(slot.id, by: direction == .increment ? 1 : -1)
+                                    }
+                            }
                         }
                         .transition(.scale(scale: 0.9).combined(with: .opacity))
                         .onHover { over in
                             if over { hovered = slot.id } else if hovered == slot.id { hovered = nil }
                         }
+                    if let edge {
+                        Capsule().fill(.secondary.opacity(editing ? 0.5 : 0.15)).frame(width: 2, height: 24)
+                            .frame(width: gap, height: 64)
+                            .overlay { handle(edge) }
+                    } else if index + 1 < slots.count {
+                        Color.clear.frame(width: gap)
+                    }
                 }
             }
             .frame(width: proxy.size.width)
-            .coordinateSpace(name: rowSpace)
-            .animation(reduceMotion ? nil : .spring(duration: resize == nil ? 0.27 : 0.13, bounce: 0.04),
-                       value: widths)
+            .animation(reduceMotion || drag != nil ? nil : .spring(duration: 0.27, bounce: 0.04), value: widths)
         }
         .frame(maxWidth: .infinity)
         .frame(height: WidgetCardGeometry(metrics: metrics).height)
@@ -63,7 +74,10 @@ struct WidgetRow: View {
         .onChange(of: active, initial: true) { _, value in update(value) }
         .onChange(of: widgets.extensions) { update(active) }
         .onChange(of: widgets.layout.ids) { update(active) }
-        .onDisappear { update(false) }
+        .onDisappear {
+            if resize != nil { endResize() }
+            update(false)
+        }
         .task(id: active && row.ids.contains("notes") && settings.notesEnabled) {
             if active && row.ids.contains("notes") { await widgets.loadNotes() }
         }
@@ -100,64 +114,37 @@ struct WidgetRow: View {
         widgets.updateSessions(surface: editing ? "settings" : "launcher", visible: visible)
     }
 
-    private func drag(_ id: String, width: CGFloat, sign: CGFloat = 1) -> some Gesture {
-        let original = saved
-        let gap = metrics.spacing.md
-        let unit = (width - CGFloat(original.slots.count - 1) * gap) / 12
-        return DragGesture(minimumDistance: 3, coordinateSpace: .named(rowSpace))
-            .updating($resize) { value, state, _ in
-                let delta = sign * value.translation.width / unit
-                state = Resize(id: id, drag: original.drag(id, by: delta, width: width, gap: gap))
+    private func handle(_ edge: WidgetLayout.Edge) -> some View {
+        WidgetResizeHandle { translation, released in
+            if released {
+                endResize()
+                if edge.layout == row { widgets.applyWidths(edge.released(at: translation)) }
+            } else {
+                widgets.resizing = true
+                resize = Resize(edge: edge, translation: translation)
             }
-            .onEnded { value in
-                let delta = sign * value.translation.width / unit
-                widgets.applyWidths(original.drag(id, by: delta, width: width, gap: gap).snap)
-                select(id)
-            }
+        }
+        .help("Drag to resize")
     }
 
-    private func isHovered(_ id: String) -> Bool {
-        resize == nil && hovered == id
+    private func endResize() {
+        resize = nil
+        widgets.resizing = false
     }
 
-    private func grip(_ id: String, width: CGFloat) -> some View {
-        Color.clear
-            .frame(width: metrics.scaled(28), height: metrics.scaled(28))
-            .contentShape(Rectangle())
-            .background(WidgetResizeCursor())
-            .highPriorityGesture(drag(id, width: width))
-            .help("Drag left to narrow or right to widen")
-            .accessibilityLabel("Resize card")
-            .accessibilityAdjustableAction { widgets.resize(id, by: $0 == .increment ? 1 : -1) }
-    }
-
-    private func gripColor(_ id: String) -> Color? {
-        if resize?.id == id { return .accentColor }
-        return resizable && isHovered(id) ? Theme.Colors.textPrimary : nil
-    }
-
-    @ViewBuilder
-    private func separator(index: Int, gap: CGFloat, width: CGFloat) -> some View {
-        if resizable {
-            let fromRight = row.slots.count == 3 && index == 2
-            let id = row.ids[fromRight ? index : index - 1]
-            Capsule().fill(.secondary.opacity(editing ? 0.5 : 0.15)).frame(width: 2, height: 24)
-                .frame(width: gap, height: 64).contentShape(Rectangle())
-                .help("Drag to resize")
-                .background(WidgetResizeCursor())
-                .gesture(drag(id, width: width, sign: fromRight ? -1 : 1))
-        } else { Color.clear.frame(width: gap) }
-    }
-
-    private func card(_ slot: WidgetLayout.Slot, index: Int) -> some View {
+    private func card(_ slot: WidgetLayout.Slot, index: Int, edge: WidgetLayout.Edge?,
+                      original: CGFloat, width: CGFloat) -> some View {
+        let over = resize == nil && hovered == slot.id
+        let grip: Color? = edge == nil ? nil : resize?.edge.index == index ? .accentColor : over ? Theme.Colors.textPrimary : nil
         let page = widgets.page(slot)
         let option = widgets.options.first { $0.id == slot.id }
         let turn = widgets.turns[slot.id]
         let position = min((turn?.to ?? 0) + 1, page.pages)
         let content = WidgetCard(
             title: option?.title ?? "Unavailable",
-            selected: slot.id == highlight || resize?.id == slot.id, hovered: isHovered(slot.id),
-            pages: page.pages, turn: turn, narrow: slot.units == 2, grip: gripColor(slot.id)
+            selected: slot.id == highlight, hovered: over,
+            pages: page.pages, turn: turn, narrow: slot.units == 2, grip: grip,
+            contentWidth: resize == nil ? nil : original, liveWidth: width
         ) { previous in
             if option?.enabled == true {
                 let visible = previous.map { widgets.page(slot, at: $0) } ?? page
@@ -217,7 +204,7 @@ struct WidgetRow: View {
     }
 
     private func drop(_ ids: [String], onto target: String) {
-        guard let id = ids.first, let index = widgets.layout.ids.firstIndex(of: target) else { return }
+        guard resize == nil, let id = ids.first, let index = widgets.layout.ids.firstIndex(of: target) else { return }
         if !row.ids.contains(id) {
             guard editing, widgets.options.contains(where: { $0.id == id && $0.enabled }),
                 row.slots.count < 4 else { return }
@@ -235,12 +222,32 @@ struct WidgetRow: View {
     }
 }
 
-private struct WidgetResizeCursor: NSViewRepresentable {
+private struct WidgetResizeHandle: NSViewRepresentable {
+    let change: (CGFloat, Bool) -> Void
+
     func makeNSView(context: Context) -> Region { Region() }
-    func updateNSView(_ view: Region, context: Context) {}
+    func updateNSView(_ view: Region, context: Context) { view.change = change }
 
     final class Region: NSView {
-        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+        var change: ((CGFloat, Bool) -> Void)?
+        private var start: CGFloat?
+        override var mouseDownCanMoveWindow: Bool { false }
+
+        override func mouseDown(with event: NSEvent) {
+            start = event.locationInWindow.x
+            change?(0, false)
+        }
+
+        override func mouseDragged(with event: NSEvent) {
+            guard let start else { return }
+            change?(event.locationInWindow.x - start, false)
+        }
+
+        override func mouseUp(with event: NSEvent) {
+            guard let start else { return }
+            self.start = nil
+            change?(event.locationInWindow.x - start, true)
+        }
 
         override func viewWillMove(toWindow newWindow: NSWindow?) {
             (window as? PalettePanel)?.horizontalResizeRegions.remove(self)
@@ -249,7 +256,7 @@ private struct WidgetResizeCursor: NSViewRepresentable {
         }
 
         override func resetCursorRects() {
-            addCursorRect(bounds, cursor: .columnResize)
+            if !(window is PalettePanel) { addCursorRect(bounds.intersection(visibleRect), cursor: .columnResize) }
         }
     }
 }
