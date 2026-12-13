@@ -21,7 +21,9 @@ struct WidgetRow: View {
         let drag: WidgetLayout.Drag
     }
 
-    static func height(_ metrics: InterfaceMetrics) -> CGFloat { metrics.scaled(112) }
+    static func height(_ metrics: InterfaceMetrics) -> CGFloat {
+        WidgetCardGeometry(metrics: metrics).height + 2 * metrics.spacing.md
+    }
 
     private var saved: WidgetLayout { editing ? widgets.layout : widgets.available }
     private var row: WidgetLayout { resize?.drag.snap ?? saved }
@@ -56,7 +58,7 @@ struct WidgetRow: View {
                        value: widths)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: Self.height(metrics) - 2 * metrics.spacing.md)
+        .frame(height: WidgetCardGeometry(metrics: metrics).height)
         .padding(.vertical, metrics.spacing.md)
         .onChange(of: active, initial: true) { _, value in update(value) }
         .onChange(of: widgets.extensions) { update(active) }
@@ -119,13 +121,8 @@ struct WidgetRow: View {
     }
 
     private func grip(_ id: String, width: CGFloat) -> some View {
-        let dragging = resize?.id == id
-        let side = metrics.scaled(13)
-        return Color.clear
+        Color.clear
             .frame(width: metrics.scaled(28), height: metrics.scaled(28))
-            .overlay(alignment: .center) {
-                if dragging || isHovered(id) { corner(side: side, dragging: dragging).allowsHitTesting(false) }
-            }
             .contentShape(Rectangle())
             .background(WidgetResizeCursor())
             .highPriorityGesture(drag(id, width: width))
@@ -134,16 +131,9 @@ struct WidgetRow: View {
             .accessibilityAdjustableAction { widgets.resize(id, by: $0 == .increment ? 1 : -1) }
     }
 
-    private func corner(side: CGFloat, dragging: Bool) -> some View {
-        Path { path in
-            path.move(to: CGPoint(x: 0, y: side))
-            path.addQuadCurve(to: CGPoint(x: side, y: 0), control: CGPoint(x: side, y: side))
-        }
-        .stroke(style: StrokeStyle(lineWidth: metrics.scaled(3), lineCap: .round))
-        .frame(width: side, height: side)
-        .foregroundStyle(dragging ? Color.accentColor : Theme.Colors.textPrimary)
-        .padding(metrics.spacing.xs)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: metrics.radius.card))
+    private func gripColor(_ id: String) -> Color? {
+        if resize?.id == id { return .accentColor }
+        return resizable && isHovered(id) ? Theme.Colors.textPrimary : nil
     }
 
     @ViewBuilder
@@ -167,7 +157,7 @@ struct WidgetRow: View {
         let content = WidgetCard(
             title: option?.title ?? "Unavailable",
             selected: slot.id == highlight || resize?.id == slot.id, hovered: isHovered(slot.id),
-            pages: page.pages, turn: turn, narrow: slot.units == 2
+            pages: page.pages, turn: turn, narrow: slot.units == 2, grip: gripColor(slot.id)
         ) { previous in
             if option?.enabled == true {
                 let visible = previous.map { widgets.page(slot, at: $0) } ?? page
@@ -194,7 +184,7 @@ struct WidgetRow: View {
                              title: String?, page: WidgetPage) -> some View {
         if editing {
             content.allowsHitTesting(false).overlay {
-                Color.clear.contentShape(RoundedRectangle(cornerRadius: metrics.radius.card))
+                Color.clear.contentShape(WidgetCardGeometry(metrics: metrics).shape)
                     .onTapGesture { select(slot.id) }
                     .contextMenu {
                         ForEach([-1, 1], id: \.self) { step in

@@ -23,6 +23,7 @@ struct WidgetPager: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
+        .padding(.bottom, metrics.spacing.xs / 2)
         .frame(maxHeight: .infinity, alignment: .bottom)
         .background(WidgetScrollReader(turn: turn))
         .accessibilityElement(children: .contain)
@@ -35,7 +36,7 @@ struct WidgetPager: View {
         return Button { turn(step) } label: {
             Color.clear
                 .frame(maxWidth: .infinity)
-                .frame(height: metrics.scaled(26))
+                .frame(height: 2 * WidgetCardGeometry(metrics: metrics).pageInset)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

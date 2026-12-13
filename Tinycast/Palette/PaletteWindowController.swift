@@ -492,8 +492,10 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
     private func positionPanel(_ panel: NSPanel, collapsed: Bool) {
         guard let anchor = resolveAnchor() else { return }
         let size = metrics.size
-        let extra = core.widgets.visible ? WidgetRow.height(metrics) : 0
-        let height = collapsed ? size.compactHeight + extra : size.panelHeight
+        let compactHeight = core.widgets.visible
+            ? size.headerHeight + size.headerPadding + WidgetRow.height(metrics)
+            : size.compactHeight
+        let height = collapsed ? compactHeight : size.panelHeight
         let frame = NSRect(
             x: anchor.x, y: anchor.y - height, width: size.panelWidth, height: height)
         panel.setFrame(frame, display: true)

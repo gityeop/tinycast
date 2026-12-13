@@ -1,5 +1,14 @@
 import SwiftUI
 
+struct WidgetCardGeometry {
+    let metrics: InterfaceMetrics
+
+    var radius: CGFloat { metrics.radius.panel - metrics.spacing.md }
+    var shape: RoundedRectangle { RoundedRectangle(cornerRadius: radius, style: .continuous) }
+    var height: CGFloat { metrics.scaled(106) }
+    var pageInset: CGFloat { metrics.spacing.lg + metrics.spacing.xs }
+}
+
 struct WidgetCard<Content: View>: View {
     @Environment(\.metrics) private var metrics
     let title: String
@@ -9,6 +18,7 @@ struct WidgetCard<Content: View>: View {
     let pages: Int
     let turn: WidgetPaging.Turn?
     let narrow: Bool
+    let grip: Color?
     @ViewBuilder var content: (Int?) -> Content
     @State private var sliding: WidgetPaging.Turn?
 
@@ -18,7 +28,8 @@ struct WidgetCard<Content: View>: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: metrics.radius.card, style: .continuous)
+        let geometry = WidgetCardGeometry(metrics: metrics)
+        let shape = geometry.shape
         ZStack {
             if let sliding, sliding == turn, pages > 1 {
                 WidgetSlide(turn: sliding, content: content) {
@@ -31,16 +42,26 @@ struct WidgetCard<Content: View>: View {
         }
         .onChange(of: turn) { _, next in sliding = reduceMotion ? nil : next }
         .clipped()
-        .padding(.bottom, pages > 1 ? metrics.scaled(16) : 0)
+        .padding(.bottom, pages > 1 ? geometry.pageInset : 0)
         .lineLimit(1)
         .font(.system(size: metrics.scaled(12)))
         .buttonStyle(.plain)
         .padding(.horizontal, narrow ? metrics.spacing.sm : metrics.spacing.lg)
-        .padding(.vertical, pages > 1 ? metrics.spacing.sm : metrics.spacing.md)
+        .padding(.vertical, metrics.spacing.lg)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.Colors.cardFill, in: shape)
         .background(selected ? Color.accentColor.opacity(0.12) : hovered ? Theme.Colors.rowHover : Color.clear, in: shape)
         .overlay(shape.strokeBorder(border, lineWidth: selected ? 2 : 1))
+        .overlay {
+            if let grip {
+                shape.inset(by: metrics.spacing.sm)
+                    .stroke(grip, lineWidth: 1.5 * metrics.scale)
+                    .mask(alignment: .bottomTrailing) {
+                        Rectangle().frame(width: geometry.radius, height: geometry.radius)
+                    }
+                    .allowsHitTesting(false)
+            }
+        }
         .clipShape(shape)
         .contentShape(shape)
         .accessibilityElement(children: .contain)
