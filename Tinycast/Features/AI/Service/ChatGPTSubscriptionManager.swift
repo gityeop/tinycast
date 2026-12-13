@@ -172,6 +172,22 @@ final class ChatGPTSubscriptionManager {
         await loadRateLimits()
     }
 
+    func refreshRateLimits() async {
+        guard isConnected, account != nil, !turns.isActive else { return }
+        do {
+            try await client.startForCheck()
+            guard try await restoreAccess() else {
+                phase = .signedOut
+                client.stop()
+                return
+            }
+            await loadRateLimits()
+            scheduleIdleShutdown()
+        } catch {
+            if !Task.isCancelled { rateLimits = nil }
+        }
+    }
+
     private func loadRateLimits() async {
         do {
             let response = try await client.request(method: "account/rateLimits/read")

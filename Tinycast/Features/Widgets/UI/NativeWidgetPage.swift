@@ -74,15 +74,7 @@ extension WidgetCoordinator {
                     core.aiChatCoordinator.openChat(id: chat.id)
                 }
             }, [command(.aiChat)], "No saved chats")
-        case "usage":
-            let limits = core.chatGPTSubscription.rateLimits
-            let windows = [limits?.primary, limits?.secondary].compactMap { $0 }
-            return WidgetPage(actions: [.init(title: "AI Settings", systemImage: "gear") { self.configure("usage") }]) { _ in
-                AnyView(WidgetAllowance(windows: windows.map { window in
-                    let label = window.durationMinutes.map { $0 < 60 ? "\($0)m" : "\($0 / 60)h" } ?? ""
-                    return (label, window.remainingPercent)
-                }, units: slot.units))
-            }
+        case "usage": return limitsPage(slot, page: page)
         case "weather":
             return WidgetPage(actions: [
                 .init(title: "Change City or Units", systemImage: "location") { self.configure("weather") },

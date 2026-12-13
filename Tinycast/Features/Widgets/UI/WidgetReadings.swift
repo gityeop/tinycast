@@ -123,37 +123,3 @@ struct WidgetCountdown: View {
         }
     }
 }
-
-struct WidgetAllowance: View {
-    @Environment(\.metrics) private var metrics
-    let windows: [(label: String, remaining: Int)]
-    let units: Int
-
-    var body: some View {
-        if windows.isEmpty {
-            WidgetStatus(text: "No limit data")
-        } else {
-            let layout = units >= 6 ? AnyLayout(HStackLayout(spacing: metrics.spacing.xl))
-                : AnyLayout(VStackLayout(spacing: metrics.spacing.xs))
-            layout {
-                ForEach(windows.indices, id: \.self) { index in
-                    let window = windows[index]
-                    VStack(spacing: metrics.spacing.xxs) {
-                        HStack(spacing: metrics.spacing.xs) {
-                            Text(window.label).foregroundStyle(Theme.Colors.textSecondary)
-                            Spacer(minLength: 0)
-                            Text("\(window.remaining)% left").monospacedDigit().fontWeight(.medium)
-                        }
-                        GeometryReader { proxy in
-                            Capsule().fill(Theme.Colors.controlSurface)
-                                .overlay(alignment: .leading) {
-                                    Capsule().fill(Color.accentColor)
-                                        .frame(width: proxy.size.width * CGFloat(window.remaining) / 100)
-                                }
-                        }.frame(height: metrics.spacing.xs).accessibilityHidden(true)
-                    }
-                }
-            }
-        }
-    }
-}

@@ -139,6 +139,20 @@ final class InstalledAIManager {
         statuses[kind] = InstalledAIStatus()
     }
 
+    /// Let Claude Code authenticate and skip its transcript analysis. No model turn is sent.
+    func claudePlanUsage() async -> String {
+        let status = status(for: .claude)
+        guard status.isReady, let executable = status.executable else { return "" }
+        let request = #"{"type":"control_request","request_id":"oncast-usage","#
+            + #""request":{"subtype":"get_usage","skip_behaviors":true}}"#
+        let result = await InstalledAIProbe.run(
+            executable: executable, arguments: Self.claudeControlArguments, workspace: workspace,
+            environment: ExecutableLocator.environment(
+                running: executable, inherited: launchSettings(.claude).inherited(for: .claude)),
+            input: Data((request + "\n").utf8), timeout: .seconds(30))
+        return result.output
+    }
+
     /// Claude Code names its own sessions; asking it here costs one small request, not a turn.
     func claudeTitle(for description: String) async -> String? {
         guard status(for: .claude).isReady, let executable = status(for: .claude).executable,

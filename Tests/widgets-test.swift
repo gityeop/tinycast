@@ -8,6 +8,7 @@ enum WidgetTests {
         precondition(WidgetSystem.Ticks(busy: 10, idle: 25).usage(since: start) == 0.25)
         let system = WidgetSystem(cpu: 0.2, memory: 0.8, battery: nil, free: 25, capacity: 100)
         precondition(system.readings.map(\.value) == ["20%", "80%", "—", "25%"])
+        checkPlans()
         checkFiles()
         checkDates()
         checkWidths()
@@ -39,6 +40,32 @@ enum WidgetTests {
         precondition(WidgetPageStyle.tiles.pages(units: 3, count: 10) == 4)
         precondition(WidgetPageStyle.stats.capacity(units: 8) == 3)
         precondition(WidgetPageStyle.gauges.capacity(units: 4) == 2)
+    }
+
+    private static func checkPlans() {
+        func response(_ body: String) -> WidgetPlan.Read {
+            let reply = #"{"request_id":"oncast-usage","subtype":"success","response":\#(body)}"#
+            return WidgetPlan.claude("other event\n{\"response\":\(reply)}\n")
+        }
+        let missing = response(#"{"rate_limits_available":false,"subscription_type":null}"#)
+        precondition(missing == .notConnected)
+        precondition(WidgetPlan.visible(codex: nil, claude: missing).isEmpty)
+        precondition(WidgetPlan.claude("") == .unavailable)
+        let codex = WidgetPlan(name: "Codex", windows: [])
+        precondition(WidgetPlan.visible(codex: codex, claude: missing) == [codex])
+        let weekly = #"{"utilization":23.5,"resets_at":"2026-12-13T10:00:00.000000+00:00"}"#
+        let session = #"{"utilization":100,"resets_at":"2026-12-13T10:00:00Z"}"#
+        func plans(_ short: String) -> WidgetPlan.Read {
+            let limits = #"{"five_hour":\#(short),"seven_day":\#(weekly)}"#
+            return response(#"{"rate_limits_available":true,"rate_limits":\#(limits)}"#)
+        }
+        let both = WidgetPlan.visible(codex: codex, claude: plans(session))
+        precondition(both.map(\.name) == ["Codex", "Claude"])
+        let windows = both[1].windows
+        precondition(windows.map(\.remaining) == [0, 76])
+        precondition(windows[0].reset != nil && windows[0].reset == windows[1].reset)
+        let partial = WidgetPlan.visible(codex: nil, claude: plans("null"))
+        precondition(partial[0].windows.map(\.remaining) == [nil, 76])
     }
 
     private static func checkFiles() {

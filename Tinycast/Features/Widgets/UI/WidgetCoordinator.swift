@@ -30,6 +30,7 @@ struct WidgetPage {
 @MainActor @Observable
 final class WidgetCoordinator {
     unowned let core: AppCore
+    let planReader = WidgetPlanReader()
     let recentFiles = WidgetRecentFiles()
     var fileRefresh = 0
     let systemMonitor = WidgetSystemMonitor()
@@ -76,8 +77,8 @@ final class WidgetCoordinator {
                          enabled: settings.quicklinksEnabled, settings: .quicklinks),
             WidgetOption(id: "chats", title: "AI Chats", symbol: "bubble.left.and.bubble.right",
                          enabled: settings.aiEnabled, settings: .ai),
-            WidgetOption(id: "usage", title: "Codex Allowance", symbol: "gauge.with.dots.needle.67percent",
-                         enabled: settings.aiEnabled, settings: .ai)
+            WidgetOption(id: "usage", title: "AI Limits", symbol: "gauge.with.dots.needle.67percent",
+                         settings: .ai)
         ] + extensions.map {
             WidgetOption(id: $0.id, title: $0.command.title, symbol: "puzzlepiece.extension", settings: .extensions)
         }

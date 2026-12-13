@@ -38,7 +38,22 @@ a selected card, and Return or Space toggles a choice. ⌘↓ expands compact se
   notifications while Oncast is running. System audio controls also work without track text.
 - City Forecast sends the entered city to Open-Meteo geocoding and its returned coordinates
   to the forecast endpoint. Data is held in memory for 15 minutes. Times use the Mac's zone.
-- Codex Allowance reads existing usage windows from the AI provider. It never requests credentials.
+- System refreshes every three seconds while visible. CPU is busy time between samples.
+  RAM counts active, wired and compressed pages. Battery and free disk space use macOS readings.
+  A dash marks a missing reading. Return opens Activity Monitor.
+- World Clock shows two to four time zones. Choose cities under Settings → Widgets.
+  A signed day offset marks a different calendar day. Select a city to copy its time.
+- Countdown lists up to twelve named dates in date order. Edit them under Settings → Widgets.
+  Counts use local calendar days. Select an entry to copy its name and day count.
+- Recent Files combines Spotlight results for documents opened in the last 30 days under
+  your home folder (excluding Library) with optional Downloads entries by date added.
+  Turn on Include Downloads in Settings → Widgets to request access on this Mac.
+  Return opens the first file on the page. ⌘K offers Reveal in Finder and Copy Path per file.
+- AI Limits shows remaining percentages and reset times for connected Codex and Claude Code
+  accounts enabled under Settings → AI. Narrow cards page between providers. A dash marks
+  a window the service did not report. The widget uses Codex's app-server and Claude Code's
+  structured `get_usage` request with `skip_behaviors`. Each CLI handles authentication.
+  No prompt is sent. Refresh via ⌘K or leave the row visible for a five-minute refresh.
 
 ## Extensions
 
