@@ -49,11 +49,14 @@ a selected card, and Return or Space toggles a choice. ⌘↓ expands compact se
   your home folder (excluding Library) with optional Downloads entries by date added.
   Turn on Include Downloads in Settings → Widgets to request access on this Mac.
   Return opens the first file on the page. ⌘K offers Reveal in Finder and Copy Path per file.
-- AI Limits shows remaining percentages and reset times for connected Codex and Claude Code
-  accounts enabled under Settings → AI. Narrow cards page between providers. A dash marks
-  a window the service did not report. The widget uses Codex's app-server and Claude Code's
-  structured `get_usage` request with `skip_behaviors`. Each CLI handles authentication.
-  No prompt is sent. Refresh via ⌘K or leave the row visible for a five-minute refresh.
+- AI Limits checks Claude Code and Codex sign-in independently of the AI chat switches.
+  Adding this card lets each local CLI check its own account and remaining quota. Oncast
+  runs Claude Code's `auth status` and structured `get_usage` with `skip_behaviors` and
+  asks a short-lived Codex app-server for its account and limits. Neither sends a prompt.
+  At quarter width, page between providers. Wider cards show both together.
+  A metered Claude plan with weekly usage and an explicitly idle five-hour window shows
+  100% left until the first message starts the clock. Unreported values use a dash.
+  Refresh via ⌘K or leave the row visible for a five-minute refresh.
 
 ## Extensions
 

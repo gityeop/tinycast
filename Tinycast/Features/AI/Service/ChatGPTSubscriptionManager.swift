@@ -172,35 +172,35 @@ final class ChatGPTSubscriptionManager {
         await loadRateLimits()
     }
 
-    func refreshRateLimits() async {
-        guard isConnected, account != nil, !turns.isActive else { return }
+    /// Widget reads must neither enable chat nor stop a chat server in use.
+    func widgetRateLimits(commandPath: String) async throws -> ChatGPTSubscription.RateLimits? {
+        let probe = CodexAppServerClient(workspace: client.workspace)
+        probe.launchSettings = { InstalledAILaunch(commandPath: commandPath) }
+        defer { probe.stop() }
         do {
-            try await client.startForCheck()
-            guard try await restoreAccess() else {
-                phase = .signedOut
-                client.stop()
-                return
-            }
-            await loadRateLimits()
-            scheduleIdleShutdown()
-        } catch {
-            if !Task.isCancelled { rateLimits = nil }
+            try await probe.startForCheck()
+        } catch CodexAppServerClient.ClientError.executableMissing {
+            return nil
         }
+        let access = try await probe.request(method: "account/read", params: ["refreshToken": false])
+        guard access["account"]?.objectValue != nil else { return nil }
+        return try await readLimits(from: probe)
     }
 
     private func loadRateLimits() async {
         do {
-            let response = try await client.request(method: "account/rateLimits/read")
-            guard let limits = response["rateLimits"]?.objectValue else {
-                rateLimits = nil
-                return
-            }
-            rateLimits = ChatGPTSubscription.RateLimits(
-                primary: usageWindow(limits["primary"]),
-                secondary: usageWindow(limits["secondary"]))
+            rateLimits = try await readLimits(from: client)
         } catch {
             rateLimits = nil
         }
+    }
+
+    private func readLimits(from server: CodexAppServerClient) async throws -> ChatGPTSubscription.RateLimits {
+        let response = try await server.request(method: "account/rateLimits/read")
+        let limits = response["rateLimits"]?.objectValue
+        return ChatGPTSubscription.RateLimits(
+            primary: usageWindow(limits?["primary"]),
+            secondary: usageWindow(limits?["secondary"]))
     }
 
     private func usageWindow(_ value: JSONValue?) -> ChatGPTSubscription.UsageWindow? {

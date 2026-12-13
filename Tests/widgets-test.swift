@@ -47,8 +47,9 @@ enum WidgetTests {
             let reply = #"{"request_id":"oncast-usage","subtype":"success","response":\#(body)}"#
             return WidgetPlan.claude("other event\n{\"response\":\(reply)}\n")
         }
-        let missing = response(#"{"rate_limits_available":false,"subscription_type":null}"#)
+        let missing = WidgetPlan.claude(nil)
         precondition(missing == .notConnected)
+        precondition(response(#"{"rate_limits_available":false,"subscription_type":null}"#) == .unavailable)
         precondition(WidgetPlan.visible(codex: nil, claude: missing).isEmpty)
         precondition(WidgetPlan.claude("") == .unavailable)
         let codex = WidgetPlan(name: "Codex", windows: [])
@@ -57,15 +58,24 @@ enum WidgetTests {
         let session = #"{"utilization":100,"resets_at":"2026-12-13T10:00:00Z"}"#
         func plans(_ short: String) -> WidgetPlan.Read {
             let limits = #"{"five_hour":\#(short),"seven_day":\#(weekly)}"#
-            return response(#"{"rate_limits_available":true,"rate_limits":\#(limits)}"#)
+            return response(#"{"subscription_type":"max","rate_limits_available":true,"rate_limits":\#(limits)}"#)
         }
         let both = WidgetPlan.visible(codex: codex, claude: plans(session))
-        precondition(both.map(\.name) == ["Codex", "Claude"])
-        let windows = both[1].windows
-        precondition(windows.map(\.remaining) == [0, 76])
+        precondition(both.map(\.name) == ["Claude", "Codex"])
+        let windows = both[0].windows
+        precondition(windows.map(\.remaining) == [0, 76.5])
         precondition(windows[0].reset != nil && windows[0].reset == windows[1].reset)
         let partial = WidgetPlan.visible(codex: nil, claude: plans("null"))
-        precondition(partial[0].windows.map(\.remaining) == [nil, 76])
+        precondition(partial[0].windows.map(\.remaining) == [100, 76.5])
+        precondition(partial[0].windows[0].notStarted && partial[0].windows[0].reset == nil)
+        let precise = plans(#"{"utilization":14,"utilization_precise":14.5,"resets_at":"2026-12-13T09:00:00Z"}"#)
+        guard case .connected(let active) = precise else { preconditionFailure() }
+        precondition(active.windows[0].remaining == 85.5 && !active.windows[0].notStarted)
+        precondition(active.windows[0].reset != nil)
+        let noSession = #"{"seven_day":\#(weekly)}"#
+        let omitted = response(#"{"subscription_type":"max","rate_limits_available":true,"rate_limits":\#(noSession)}"#)
+        guard case .connected(let unknown) = omitted else { preconditionFailure() }
+        precondition(unknown.windows[0].remaining == nil && !unknown.windows[0].notStarted)
     }
 
     private static func checkFiles() {

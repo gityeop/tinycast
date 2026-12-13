@@ -48,8 +48,8 @@ struct WidgetRow: View {
         .task(id: active && row.ids.contains("system")) {
             if active && row.ids.contains("system") { await widgets.systemMonitor.observe() }
         }
-        .task(id: widgets.planKey(active: active && row.ids.contains("usage"))) {
-            if active && row.ids.contains("usage") && settings.aiEnabled { await widgets.observePlans() }
+        .task(id: active && row.ids.contains("usage") ? widgets.planReader.refreshID : nil) {
+            if active && row.ids.contains("usage") { await widgets.observePlans() }
         }
         .task(id: recentFilesKey) {
             guard !recentFilesKey.isEmpty else { return }

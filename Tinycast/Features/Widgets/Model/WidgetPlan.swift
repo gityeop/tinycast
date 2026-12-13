@@ -3,8 +3,9 @@ import Foundation
 struct WidgetPlan: Equatable, Sendable {
     struct Window: Equatable, Sendable {
         let label: String
-        let remaining: Int?
+        let remaining: Double?
         let reset: Date?
+        var notStarted = false
     }
 
     let name: String
@@ -25,9 +26,20 @@ struct WidgetPlan: Equatable, Sendable {
         struct Limits: Decodable {
             let five_hour: Period?
             let seven_day: Period?
+            let idleSession: Bool
+
+            enum CodingKeys: CodingKey { case five_hour, seven_day }
+
+            init(from decoder: Decoder) throws {
+                let values = try decoder.container(keyedBy: CodingKeys.self)
+                five_hour = try values.decodeIfPresent(Period.self, forKey: .five_hour)
+                seven_day = try values.decodeIfPresent(Period.self, forKey: .seven_day)
+                idleSession = try values.contains(.five_hour) && values.decodeNil(forKey: .five_hour)
+            }
         }
         struct Period: Decodable {
             let utilization: Double?
+            let utilization_precise: Double?
             let resets_at: String?
         }
     }
@@ -36,34 +48,40 @@ struct WidgetPlan: Equatable, Sendable {
         case notConnected, unavailable, connected(WidgetPlan)
     }
 
-    static func claude(_ stream: String) -> Read {
+    static func claude(_ stream: String?) -> Read {
+        guard let stream else { return .notConnected }
         let decoder = JSONDecoder()
         for line in stream.split(separator: "\n") {
             guard let reply = try? decoder.decode(Envelope.self, from: Data(line.utf8)).response,
                 reply.request_id == "oncast-usage"
             else { continue }
             guard reply.subtype == "success", let usage = reply.response else { return .unavailable }
-            guard usage.rate_limits_available || usage.subscription_type != nil else { return .notConnected }
-            guard let limits = usage.rate_limits else { return .unavailable }
+            guard usage.rate_limits_available, let limits = usage.rate_limits else { return .unavailable }
             func window(_ label: String, _ period: Envelope.Period?) -> Window {
                 let date = period?.resets_at.flatMap { try? Date($0, strategy: .iso8601) }
-                let remaining = period?.utilization.map { 100 - Int(min(100, max(0, $0)).rounded()) }
+                let used = period?.utilization == 100 ? 100 : period?.utilization_precise ?? period?.utilization
+                let remaining = used.map { 100 - min(100, max(0, $0)) }
                 return Window(label: label, remaining: remaining, reset: date)
             }
-            return .connected(WidgetPlan(name: "Claude", windows: [
-                window("5h", limits.five_hour), window("7d", limits.seven_day)
-            ]))
+            // A five-hour session starts with the first message. Until then it has no reset time.
+            let metered = ["pro", "max", "team", "enterprise"].contains(usage.subscription_type ?? "")
+            let idle = limits.idleSession && metered && limits.seven_day != nil
+            let session = idle
+                ? Window(label: "5h", remaining: 100, reset: nil, notStarted: true)
+                : window("5h", limits.five_hour)
+            return .connected(WidgetPlan(name: "Claude", windows: [session, window("7d", limits.seven_day)]))
         }
         return .unavailable
     }
 
     static func visible(codex: WidgetPlan?, claude: Read) -> [WidgetPlan] {
-        var plans = [codex].compactMap { $0 }
+        var plans: [WidgetPlan] = []
         switch claude {
         case .connected(let plan): plans.append(plan)
         case .unavailable: plans.append(WidgetPlan(name: "Claude", windows: []))
         case .notConnected: break
         }
+        if let codex { plans.append(codex) }
         return plans
     }
 }
