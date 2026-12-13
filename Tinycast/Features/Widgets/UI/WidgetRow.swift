@@ -18,20 +18,24 @@ struct WidgetRow: View {
     private var row: WidgetLayout { editing ? widgets.layout : widgets.available }
 
     var body: some View {
-        let slots = row.slots
+        let layout = row
+        let slots = layout.slots
         GeometryReader { proxy in
             let gap = metrics.spacing.sm
-            let unit = (proxy.size.width - gap * CGFloat(max(0, slots.count - 1))) / 12
+            let widths = layout.cardWidths(in: proxy.size.width, gap: gap)
             HStack(spacing: 0) {
                 ForEach(Array(slots.enumerated()), id: \.element.id) { index, slot in
                     if index > 0 {
+                        let unit = widths[index] / CGFloat(slot.units)
                         separator(before: slot, left: slots[index - 1], gap: gap, unit: unit)
                     }
                     card(slot, index: index)
-                        .frame(width: max(1, unit * CGFloat(slot.units)))
+                        .frame(width: widths[index], height: proxy.size.height)
                 }
             }
+            .frame(width: proxy.size.width)
         }
+        .frame(maxWidth: .infinity)
         .frame(height: Self.height(metrics) - 2 * metrics.spacing.xs)
         .padding(.vertical, metrics.spacing.xs)
         .font(.system(size: metrics.scaled(12)))
@@ -99,7 +103,7 @@ struct WidgetRow: View {
             .font(.caption).foregroundStyle(selected ? Color.accentColor : Theme.Colors.textSecondary)
             if option?.enabled == true {
                 page.render(hints(slot, index: index))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 Text("Unavailable").foregroundStyle(.secondary).frame(maxHeight: .infinity)
             }

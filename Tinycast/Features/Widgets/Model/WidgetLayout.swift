@@ -33,6 +33,20 @@ struct WidgetLayout: Equatable, Sendable {
         return row
     }
 
+    func cardWidths(in width: CGFloat, gap: CGFloat) -> [CGFloat] {
+        guard !slots.isEmpty else { return [] }
+        let usable = max(0, width - CGFloat(slots.count - 1) * gap)
+        let total = slots.reduce(0) { $0 + $1.units }
+        var units = 0
+        var edge: CGFloat = 0
+        return slots.map { slot in
+            let start = edge
+            units += slot.units
+            edge = usable * (CGFloat(units) / CGFloat(total))
+            return edge - start
+        }
+    }
+
     mutating func toggle(_ id: String) {
         if let index = ids.firstIndex(of: id) {
             slots.remove(at: index)

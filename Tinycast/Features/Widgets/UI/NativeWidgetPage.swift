@@ -19,9 +19,24 @@ extension WidgetCoordinator {
                 }
             ]) { _ in
                 AnyView(TimelineView(.everyMinute) { context in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(context.date, style: .time).font(.title2.weight(.medium)).monospacedDigit()
-                        Text(context.date, format: .dateTime.weekday().month().day()).foregroundStyle(.secondary)
+                    let time = Text(context.date, style: .time).font(.title2.weight(.medium)).monospacedDigit()
+                    let date = Text(context.date, format: .dateTime.weekday().month().day())
+                    if slot.units >= 4 {
+                        HStack {
+                            time
+                            Spacer(minLength: 4)
+                            if slot.units >= 6 {
+                                Text(context.date, format: .dateTime.weekday(.wide).month(.wide).day().year())
+                                    .foregroundStyle(.secondary)
+                            } else {
+                                date.foregroundStyle(.secondary)
+                            }
+                        }
+                    } else {
+                        VStack(spacing: 2) {
+                            time
+                            date.foregroundStyle(.secondary)
+                        }
                     }
                 })
             }
@@ -147,11 +162,13 @@ extension WidgetCoordinator {
                             Button(action: visible[i].action) {
                                 HStack(spacing: 3) {
                                     Text(visible[i].title).truncationMode(.tail)
-                                    Spacer(minLength: 0)
+                                    if visible.count > 1 { Spacer(minLength: 0) }
                                     if let hints, hints + i < 10 {
                                         Text("⌘\((hints + i + 1) % 10)").font(.caption2).foregroundStyle(.secondary)
                                     }
-                                }.contentShape(Rectangle())
+                                }
+                                .frame(maxWidth: .infinity)
+                                .contentShape(Rectangle())
                             }.buttonStyle(.plain).help(visible[i].title)
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading)
@@ -167,19 +184,18 @@ private struct WeatherReading: View {
 
     var body: some View {
         if let forecast = weather.forecast, let place = weather.place {
-            HStack(spacing: 12) {
+            HStack(spacing: 6) {
                 VStack(alignment: .leading) {
                     Label("\(Int(forecast.current.temperature_2m.rounded()))°", systemImage: forecast.current.symbol)
                         .font(.title2)
                     Text(place.name)
                 }
-                if units >= 6 {
-                    ForEach(forecast.hourly.time.indices.dropFirst().prefix(units / 2 - 1), id: \.self) { i in
-                        VStack {
-                            Text(Date(timeIntervalSince1970: forecast.hourly.time[i]), format: .dateTime.hour())
-                                .foregroundStyle(.secondary)
-                            Text("\(Int(forecast.hourly.temperature_2m[i].rounded()))°")
-                        }
+                ForEach(forecast.hourly.time.indices.dropFirst().prefix(units / 2 - 1), id: \.self) { i in
+                    Spacer(minLength: 0)
+                    VStack {
+                        Text(Date(timeIntervalSince1970: forecast.hourly.time[i]), format: .dateTime.hour())
+                            .foregroundStyle(.secondary)
+                        Text("\(Int(forecast.hourly.temperature_2m[i].rounded()))°")
                     }
                 }
             }

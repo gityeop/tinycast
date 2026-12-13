@@ -3,6 +3,7 @@ import Foundation
 @main
 enum WidgetTests {
     static func main() {
+        checkWidths()
         var row = WidgetLayout()
         for id in ["clock", "notes", "agenda", "links", "extra"] { row.toggle(id) }
         precondition(row.records == ["3:clock", "3:notes", "3:agenda", "3:links"])
@@ -31,5 +32,53 @@ enum WidgetTests {
         precondition(WidgetPageStyle.tiles.pages(units: 3, count: 10) == 4)
         precondition(WidgetPageStyle.stats.capacity(units: 8) == 3)
         precondition(WidgetPageStyle.gauges.capacity(units: 4) == 2)
+    }
+
+    private static func checkWidths() {
+        var row = WidgetLayout()
+        func check(_ units: [Int]) {
+            precondition(row.slots.map(\.units) == units)
+            for width: CGFloat in [734, 617, 803.5] {
+                let gap: CGFloat = 6
+                let widths = row.cardWidths(in: width, gap: gap)
+                let gaps = gap * CGFloat(units.count - 1)
+                precondition(widths.count == units.count)
+                precondition(abs(widths.reduce(0, +) + gaps - width) < 0.0001)
+                for (actual, weight) in zip(widths, units) {
+                    precondition(abs(actual - (width - gaps) * CGFloat(weight) / 12) < 0.0001)
+                }
+            }
+        }
+
+        row.toggle("clock")
+        check([12])
+        row.resize("clock", by: -1)
+        check([12])
+        row.toggle("notes")
+        check([6, 6])
+        for pair in [[4, 8], [3, 9], [4, 8], [6, 6], [8, 4], [9, 3]] {
+            row.resize("clock", by: pair[0] - row.slots[0].units)
+            check(pair)
+        }
+        row.toggle("agenda")
+        check([4, 4, 4])
+        row.resize("notes", by: 1)
+        check([3, 6, 3])
+        precondition(row.available(in: ["clock"]).cardWidths(in: 734, gap: 6) == [734])
+        row.resize("notes", by: -1)
+        check([4, 4, 4])
+        row.resize("agenda", by: 1)
+        check([3, 3, 6])
+        row.toggle("links")
+        check([3, 3, 3, 3])
+        row.toggle("links")
+        check([4, 4, 4])
+        row.resize("clock", by: 1)
+        check([6, 3, 3])
+        row.toggle("notes")
+        check([6, 6])
+        row.resize("clock", by: 1)
+        row.toggle("agenda")
+        check([12])
     }
 }

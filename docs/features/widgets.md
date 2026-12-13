@@ -10,7 +10,9 @@ Remove a saved card from the preview if you no longer want its slot.
 - Widgets stay outside the launcher's result index. The first result keeps its default action.
 - Typing, IME composition and leaving root search hide the row. A widget shortcut only applies
   while the row is visible and the search field owns input.
-- The row totals 12 units. Adding or removing resets all widths. Four cards share equally.
+- Search and preview use the same 12-unit row. After gaps, cards fill the available width.
+  Adding or removing resets the row to equal widths. Two cards can split 1:2 or 1:3 and
+  three can split 2:1:1. One card uses the full width and four share it equally.
 - The saved layout contains only IDs and widths. Calendar, Notes, Quicklinks, AI and Extensions
   keep their own enablement and permission checks. The layout grants no access.
 
