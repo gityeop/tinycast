@@ -39,6 +39,7 @@ final class WidgetWeather {
     private(set) var forecast: Forecast?
     private(set) var place: Place?
     private(set) var status = ""
+    private(set) var isUpdating = false
     private var refreshed: Date?
     private var request = ""
     private let session: URLSession = {
@@ -54,6 +55,8 @@ final class WidgetWeather {
         refreshed = nil
         forecast = nil
         place = nil
+        isUpdating = !city.isEmpty
+        defer { if request == key { isUpdating = false } }
         guard !city.isEmpty else { status = "Choose a city"; return }
         status = "Updating…"
         do {

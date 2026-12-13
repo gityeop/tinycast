@@ -67,7 +67,7 @@ final class WidgetCoordinator {
                          enabled: settings.notesEnabled, settings: .notes),
             WidgetOption(id: "links", title: "Quicklinks", symbol: "link",
                          enabled: settings.quicklinksEnabled, settings: .quicklinks),
-            WidgetOption(id: "chats", title: "Conversations", symbol: "bubble.left.and.bubble.right",
+            WidgetOption(id: "chats", title: "AI Chats", symbol: "bubble.left.and.bubble.right",
                          enabled: settings.aiEnabled, settings: .ai),
             WidgetOption(id: "usage", title: "Codex Allowance", symbol: "gauge.with.dots.needle.67percent",
                          enabled: settings.aiEnabled, settings: .ai)

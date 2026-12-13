@@ -13,7 +13,7 @@ struct WidgetRow: View {
     var actions: (String) -> Void = { _ in }
     @State private var hovered: String?
 
-    static func height(_ metrics: InterfaceMetrics) -> CGFloat { metrics.scaled(102) }
+    static func height(_ metrics: InterfaceMetrics) -> CGFloat { metrics.scaled(112) }
 
     private var row: WidgetLayout { editing ? widgets.layout : widgets.available }
 
@@ -21,7 +21,7 @@ struct WidgetRow: View {
         let layout = row
         let slots = layout.slots
         GeometryReader { proxy in
-            let gap = metrics.spacing.sm
+            let gap = metrics.spacing.md
             let widths = layout.cardWidths(in: proxy.size.width, gap: gap)
             HStack(spacing: 0) {
                 ForEach(Array(slots.enumerated()), id: \.element.id) { index, slot in
@@ -36,11 +36,8 @@ struct WidgetRow: View {
             .frame(width: proxy.size.width)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: Self.height(metrics) - 2 * metrics.spacing.xs)
-        .padding(.vertical, metrics.spacing.xs)
-        .font(.system(size: metrics.scaled(12)))
-        .lineLimit(1)
-        .buttonStyle(.plain)
+        .frame(height: Self.height(metrics) - 2 * metrics.spacing.md)
+        .padding(.vertical, metrics.spacing.md)
         .onChange(of: active, initial: true) { _, value in update(value) }
         .onChange(of: widgets.extensions) { update(active) }
         .onChange(of: widgets.layout.ids) { update(active) }
@@ -86,45 +83,23 @@ struct WidgetRow: View {
     private func card(_ slot: WidgetLayout.Slot, index: Int) -> some View {
         let page = widgets.page(slot)
         let option = widgets.options.first { $0.id == slot.id }
-        let selected = slot.id == highlight
-        let shape = RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-        let content = VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 4) {
-                Image(systemName: option?.symbol ?? "puzzlepiece.extension")
-                Text(option?.title ?? "Unavailable").fontWeight(.medium)
-                Spacer(minLength: 0)
-                if page.pages > 1 {
-                    let position = min(widgets.pages[slot.id, default: 0] + 1, page.pages)
-                    Button("\(position)/\(page.pages)") {
-                        widgets.changePage(slot.id, delta: 1, total: page.pages)
-                    }.help("Next page (⇧⌘↓)")
-                }
-            }
-            .font(.caption).foregroundStyle(selected ? Color.accentColor : Theme.Colors.textSecondary)
+        let content = WidgetCard(
+            title: option?.title ?? "Unavailable", symbol: option?.symbol ?? "puzzlepiece.extension",
+            selected: slot.id == highlight, hovered: hovered == slot.id,
+            position: min(widgets.pages[slot.id, default: 0] + 1, page.pages), pages: page.pages,
+            nextPage: { widgets.changePage(slot.id, delta: 1, total: page.pages) }
+        ) {
             if option?.enabled == true {
                 page.render(hints(slot, index: index))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                Text("Unavailable").foregroundStyle(.secondary).frame(maxHeight: .infinity)
+                WidgetStatus(text: "Unavailable")
             }
         }
-        .padding(.horizontal, metrics.spacing.sm)
-        .padding(.vertical, metrics.spacing.sm)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.Colors.cardFill, in: shape)
-        .background(selected ? Color.accentColor.opacity(0.13) : hovered == slot.id ? Theme.Colors.rowHover : Color.clear,
-                    in: shape)
-        .overlay(shape.strokeBorder(selected ? Color.accentColor : Theme.Colors.cardStroke, lineWidth: selected ? 1.5 : 1))
-        .clipShape(shape)
-        .contentShape(shape)
-        .onHover { over in hovered = over ? slot.id : nil }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(option?.title ?? "Unavailable")
-        .accessibilityAddTraits(selected ? .isSelected : [])
 
         if editing {
             content.allowsHitTesting(false).overlay {
-                Color.clear.contentShape(shape)
+                Color.clear.contentShape(RoundedRectangle(cornerRadius: metrics.radius.card))
+                    .onHover { over in hovered = over ? slot.id : nil }
                     .onTapGesture { select(slot.id) }
                     .contextMenu {
                         ForEach([-1, 1], id: \.self) { step in
@@ -149,6 +124,7 @@ struct WidgetRow: View {
             }
         } else {
             content
+                .onHover { over in hovered = over ? slot.id : nil }
                 .onTapGesture { page.menu.first?.action() }
                 .onRightClick { actions(slot.id) }
                 .draggable(slot.id) { Text(option?.title ?? "Card").padding() }

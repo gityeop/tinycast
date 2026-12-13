@@ -19,25 +19,7 @@ extension WidgetCoordinator {
                 }
             ]) { _ in
                 AnyView(TimelineView(.everyMinute) { context in
-                    let time = Text(context.date, style: .time).font(.title2.weight(.medium)).monospacedDigit()
-                    let date = Text(context.date, format: .dateTime.weekday().month().day())
-                    if slot.units >= 4 {
-                        HStack {
-                            time
-                            Spacer(minLength: 4)
-                            if slot.units >= 6 {
-                                Text(context.date, format: .dateTime.weekday(.wide).month(.wide).day().year())
-                                    .foregroundStyle(.secondary)
-                            } else {
-                                date.foregroundStyle(.secondary)
-                            }
-                        }
-                    } else {
-                        VStack(spacing: 2) {
-                            time
-                            date.foregroundStyle(.secondary)
-                        }
-                    }
+                    WidgetClock(date: context.date, units: slot.units)
                 })
             }
         case "notes":
@@ -63,7 +45,7 @@ extension WidgetCoordinator {
             return list(slot, page, events.map { event in
                 let day = Calendar.current.isDateInTomorrow(event.start) ? "Tomorrow " : ""
                 let time = event.isAllDay ? "All day" : event.start.formatted(date: .omitted, time: .shortened)
-                return PopoverMenuItem(title: day + time + "  " + event.title, systemImage: "calendar") {
+                return PopoverMenuItem(title: event.title, icon: .symbol("calendar"), detail: day + time) {
                     core.calendarCoordinator.openInCalendar(event)
                 }
             }, actions, core.calendarStore.access == .granted ? "Nothing scheduled" : "Allow Calendar access")
@@ -79,15 +61,10 @@ extension WidgetCoordinator {
             let limits = core.chatGPTSubscription.rateLimits
             let windows = [limits?.primary, limits?.secondary].compactMap { $0 }
             return WidgetPage(actions: [.init(title: "AI Settings", systemImage: "gear") { self.configure("usage") }]) { _ in
-                AnyView(VStack(alignment: .leading, spacing: 3) {
-                    if windows.isEmpty { Text("No limit data") }
-                    ForEach(windows.indices, id: \.self) { index in
-                        let window = windows[index]
-                        let label = window.durationMinutes.map { "\($0 / 60)h · " } ?? ""
-                        Text("\(label)\(window.remainingPercent)% left")
-                        ProgressView(value: Double(window.remainingPercent), total: 100)
-                    }
-                })
+                AnyView(WidgetAllowance(windows: windows.map { window in
+                    let label = window.durationMinutes.map { $0 < 60 ? "\($0)m" : "\($0 / 60)h" } ?? ""
+                    return (label, window.remainingPercent)
+                }, units: slot.units))
             }
         case "weather":
             return WidgetPage(actions: [
@@ -95,8 +72,13 @@ extension WidgetCoordinator {
                 .init(title: "Visit Open-Meteo", systemImage: "globe") {
                     NSWorkspace.shared.open(URL(string: "https://open-meteo.com/")!)
                 }
-            ]) { _ in AnyView(WeatherReading(weather: self.weather, units: slot.units)) }
-        case "player": return player()
+            ]) { _ in
+                if let forecast = self.weather.forecast, let place = self.weather.place {
+                    return AnyView(WidgetForecast(forecast: forecast, city: place.name, units: slot.units))
+                }
+                return AnyView(WidgetStatus(text: self.weather.status, loading: self.weather.isUpdating))
+            }
+        case "player": return player(units: slot.units)
         case "focus":
             let running = (focusEnd?.timeIntervalSinceNow ?? 0) > 0
             return WidgetPage(actions: [
@@ -106,17 +88,14 @@ extension WidgetCoordinator {
             ]) { _ in
                 AnyView(TimelineView(.periodic(from: .now, by: 1)) { context in
                     let seconds = max(0, Int(self.focusEnd?.timeIntervalSince(context.date) ?? 1500))
-                    VStack(alignment: .leading) {
-                        Text(String(format: "%02d:%02d", seconds / 60, seconds % 60)).font(.title2.monospacedDigit())
-                        ProgressView(value: Double(seconds), total: 1500)
-                    }
+                    WidgetCountdown(seconds: seconds, started: self.focusEnd != nil, units: slot.units)
                 })
             }
-        default: return WidgetPage { _ in AnyView(Text("Loading…")) }
+        default: return WidgetPage { _ in AnyView(WidgetStatus(text: "Loading…", loading: true)) }
         }
     }
 
-    private func player() -> WidgetPage {
+    private func player(units: Int) -> WidgetPage {
         func transport(_ id: SystemAction.ID, _ title: String, _ symbol: String) -> PopoverMenuItem {
             .init(title: title, systemImage: symbol) {
                 Task {
@@ -132,17 +111,8 @@ extension WidgetCoordinator {
         let previous = transport(.previousTrack, "Previous", "backward.fill")
         let next = transport(.nextTrack, "Next", "forward.fill")
         return WidgetPage(actions: [toggle, previous, next], playback: toggle.action) { _ in
-            AnyView(VStack(alignment: .leading, spacing: 4) {
-                Text(self.playback.title.isEmpty ? "System audio" : self.playback.title).fontWeight(.medium)
-                if !self.playback.artist.isEmpty { Text(self.playback.artist).foregroundStyle(.secondary) }
-                HStack(spacing: 16) {
-                    ForEach([previous, toggle, next], id: \.title) { action in
-                        if case .symbol(let name) = action.icon {
-                            Button(action: action.action) { Image(systemName: name) }.help(action.title)
-                        }
-                    }
-                }
-            }.buttonStyle(.plain))
+            AnyView(WidgetTransport(
+                title: self.playback.title, artist: self.playback.artist, controls: [previous, toggle, next], units: units))
         }
     }
 
@@ -154,53 +124,7 @@ extension WidgetCoordinator {
         let count = WidgetPageStyle.rows.pages(units: slot.units, count: rows.count)
         let visible = Array(rows.dropFirst(min(page, count - 1) * size).prefix(size))
         return WidgetPage(actions: actions, items: visible.map { [$0] }, openFirstItem: true, pages: count) { hints in
-            AnyView(HStack(spacing: 10) {
-                if visible.isEmpty { Text(empty).foregroundStyle(.secondary) }
-                ForEach(0..<((visible.count + 2) / 3), id: \.self) { column in
-                    VStack(alignment: .leading, spacing: 2) {
-                        ForEach((3 * column)..<min(3 * column + 3, visible.count), id: \.self) { i in
-                            Button(action: visible[i].action) {
-                                HStack(spacing: 3) {
-                                    Text(visible[i].title).truncationMode(.tail)
-                                    if visible.count > 1 { Spacer(minLength: 0) }
-                                    if let hints, hints + i < 10 {
-                                        Text("⌘\((hints + i + 1) % 10)").font(.caption2).foregroundStyle(.secondary)
-                                    }
-                                }
-                                .frame(maxWidth: .infinity)
-                                .contentShape(Rectangle())
-                            }.buttonStyle(.plain).help(visible[i].title)
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                }
-            })
-        }
-    }
-}
-
-private struct WeatherReading: View {
-    let weather: WidgetWeather
-    let units: Int
-
-    var body: some View {
-        if let forecast = weather.forecast, let place = weather.place {
-            HStack(spacing: 6) {
-                VStack(alignment: .leading) {
-                    Label("\(Int(forecast.current.temperature_2m.rounded()))°", systemImage: forecast.current.symbol)
-                        .font(.title2)
-                    Text(place.name)
-                }
-                ForEach(forecast.hourly.time.indices.dropFirst().prefix(units / 2 - 1), id: \.self) { i in
-                    Spacer(minLength: 0)
-                    VStack {
-                        Text(Date(timeIntervalSince1970: forecast.hourly.time[i]), format: .dateTime.hour())
-                            .foregroundStyle(.secondary)
-                        Text("\(Int(forecast.hourly.temperature_2m[i].rounded()))°")
-                    }
-                }
-            }
-        } else {
-            Text(weather.status)
+            AnyView(WidgetItems(items: visible, empty: empty, hints: hints))
         }
     }
 }

@@ -39,7 +39,7 @@ enum WidgetTests {
         func check(_ units: [Int]) {
             precondition(row.slots.map(\.units) == units)
             for width: CGFloat in [734, 617, 803.5] {
-                let gap: CGFloat = 6
+                let gap: CGFloat = 8
                 let widths = row.cardWidths(in: width, gap: gap)
                 let gaps = gap * CGFloat(units.count - 1)
                 precondition(widths.count == units.count)
@@ -64,7 +64,7 @@ enum WidgetTests {
         check([4, 4, 4])
         row.resize("notes", by: 1)
         check([3, 6, 3])
-        precondition(row.available(in: ["clock"]).cardWidths(in: 734, gap: 6) == [734])
+        precondition(row.available(in: ["clock"]).cardWidths(in: 734, gap: 8) == [734])
         row.resize("notes", by: -1)
         check([4, 4, 4])
         row.resize("agenda", by: 1)

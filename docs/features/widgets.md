@@ -31,7 +31,9 @@ a selected card, and Return or Space toggles a choice. ⌘↓ expands compact se
 
 - Agenda and Up Next use Oncast Calendar's upcoming events. Notes and conversations open
   local records. Quicklinks excludes disabled entries and entries hidden from root search.
-- Local Time uses system formatting. Focus Timer is a local 25-minute countdown.
+- Local Time uses system formatting with a clock face at half width or larger. Focus Timer
+  is a local 25-minute countdown. Narrow cards stack playback controls under the track.
+  Wider weather cards add hourly readings, and lists add columns as they grow.
 - Playback sends system media controls. Track text comes from Music and Spotify playback
   notifications while Oncast is running. System audio controls also work without track text.
 - City Forecast sends the entered city to Open-Meteo geocoding and its returned coordinates
