@@ -20,6 +20,7 @@ final class PalettePanel: NSPanel {
     /// Inline argument fields use arrows at their text boundaries to continue their focus ring.
     var onHeaderFieldBoundaryArrow: ((HeaderFieldBoundary) -> Bool)?
     var onOptionChanged: ((Bool) -> Void)?
+    let horizontalResizeRegions = NSHashTable<NSView>.weakObjects()
     var onWidgetKey: ((NSEvent) -> Bool)?
     var onDismissMenu: (() -> Void)?
     private var dismissingMouseButton: Int?
@@ -150,6 +151,9 @@ final class PalettePanel: NSPanel {
     }
 
     func cursor(at point: NSPoint) -> NSCursor {
+        for region in horizontalResizeRegions.allObjects where !region.isHiddenOrHasHiddenAncestor {
+            if region.visibleRect.contains(region.convert(point, from: nil)) { return .columnResize }
+        }
         if let contentView, isEditableText(in: contentView, at: point) { return .iBeam }
         guard paletteState?.mode.isNativeEditor != true else { return .arrow }
         // Outset: the field editor AppKit installs is a point taller than the field it serves.

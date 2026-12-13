@@ -40,7 +40,7 @@ struct WidgetSettingsView: View {
                     Text("Drag a bottom-right corner or gap to resize. "
                         + "Drag a card to reorder or drop it on the controls to remove.")
                 } else {
-                    Text("Widths are adjustable with two or three cards. Use ↑ in full search or ↓ in compact search.")
+                    Text("Add at least two cards to resize. Use ↑ in full search or ↓ in compact search.")
                 }
             }
             WidgetDateSettings()

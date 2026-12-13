@@ -23,7 +23,7 @@ struct WidgetLayout: Equatable, Sendable {
     }
 
     private static let widths = [
-        0: [[]], 1: [[12]], 2: [[3, 9], [4, 8], [6, 6]], 3: [[3, 3, 6], [4, 4, 4]], 4: [[3, 3, 3, 3]]
+        0: [[]], 1: [[12]], 2: [[3, 9], [4, 8], [6, 6]], 3: [[3, 3, 6], [4, 4, 4]], 4: [[3, 3, 3, 3], [2, 3, 3, 4], [2, 2, 4, 4]]
     ]
 
     func available(in enabled: Set<String>) -> Self {
@@ -68,18 +68,30 @@ struct WidgetLayout: Equatable, Sendable {
         slots.insert(slot, at: i + delta)
     }
 
-    var hasAdjustableWidths: Bool { slots.count == 2 || slots.count == 3 }
+    var hasAdjustableWidths: Bool { slots.count >= 2 }
 
-    func dragging(_ id: String, by units: CGFloat) -> Self {
-        guard let index = ids.firstIndex(of: id), hasAdjustableWidths else { return self }
+    struct Drag {
+        let snap: WidgetLayout
+        let widths: [CGFloat]
+    }
+
+    func drag(_ id: String, by units: CGFloat, width: CGFloat, gap: CGFloat) -> Drag {
+        let index = ids.firstIndex(of: id)!
         let target = CGFloat(slots[index].units) + units
-        var nearest = self
+        var start = self
         while true {
-            var candidate = nearest
-            candidate.resize(id, by: units > 0 ? 1 : -1)
-            let distance = abs(target - CGFloat(nearest.slots[index].units))
-            guard abs(target - CGFloat(candidate.slots[index].units)) < distance else { return nearest }
-            nearest = candidate
+            var end = start
+            end.resize(id, by: units > 0 ? 1 : -1)
+            let span = CGFloat(end.slots[index].units - start.slots[index].units)
+            if span == 0 { return Drag(snap: start, widths: start.cardWidths(in: width, gap: gap)) }
+            let progress = (target - CGFloat(start.slots[index].units)) / span
+            if progress <= 1 {
+                let a = start.cardWidths(in: width, gap: gap)
+                let b = end.cardWidths(in: width, gap: gap)
+                let widths = zip(a, b).map { $0 + ($1 - $0) * progress }
+                return Drag(snap: progress > 0.5 ? end : start, widths: widths)
+            }
+            start = end
         }
     }
 
@@ -106,6 +118,12 @@ struct WidgetLayout: Equatable, Sendable {
             } else if (width == 6 && direction < 0) || (width == 3 && direction > 0) {
                 balance()
             }
+        case 4:
+            guard (2...4).contains(slots[i].units + direction) else { return }
+            let neighbours = [i + 1, i - 1].filter { slots.indices.contains($0) }
+            guard let other = neighbours.first(where: { (2...4).contains(slots[$0].units - direction) }) else { return }
+            slots[i].units += direction
+            slots[other].units -= direction
         default: break
         }
     }
@@ -118,7 +136,7 @@ enum WidgetPageStyle: Sendable {
         switch self {
         case .rows: units < 6 ? 3 : units < 9 ? 6 : 9
         case .tiles: max(1, units / 3)
-        case .gauges: units == 3 ? 1 : units == 4 ? 2 : units == 6 ? 3 : 4
+        case .gauges: units <= 3 ? 1 : units == 4 ? 2 : units == 6 ? 3 : 4
         case .stats: units < 6 ? 1 : units == 6 ? 2 : units < 12 ? 3 : 4
         }
     }

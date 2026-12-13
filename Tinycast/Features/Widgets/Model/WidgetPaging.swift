@@ -5,8 +5,21 @@ struct WidgetPaging {
     private var turned = false
     private var lastTick: TimeInterval?
 
-    static func page(after current: Int, step: Int, count: Int) -> Int {
-        (min(current, count - 1) + count + step) % count
+    struct Turn: Hashable, Sendable {
+        let from: Int
+        let to: Int
+        let step: Int
+
+        init(after current: Int, step: Int, count: Int) {
+            from = min(current, count - 1)
+            to = (from + count + step) % count
+            self.step = step
+        }
+
+        // Physical travel follows the gesture even when the page number wraps.
+        func offsets(progress: CGFloat) -> (outgoing: CGFloat, incoming: CGFloat) {
+            (-CGFloat(step) * progress, CGFloat(step) * (1 - progress))
+        }
     }
 
     mutating func swipe(delta: CGFloat, began: Bool) -> Int? {

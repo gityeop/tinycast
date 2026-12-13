@@ -18,9 +18,9 @@ enum WidgetTests {
         var row = WidgetLayout()
         for id in ["clock", "notes", "agenda", "links", "extra"] { row.toggle(id) }
         precondition(row.records == ["3:clock", "3:notes", "3:agenda", "3:links"])
-        precondition(!row.canResize("notes", by: 1))
+        precondition(row.canResize("notes", by: 1))
         row.resize("notes", by: 1)
-        precondition(row.slots[1].units == 3)
+        precondition(row.records == ["3:clock", "4:notes", "2:agenda", "3:links"])
         row.toggle("agenda")
         precondition(row.canResize("clock", by: 1))
         row.resize("clock", by: 1)
@@ -48,29 +48,57 @@ enum WidgetTests {
     private static func checkDragging() {
         let two = WidgetLayout(["6:a", "6:b"])!
         for (delta, width) in [(-10.0, 3), (-2, 4), (-0.99, 6), (1.01, 8), (2.5, 8), (10, 9)] {
-            let preview = two.dragging("b", by: delta)
+            let preview = two.drag("b", by: delta, width: 734, gap: 8).snap
             precondition(preview.slots.map(\.units) == [12 - width, width])
             precondition(WidgetLayout(preview.records) == preview)
         }
         let three = WidgetLayout(["4:a", "4:b", "4:c"])!
         for id in three.ids {
-            let wide = three.dragging(id, by: 2)
+            let wide = three.drag(id, by: 2, width: 734, gap: 8).snap
             precondition(wide.slots.map(\.units) == three.ids.map { $0 == id ? 6 : 3 })
-            precondition(wide.dragging(id, by: -2) == three)
-            let narrow = wide.dragging(id, by: -3)
+            precondition(wide.drag(id, by: -2, width: 734, gap: 8).snap == three)
+            let narrow = wide.drag(id, by: -3, width: 734, gap: 8).snap
             precondition(narrow.slots.first { $0.id == id }?.units == 3)
-            precondition(narrow.dragging(id, by: 3) == wide)
+            precondition(narrow.drag(id, by: 3, width: 734, gap: 8).snap == wide)
             precondition(WidgetLayout(narrow.records) == narrow)
         }
-        for fixed in [WidgetLayout(["12:a"])!, WidgetLayout(["3:a", "3:b", "3:c", "3:d"])!] {
-            precondition(!fixed.hasAdjustableWidths && fixed.dragging("a", by: 4) == fixed)
+        let fixed = WidgetLayout(["12:a"])!
+        precondition(!fixed.hasAdjustableWidths && fixed.drag("a", by: 4, width: 734, gap: 8).snap == fixed)
+        let four = WidgetLayout(["3:a", "3:b", "3:c", "3:d"])!
+        for (index, id) in four.ids.enumerated() {
+            for step in [-1, 1] {
+                let live = four.drag(id, by: 0.4 * CGFloat(step), width: 624, gap: 8)
+                precondition(live.snap == four && live.widths[index] == CGFloat(150 + step * 20))
+                precondition(live.widths.reduce(0, +) == 600)
+                let moved = four.drag(id, by: 0.7 * CGFloat(step), width: 624, gap: 8)
+                precondition(moved.snap.slots[index].units == 3 + step)
+                precondition(moved.snap.slots[index == 3 ? 2 : index + 1].units == 3 - step)
+                precondition(WidgetLayout(moved.snap.records) == moved.snap)
+            }
         }
+        var pairs = four
+        pairs.resize("a", by: 1)
+        pairs.resize("c", by: 1)
+        precondition(pairs.slots.map(\.units) == [4, 2, 4, 2])
+        precondition(WidgetLayout(pairs.records) == pairs)
+        precondition(!pairs.canResize("c", by: 1) && !pairs.canResize("b", by: -1))
+        precondition(WidgetLayout(["1:a", "4:b", "4:c", "3:d"]) == nil)
+        precondition(WidgetPageStyle.gauges.capacity(units: 2) == 1)
     }
 
     private static func checkPaging() {
-        precondition(WidgetPaging.page(after: 0, step: -1, count: 4) == 3)
-        precondition(WidgetPaging.page(after: 3, step: 1, count: 4) == 0)
-        precondition(WidgetPaging.page(after: 3, step: 1, count: 2) == 0)
+        for count in 2...4 {
+            for current in 0..<count {
+                let next = WidgetPaging.Turn(after: current, step: 1, count: count)
+                let back = WidgetPaging.Turn(after: current, step: -1, count: count)
+                precondition(next.to == (current + 1) % count && back.to == (current + count - 1) % count)
+                precondition(next.offsets(progress: 0) == (0, 1) && next.offsets(progress: 1) == (-1, 0))
+                precondition(back.offsets(progress: 0) == (0, -1) && back.offsets(progress: 1) == (1, 0))
+                precondition(next.offsets(progress: 0.25) == (-0.25, 0.75))
+                precondition(back.offsets(progress: 0.25) == (0.25, -0.75))
+            }
+        }
+        precondition(WidgetPaging.Turn(after: 3, step: 1, count: 2).to == 0)
         var paging = WidgetPaging()
         precondition(paging.swipe(delta: -10, began: true) == nil)
         precondition(paging.swipe(delta: -14, began: false) == 1)

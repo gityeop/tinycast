@@ -12,6 +12,7 @@ struct WidgetSystemGauges: View {
                     VStack(spacing: metrics.spacing.xs) {
                         ring(reading)
                         Text(reading.id).font(metrics.typography.keyCap).foregroundStyle(Theme.Colors.menuSymbol)
+                            .minimumScaleFactor(0.8)
                     }
                     if units >= 8, let detail = reading.detail {
                         Text(detail).monospacedDigit().minimumScaleFactor(0.8)
@@ -35,6 +36,6 @@ struct WidgetSystemGauges: View {
                 .font(.system(size: metrics.scaled(11), weight: .semibold).monospacedDigit())
                 .minimumScaleFactor(0.75)
         }
-        .frame(width: metrics.scaled(43), height: metrics.scaled(43))
+        .frame(width: metrics.scaled(units == 2 ? 36 : 43), height: metrics.scaled(units == 2 ? 36 : 43))
     }
 }

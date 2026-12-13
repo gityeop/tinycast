@@ -6,10 +6,11 @@ struct WidgetCard<Content: View>: View {
     let selected: Bool
     let hovered: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let position: Int
     let pages: Int
-    let direction: Int
-    @ViewBuilder var content: () -> Content
+    let turn: WidgetPaging.Turn?
+    let narrow: Bool
+    @ViewBuilder var content: (Int?) -> Content
+    @State private var sliding: WidgetPaging.Turn?
 
     private var border: Color {
         if selected { return .accentColor }
@@ -19,18 +20,22 @@ struct WidgetCard<Content: View>: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: metrics.radius.card, style: .continuous)
         ZStack {
-            content()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .id(position)
-                .transition(.push(from: direction > 0 ? .trailing : .leading))
+            if let sliding, sliding == turn, pages > 1 {
+                WidgetSlide(turn: sliding, content: content) {
+                    if self.sliding == sliding { self.sliding = nil }
+                }
+                .id(sliding)
+            } else {
+                content(nil).frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
-        .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: position)
+        .onChange(of: turn) { _, next in sliding = reduceMotion ? nil : next }
         .clipped()
         .padding(.bottom, pages > 1 ? metrics.scaled(16) : 0)
         .lineLimit(1)
         .font(.system(size: metrics.scaled(12)))
         .buttonStyle(.plain)
-        .padding(.horizontal, metrics.spacing.lg)
+        .padding(.horizontal, narrow ? metrics.spacing.sm : metrics.spacing.lg)
         .padding(.vertical, pages > 1 ? metrics.spacing.sm : metrics.spacing.md)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.Colors.cardFill, in: shape)
@@ -41,6 +46,36 @@ struct WidgetCard<Content: View>: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+private struct WidgetSlide<Content: View>: View {
+    let turn: WidgetPaging.Turn
+    let content: (Int?) -> Content
+    let finish: () -> Void
+    @State private var progress: CGFloat = 0
+
+    var body: some View {
+        GeometryReader { proxy in
+            let offsets = turn.offsets(progress: progress)
+            ZStack {
+                content(turn.from)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .offset(x: offsets.outgoing * proxy.size.width)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+                content(nil)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .offset(x: offsets.incoming * proxy.size.width)
+            }
+        }
+        .onAppear {
+            withAnimation(.smooth(duration: 0.24)) {
+                progress = 1
+            } completion: {
+                finish()
+            }
+        }
     }
 }
 

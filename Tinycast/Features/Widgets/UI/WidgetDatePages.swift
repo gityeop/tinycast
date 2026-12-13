@@ -3,7 +3,7 @@ import SwiftUI
 extension WidgetCoordinator {
     func worldPage(_ slot: WidgetLayout.Slot, page: Int) -> WidgetPage {
         let zones = settings.worldClockCities.compactMap { TimeZone(identifier: $0) }
-        let size = slot.units >= 6 ? 4 : 2
+        let size = slot.units >= 6 ? 4 : slot.units == 2 ? 1 : 2
         let count = max(1, (zones.count + size - 1) / size)
         let visible = Array(zones.dropFirst(min(page, count - 1) * size).prefix(size))
         let actions = visible.map { zone in

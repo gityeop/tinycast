@@ -11,19 +11,20 @@ struct WidgetRow: View {
     var highlight: String?
     var select: (String) -> Void = { _ in }
     var actions: (String) -> Void = { _ in }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hovered: String?
     @GestureState private var resize: Resize?
     @Namespace private var rowSpace
 
     private struct Resize {
         let id: String
-        let preview: WidgetLayout
+        let drag: WidgetLayout.Drag
     }
 
     static func height(_ metrics: InterfaceMetrics) -> CGFloat { metrics.scaled(112) }
 
     private var saved: WidgetLayout { editing ? widgets.layout : widgets.available }
-    private var row: WidgetLayout { resize?.preview ?? saved }
+    private var row: WidgetLayout { resize?.drag.snap ?? saved }
     private var resizable: Bool { row.hasAdjustableWidths && row.ids == widgets.layout.ids }
 
     var body: some View {
@@ -31,18 +32,19 @@ struct WidgetRow: View {
         let slots = layout.slots
         GeometryReader { proxy in
             let gap = metrics.spacing.md
-            let widths = layout.cardWidths(in: proxy.size.width, gap: gap)
+            let width = proxy.size.width
+            let widths = resize?.drag.widths ?? layout.cardWidths(in: width, gap: gap)
             HStack(spacing: 0) {
                 ForEach(Array(slots.enumerated()), id: \.element.id) { index, slot in
-                    let unit = widths[index] / CGFloat(slot.units)
                     if index > 0 {
-                        separator(index: index, gap: gap, unit: unit)
+                        separator(index: index, gap: gap, width: width)
                     }
                     card(slot, index: index)
                         .frame(width: widths[index], height: proxy.size.height)
                         .overlay(alignment: .bottomTrailing) {
-                            if resizable { grip(slot.id, unit: unit) }
+                            if resizable { grip(slot.id, width: width) }
                         }
+                        .transition(.scale(scale: 0.9).combined(with: .opacity))
                         .onHover { over in
                             if over { hovered = slot.id } else if hovered == slot.id { hovered = nil }
                         }
@@ -50,10 +52,8 @@ struct WidgetRow: View {
             }
             .frame(width: proxy.size.width)
             .coordinateSpace(name: rowSpace)
-            .transaction { transaction in
-                // A wider page can absorb the next one without a page turn.
-                if resize != nil { transaction.disablesAnimations = true }
-            }
+            .animation(reduceMotion ? nil : .spring(duration: resize == nil ? 0.27 : 0.13, bounce: 0.04),
+                       value: widths)
         }
         .frame(maxWidth: .infinity)
         .frame(height: Self.height(metrics) - 2 * metrics.spacing.md)
@@ -98,19 +98,18 @@ struct WidgetRow: View {
         widgets.updateSessions(surface: editing ? "settings" : "launcher", visible: visible)
     }
 
-    private func drag(_ id: String, unit: CGFloat, sign: CGFloat = 1) -> some Gesture {
+    private func drag(_ id: String, width: CGFloat, sign: CGFloat = 1) -> some Gesture {
         let original = saved
+        let gap = metrics.spacing.md
+        let unit = (width - CGFloat(original.slots.count - 1) * gap) / 12
         return DragGesture(minimumDistance: 3, coordinateSpace: .named(rowSpace))
             .updating($resize) { value, state, _ in
-                let preview = original.dragging(id, by: sign * value.translation.width / unit)
-                state = Resize(id: id, preview: preview)
+                let delta = sign * value.translation.width / unit
+                state = Resize(id: id, drag: original.drag(id, by: delta, width: width, gap: gap))
             }
             .onEnded { value in
-                let final = original.dragging(id, by: sign * value.translation.width / unit)
-                if final != original {
-                    widgets.layout = final
-                    widgets.pages = [:]
-                }
+                let delta = sign * value.translation.width / unit
+                widgets.applyWidths(original.drag(id, by: delta, width: width, gap: gap).snap)
                 select(id)
             }
     }
@@ -119,44 +118,56 @@ struct WidgetRow: View {
         resize == nil && hovered == id
     }
 
-    private func grip(_ id: String, unit: CGFloat) -> some View {
+    private func grip(_ id: String, width: CGFloat) -> some View {
         let dragging = resize?.id == id
-        return Image(systemName: "chevron.right")
-            .font(.system(size: metrics.scaled(13), weight: .heavy))
-            .rotationEffect(.degrees(45))
-            .foregroundStyle(dragging ? Color.accentColor : Theme.Colors.menuSymbol)
-            .frame(width: metrics.scaled(26), height: metrics.scaled(26))
-            .contentShape(Rectangle())
-            .opacity(dragging || isHovered(id) ? 1 : 0)
-            .highPriorityGesture(drag(id, unit: unit))
-            .help("Drag left to narrow or right to widen")
-            .accessibilityLabel("Resize card")
-            .accessibilityAdjustableAction { widgets.resize(id, by: $0 == .increment ? 1 : -1) }
+        let side = metrics.scaled(13)
+        return Path { path in
+            path.move(to: CGPoint(x: 0, y: side))
+            path.addQuadCurve(to: CGPoint(x: side, y: 0), control: CGPoint(x: side, y: side))
+        }
+        .stroke(style: StrokeStyle(lineWidth: metrics.scaled(3), lineCap: .round))
+        .frame(width: side, height: side)
+        .foregroundStyle(dragging ? Color.accentColor : Theme.Colors.textPrimary)
+        .padding(metrics.spacing.xs)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: metrics.radius.card))
+        .frame(width: metrics.scaled(28), height: metrics.scaled(28))
+        .contentShape(Rectangle())
+        .opacity(dragging || isHovered(id) ? 1 : 0)
+        .background(WidgetResizeCursor())
+        .highPriorityGesture(drag(id, width: width))
+        .help("Drag left to narrow or right to widen")
+        .accessibilityLabel("Resize card")
+        .accessibilityAdjustableAction { widgets.resize(id, by: $0 == .increment ? 1 : -1) }
     }
 
     @ViewBuilder
-    private func separator(index: Int, gap: CGFloat, unit: CGFloat) -> some View {
+    private func separator(index: Int, gap: CGFloat, width: CGFloat) -> some View {
         if resizable {
-            let first = index == 1
-            let id = first ? row.ids[0] : row.ids[index]
+            let fromRight = row.slots.count == 3 && index == 2
+            let id = row.ids[fromRight ? index : index - 1]
             Capsule().fill(.secondary.opacity(editing ? 0.5 : 0.15)).frame(width: 2, height: 24)
                 .frame(width: gap, height: 64).contentShape(Rectangle())
                 .help("Drag to resize")
-                .gesture(drag(id, unit: unit, sign: first ? 1 : -1))
+                .background(WidgetResizeCursor())
+                .gesture(drag(id, width: width, sign: fromRight ? -1 : 1))
         } else { Color.clear.frame(width: gap) }
     }
 
     private func card(_ slot: WidgetLayout.Slot, index: Int) -> some View {
         let page = widgets.page(slot)
         let option = widgets.options.first { $0.id == slot.id }
-        let position = min(widgets.pages[slot.id, default: 0] + 1, page.pages)
+        let turn = widgets.turns[slot.id]
+        let position = min((turn?.to ?? 0) + 1, page.pages)
         let content = WidgetCard(
             title: option?.title ?? "Unavailable",
             selected: slot.id == highlight || resize?.id == slot.id, hovered: isHovered(slot.id),
-            position: position, pages: page.pages, direction: widgets.pageDirection[slot.id, default: 1]
-        ) {
+            pages: page.pages, turn: turn, narrow: slot.units == 2
+        ) { previous in
             if option?.enabled == true {
-                page.render(hints(slot, index: index))
+                let visible = previous.map { widgets.page(slot, at: $0) } ?? page
+                visible.render(hints(slot, index: index))
+                    .id(slot.units)
+                    .transition(.opacity)
             } else {
                 WidgetStatus(text: "Unavailable")
             }
@@ -165,8 +176,7 @@ struct WidgetRow: View {
         return interactive(content, slot: slot, index: index, title: option?.title, page: page)
             .overlay {
                 if page.pages > 1 {
-                    WidgetPager(position: position, pages: page.pages, hovered: isHovered(slot.id),
-                                resizable: resizable) { step in
+                    WidgetPager(position: position, pages: page.pages) { step in
                         widgets.changePage(slot.id, delta: step, total: page.pages)
                     }
                 }
@@ -226,5 +236,24 @@ struct WidgetRow: View {
         guard commandHeld else { return nil }
         if optionHeld { return row.slots.prefix(index).reduce(0) { $0 + widgets.page($1).items.count } }
         return slot.id == highlight ? 0 : nil
+    }
+}
+
+private struct WidgetResizeCursor: NSViewRepresentable {
+    func makeNSView(context: Context) -> Region { Region() }
+    func updateNSView(_ view: Region, context: Context) {}
+
+    final class Region: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func viewWillMove(toWindow newWindow: NSWindow?) {
+            (window as? PalettePanel)?.horizontalResizeRegions.remove(self)
+            super.viewWillMove(toWindow: newWindow)
+            (newWindow as? PalettePanel)?.horizontalResizeRegions.add(self)
+        }
+
+        override func resetCursorRects() {
+            addCursorRect(bounds, cursor: .columnResize)
+        }
     }
 }

@@ -4,8 +4,6 @@ struct WidgetPager: View {
     @Environment(\.metrics) private var metrics
     let position: Int
     let pages: Int
-    let hovered: Bool
-    let resizable: Bool
     let turn: (Int) -> Void
 
     var body: some View {
@@ -35,14 +33,9 @@ struct WidgetPager: View {
         let previous = step < 0
         let label = previous ? "Previous page" : "Next page"
         return Button { turn(step) } label: {
-            Image(systemName: previous ? "chevron.left" : "chevron.right")
-                .font(.system(size: metrics.scaled(11), weight: .bold))
-                .foregroundStyle(Theme.Colors.textPrimary)
-                .frame(width: metrics.scaled(26), height: metrics.scaled(18))
-                .background(Theme.Colors.controlSurface, in: Capsule())
-                .opacity(hovered ? 1 : 0)
-                .padding(.horizontal, resizable ? metrics.scaled(25) : metrics.spacing.md)
-                .frame(maxWidth: .infinity, minHeight: metrics.scaled(26), alignment: previous ? .leading : .trailing)
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: metrics.scaled(26))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

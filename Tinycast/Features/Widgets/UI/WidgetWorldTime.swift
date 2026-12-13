@@ -31,7 +31,7 @@ struct WidgetWorldTime: View {
                         .minimumScaleFactor(0.75)
                         .layoutPriority(1)
                     Group {
-                        if wide {
+                        if wide || units == 2 {
                             VStack(spacing: metrics.spacing.xxs) { reading; detail }
                         } else {
                             HStack(spacing: metrics.spacing.xxs) { detail; Spacer(minLength: 0); reading }

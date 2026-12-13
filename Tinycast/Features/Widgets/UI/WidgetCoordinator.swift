@@ -39,8 +39,7 @@ final class WidgetCoordinator {
     var focusEnd: Date?
     var selected: String?
     var optionHeld = false
-    private(set) var pageDirection: [String: Int] = [:]
-    var pages: [String: Int] = [:]
+    private(set) var turns: [String: WidgetPaging.Turn] = [:]
     private var sessions: [String: ExtensionWidgetSession] = [:]
     @ObservationIgnored private var surfaces: Set<String> = []
     var settings: AppSettings { core.settings }
@@ -114,8 +113,8 @@ final class WidgetCoordinator {
         }
     }
 
-    func page(_ slot: WidgetLayout.Slot) -> WidgetPage {
-        let page = pages[slot.id, default: 0]
+    func page(_ slot: WidgetLayout.Slot, at index: Int? = nil) -> WidgetPage {
+        let page = index ?? turns[slot.id]?.to ?? 0
         if let session = sessions[slot.id] {
             return session.page(units: slot.units, page: page, manager: core.extensions)
         }
@@ -132,7 +131,7 @@ final class WidgetCoordinator {
         layout.toggle(id)
         if adding { settings.widgetsHidden = false }
         if selected == id { selected = nil }
-        pages = [:]
+        turns = [:]
     }
 
     func move(_ id: String, by delta: Int) {
@@ -140,8 +139,18 @@ final class WidgetCoordinator {
     }
 
     func resize(_ id: String, by delta: Int) {
-        layout.resize(id, by: delta)
-        pages = [:]
+        var next = layout
+        next.resize(id, by: delta)
+        applyWidths(next)
+    }
+
+    func applyWidths(_ next: WidgetLayout) {
+        guard next != layout else { return }
+        layout = next
+        turns = turns.filter { id, turn in
+            guard let slot = next.slots.first(where: { $0.id == id }) else { return false }
+            return turn.to < page(slot).pages
+        }
     }
 
     func configure(_ id: String) {
@@ -188,8 +197,8 @@ final class WidgetCoordinator {
     }
 
     func changePage(_ id: String, delta: Int, total: Int) {
-        pageDirection[id] = delta
-        pages[id] = WidgetPaging.page(after: pages[id, default: 0], step: delta, count: total)
+        guard total > 1 else { return }
+        turns[id] = WidgetPaging.Turn(after: turns[id]?.to ?? 0, step: delta, count: total)
     }
 
     func handle(_ event: NSEvent, fromMenu: Bool = false, actions: () -> Void) -> Bool {

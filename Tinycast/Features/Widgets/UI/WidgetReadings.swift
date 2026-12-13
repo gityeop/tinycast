@@ -11,7 +11,7 @@ struct WidgetClock: View {
             .minimumScaleFactor(0.75)
         let shortDate = Text(date, format: .dateTime.weekday().month().day())
             .foregroundStyle(Theme.Colors.textSecondary)
-        if units == 3 {
+        if units <= 3 {
             VStack(spacing: metrics.spacing.xxs) {
                 time
                 shortDate
@@ -76,10 +76,10 @@ struct WidgetForecast: View {
         HStack(spacing: metrics.spacing.sm) {
             Image(systemName: forecast.current.symbol)
                 .symbolRenderingMode(scheme == .dark ? .multicolor : .hierarchical)
-                .font(.system(size: metrics.scaled(units >= 6 ? 36 : 28)))
+                .font(.system(size: metrics.scaled(units >= 6 ? 36 : units == 2 ? 20 : 28)))
             VStack(alignment: .leading, spacing: metrics.spacing.xxs) {
                 Text("\(Int(forecast.current.temperature_2m.rounded()))°")
-                    .font(.system(size: metrics.scaled(26), weight: .medium).monospacedDigit())
+                    .font(.system(size: metrics.scaled(units == 2 ? 20 : 26), weight: .medium).monospacedDigit())
                     .minimumScaleFactor(0.8)
                 Text(city).lineLimit(2).foregroundStyle(Theme.Colors.textSecondary).help(city)
             }
@@ -103,7 +103,16 @@ struct WidgetCountdown: View {
     let started: Bool
 
     var body: some View {
-        HStack(spacing: metrics.spacing.md) {
+        ViewThatFits(in: .horizontal) {
+            timer(HStackLayout(spacing: metrics.spacing.md))
+            timer(VStackLayout(spacing: metrics.spacing.xs))
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(started && seconds > 0 ? "Stop timer" : "Start 25 minutes")
+    }
+
+    private func timer(_ layout: some Layout) -> some View {
+        layout {
             ZStack {
                 Circle().stroke(Theme.Colors.controlSurface, lineWidth: 4)
                 Circle().trim(from: 0, to: CGFloat(seconds) / 1500)
@@ -115,8 +124,6 @@ struct WidgetCountdown: View {
             .accessibilityHidden(true)
             Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
                 .font(.system(size: metrics.scaled(22), weight: .medium).monospacedDigit())
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(started && seconds > 0 ? "Stop timer" : "Start 25 minutes")
+        }.fixedSize()
     }
 }
