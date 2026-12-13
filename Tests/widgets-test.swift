@@ -14,6 +14,7 @@ enum WidgetTests {
         checkDates()
         checkWidths()
         checkDragging()
+        checkCascade()
         checkPaging()
         var row = WidgetLayout()
         for id in ["clock", "notes", "agenda", "links", "extra"] { row.toggle(id) }
@@ -23,6 +24,7 @@ enum WidgetTests {
         precondition(row.records == ["3:clock", "4:notes", "2:agenda", "3:links"])
         row.toggle("agenda")
         precondition(row.canResize("clock", by: 1))
+        row.resize("clock", by: 1)
         row.resize("clock", by: 1)
         row.move("clock", by: 2)
         precondition(row.records == ["3:notes", "3:links", "6:clock"])
@@ -37,6 +39,8 @@ enum WidgetTests {
         }
         precondition(WidgetLayout(["6:a", "6:a"]) == nil)
         precondition(WidgetLayout(["3:a", "3:b"]) == nil)
+        precondition(WidgetLayout(["5:a", "7:b"]) == nil)
+        precondition(WidgetLayout([]) == WidgetLayout())
         precondition(WidgetLayout(["12:ext:demo:stats"])?.ids == ["ext:demo:stats"])
         precondition(WidgetPageStyle.rows.pages(units: 4, count: 12) == 4)
         precondition(WidgetPageStyle.rows.pages(units: 6, count: 6) == 1)
@@ -84,7 +88,7 @@ enum WidgetTests {
         precondition(edge.released(at: -104).records == ["3:a", "2:b", "3:c", "4:d"])
         precondition(original.edge(after: 3, width: 624, gap: 8) == nil)
         let locked = WidgetLayout(["2:a", "2:b", "4:c", "4:d"])!
-        precondition(locked.edge(after: 0, width: 624, gap: 8) == nil)
+        precondition(locked.edge(after: 0, width: 624, gap: 8) != nil)
         precondition(locked.edge(after: 2, width: 624, gap: 8) == nil)
         var pairs = four
         pairs.resize("a", by: 1)
@@ -94,6 +98,44 @@ enum WidgetTests {
         precondition(!pairs.canResize("c", by: 1) && !pairs.canResize("b", by: -1))
         precondition(WidgetLayout(["1:a", "4:b", "4:c", "3:d"]) == nil)
         precondition(WidgetPageStyle.gauges.capacity(units: 2) == 1)
+    }
+
+    private static func checkCascade() {
+        func check(_ units: [Int], edge index: Int, drag: CGFloat, live: [CGFloat], snap: [Int]) {
+            let layout = WidgetLayout(units.enumerated().map { "\($0.element):\($0.offset)" })!
+            let width = CGFloat(600 + (units.count - 1) * 8)
+            let edge = layout.edge(after: index, width: width, gap: 8)!
+            let original = layout.cardWidths(in: width, gap: 8)
+            let preview = edge.widths(from: original, translation: drag)
+            precondition(preview == live && preview.reduce(0, +) == 600)
+            precondition(preview.prefix(index) == original.prefix(index))
+            precondition(edge.widths(from: original, translation: 0) == original)
+            let released = edge.released(at: drag)
+            precondition(released.ids == layout.ids && released.slots.map(\.units) == snap)
+            precondition(WidgetLayout(released.records) == released)
+            var keyboard = layout
+            let id = layout.ids[index]
+            let step = (snap[index] - units[index]).signum()
+            for _ in 0..<abs(snap[index] - units[index]) {
+                precondition(keyboard.canResize(id, by: step))
+                keyboard.resize(id, by: step)
+            }
+            precondition(keyboard == released)
+        }
+
+        check([2, 3, 4, 3], edge: 1, drag: -42, live: [100, 108, 200, 192], snap: [2, 2, 4, 4])
+        check([4, 3, 2, 3], edge: 1, drag: 42, live: [200, 192, 100, 108], snap: [4, 4, 2, 2])
+        check([2, 2, 4, 4], edge: 0, drag: 90, live: [190, 100, 110, 200], snap: [4, 2, 2, 4])
+        check([4, 4, 2, 2], edge: 0, drag: -90, live: [110, 200, 190, 100], snap: [2, 4, 4, 2])
+        check([4, 3, 3, 2], edge: 0, drag: -38, live: [162, 188, 150, 100], snap: [3, 4, 3, 2])
+        check([4, 3, 3, 2], edge: 0, drag: -88, live: [112, 200, 188, 100], snap: [2, 4, 4, 2])
+        check([2, 3, 3, 4], edge: 0, drag: 88, live: [188, 100, 112, 200], snap: [4, 2, 2, 4])
+        check([4, 4, 4], edge: 0, drag: 83, live: [283, 150, 167], snap: [6, 3, 3])
+        check([3, 2, 4, 3], edge: 2, drag: -125, live: [150, 100, 150, 200], snap: [3, 2, 3, 4])
+        check([3, 4, 2, 3], edge: 2, drag: 125, live: [150, 200, 150, 100], snap: [3, 4, 3, 2])
+        let blocked = WidgetLayout(["2:a", "3:b", "3:c", "4:d"])!
+        precondition(!blocked.canResize("c", by: -1) && !blocked.canResize("d", by: -1))
+        precondition(blocked.edge(after: 2, width: 624, gap: 8)!.released(at: -50) == blocked)
     }
 
     private static func checkPaging() {
@@ -217,16 +259,18 @@ enum WidgetTests {
         row.toggle("agenda")
         check([4, 4, 4])
         row.resize("notes", by: 1)
-        check([3, 6, 3])
+        check([4, 5, 3])
         precondition(row.available(in: ["clock"]).cardWidths(in: 734, gap: 8) == [734])
         row.resize("notes", by: -1)
         check([4, 4, 4])
         row.resize("agenda", by: 1)
-        check([3, 3, 6])
+        check([4, 4, 4])
         row.toggle("links")
         check([3, 3, 3, 3])
         row.toggle("links")
         check([4, 4, 4])
+        row.resize("clock", by: 1)
+        check([5, 3, 4])
         row.resize("clock", by: 1)
         check([6, 3, 3])
         row.toggle("notes")

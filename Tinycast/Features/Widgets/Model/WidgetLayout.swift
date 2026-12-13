@@ -18,13 +18,13 @@ struct WidgetLayout: Equatable, Sendable {
             guard fields.count == 2, !fields[1].isEmpty, let units = Int(fields[0]) else { return nil }
             slots.append(Slot(id: String(fields[1]), units: units))
         }
-        guard Set(ids).count == slots.count, Self.widths[slots.count]?.contains(slots.map(\.units).sorted()) == true
-        else { return nil }
+        guard let sizes = Self.sizes[slots.count], Set(ids).count == slots.count,
+            slots.allSatisfy({ sizes.contains($0.units) }),
+            slots.isEmpty || slots.reduce(0, { $0 + $1.units }) == 12 else { return nil }
     }
 
-    private static let widths = [
-        0: [[]], 1: [[12]], 2: [[3, 9], [4, 8], [6, 6]], 3: [[3, 3, 6], [3, 4, 5], [4, 4, 4]],
-        4: [[3, 3, 3, 3], [2, 3, 3, 4], [2, 2, 4, 4]]
+    private static let sizes = [
+        0: [], 1: [12], 2: [3, 4, 6, 8, 9], 3: [3, 4, 5, 6], 4: [2, 3, 4]
     ]
 
     func available(in enabled: Set<String>) -> Self {
@@ -74,40 +74,54 @@ struct WidgetLayout: Equatable, Sendable {
     struct Edge {
         let index: Int
         let layout: WidgetLayout
-        let stops: [Int]
+        let stops: [WidgetLayout]
         let unit: CGFloat
 
-        private var start: Int { layout.slots[index].units }
+        private func offset(_ stop: WidgetLayout) -> CGFloat {
+            CGFloat(stop.slots[index].units - layout.slots[index].units) * unit
+        }
 
         func widths(from original: [CGFloat], translation: CGFloat) -> [CGFloat] {
-            let minimum = CGFloat(stops.first! - start) * unit
-            let maximum = CGFloat(stops.last! - start) * unit
-            let movement = min(maximum, max(minimum, translation))
+            let movement = min(offset(stops.last!), max(offset(stops.first!), translation))
+            let lower = stops.last { offset($0) <= movement }!
+            let upper = stops.first { offset($0) >= movement }!
+            let span = offset(upper) - offset(lower)
+            let fraction = span == 0 ? 0 : (movement - offset(lower)) / span
             var widths = original
-            widths[index] += movement
-            widths[index + 1] -= movement
+            for i in index..<widths.count {
+                let base = lower.slots[i].units
+                let change = CGFloat(upper.slots[i].units - base) * fraction
+                widths[i] += (CGFloat(base - layout.slots[i].units) + change) * unit
+            }
             return widths
         }
 
         func released(at translation: CGFloat) -> WidgetLayout {
-            func distance(_ size: Int) -> CGFloat { abs(CGFloat(size - start) * unit - translation) }
-            let target = stops.min { distance($0) < distance($1) }!
-            var result = layout
+            stops.min { abs(offset($0) - translation) < abs(offset($1) - translation) }!
+        }
+    }
+
+    // Each stop starts from the saved row so reversing a drag retraces the same path.
+    private func stops(after index: Int) -> [Self] {
+        guard slots.indices.contains(index), slots.indices.contains(index + 1) else { return [] }
+        let sizes = Self.sizes[slots.count]!
+        return sizes.compactMap { target in
+            var result = self
+            var remaining = slots[index].units - target
             result.slots[index].units = target
-            result.slots[index + 1].units -= target - start
-            return result
+            for i in (index + 1)..<slots.count {
+                if remaining == 0 { break }
+                let current = slots[i].units
+                let next = min(sizes.last!, max(sizes.first!, current + remaining))
+                result.slots[i].units = next
+                remaining -= next - current
+            }
+            return remaining == 0 ? result : nil
         }
     }
 
     func edge(after index: Int, width: CGFloat, gap: CGFloat) -> Edge? {
-        guard slots.indices.contains(index), slots.indices.contains(index + 1) else { return nil }
-        let pair = slots[index].units + slots[index + 1].units
-        let stops = (1..<pair).filter { size in
-            var widths = slots.map(\.units)
-            widths[index] = size
-            widths[index + 1] = pair - size
-            return Self.widths[slots.count]!.contains(widths.sorted())
-        }
+        let stops = stops(after: index)
         guard stops.count > 1 else { return nil }
         let unit = (width - CGFloat(slots.count - 1) * gap) / 12
         return Edge(index: index, layout: self, stops: stops, unit: unit)
@@ -120,30 +134,11 @@ struct WidgetLayout: Equatable, Sendable {
     }
 
     mutating func resize(_ id: String, by delta: Int) {
-        guard let i = ids.firstIndex(of: id) else { return }
-        let direction = delta.signum()
-        switch slots.count {
-        case 2:
-            let sizes = [3, 4, 6, 8, 9]
-            guard let from = sizes.firstIndex(of: slots[i].units), sizes.indices.contains(from + direction) else { return }
-            slots[i].units = sizes[from + direction]
-            slots[1 - i].units = 12 - sizes[from + direction]
-        case 3:
-            let width = slots[i].units
-            if width == 4 || (width == 5 && direction > 0) {
-                let wide = direction > 0 ? i : (i == 2 ? 1 : i + 1)
-                for index in slots.indices { slots[index].units = index == wide ? 6 : 3 }
-            } else if (width >= 5 && direction < 0) || (width == 3 && direction > 0) {
-                balance()
-            }
-        case 4:
-            guard (2...4).contains(slots[i].units + direction) else { return }
-            let neighbours = [i + 1, i - 1].filter { slots.indices.contains($0) }
-            guard let other = neighbours.first(where: { (2...4).contains(slots[$0].units - direction) }) else { return }
-            slots[i].units += direction
-            slots[other].units -= direction
-        default: break
-        }
+        guard let index = ids.firstIndex(of: id) else { return }
+        let stops = stops(after: index)
+        guard let current = stops.firstIndex(of: self) else { return }
+        let next = current + delta.signum()
+        if stops.indices.contains(next) { self = stops[next] }
     }
 }
 
