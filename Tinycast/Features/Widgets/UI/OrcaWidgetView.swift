@@ -107,8 +107,8 @@ extension WidgetCoordinator {
             }
         }
         let focusIDs = view.showsBots ? view.rows.map(\.botID) : []
-        return WidgetPage(actions: [open], items: items.map { [$0] }, focusIDs: focusIDs, openFirstItem: !items.isEmpty,
-                          pages: view.pages) { hints in
+        return WidgetPage(actions: [open], items: items.map { [$0] }, focusIDs: focusIDs,
+                          focusedItemID: focusedItemID, openFirstItem: !items.isEmpty, pages: view.pages) { hints in
             AnyView(OrcaWidgetView(page: view, hints: hints, style: style, pictures: pictures) { items[$0].action() })
         }
     }
