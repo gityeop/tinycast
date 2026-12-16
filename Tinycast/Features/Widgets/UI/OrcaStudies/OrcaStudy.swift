@@ -2,6 +2,8 @@ import SwiftUI
 
 enum OrcaWidgetStyle: String, CaseIterable {
     case current = "Current", press = "A", signal = "B", ticket = "C", arcade = "D", collage = "E"
+    case header = "1", rail = "2", subtitles = "3", tiles = "4", lights = "5"
+    case badges = "6", ring = "7", bar = "8", arrows = "9", pagination = "10"
 }
 
 struct OrcaStudy: View {
@@ -21,6 +23,8 @@ struct OrcaStudy: View {
         case .ticket: ticket
         case .arcade: arcade
         case .collage: collage
+        case .header, .rail, .subtitles, .tiles, .lights, .badges, .ring, .bar, .arrows, .pagination:
+            if let share = page.share { conventions(share) }
         }
     }
 

@@ -7,6 +7,13 @@ struct OrcaWidgetPage {
         let value: Int
     }
 
+    struct Share {
+        let total: Count
+        let part: Count
+
+        var fraction: Double { total.value == 0 ? 0 : Double(part.value) / Double(total.value) }
+    }
+
     struct Row {
         let symbol: String
         let title: String
@@ -18,6 +25,7 @@ struct OrcaWidgetPage {
     }
 
     let compact: Bool
+    var share: Share?
     var counts: [Count] = []
     var rows: [Row] = []
     var pages = 1
@@ -31,6 +39,8 @@ struct OrcaWidgetPage {
             counts = OrcaWidget.Agent.State.allCases.map { state in
                 Count(symbol: state.symbol, label: state.label, value: agents.filter { $0.state == state }.count)
             }
+            share = Share(total: Count(symbol: "person.2", label: "Agents", value: agents.count),
+                          part: counts[OrcaWidget.Agent.State.waiting.rawValue])
             guard !compact else { return }
             rows = agents.map {
                 Row(symbol: $0.state.symbol, title: $0.name, detail: $0.prompt, hint: $0.state.label,
@@ -38,6 +48,8 @@ struct OrcaWidgetPage {
             }
         case .needsYou(let items):
             counts = [Count(symbol: "questionmark.bubble", label: "Needs you", value: items.count)]
+            share = Share(total: counts[0], part: Count(symbol: "questionmark", label: "With questions",
+                                                       value: items.count { !$0.questions.isEmpty }))
             guard !compact else { return }
             rows = items.flatMap { item in
                 let questions = item.questions.isEmpty ? [item.title] : item.questions
@@ -47,6 +59,8 @@ struct OrcaWidgetPage {
                 }
             }
         case .automations(let next, let recent):
+            share = Share(total: Count(symbol: "clock.arrow.circlepath", label: "Runs", value: recent.count),
+                          part: Count(symbol: "checkmark", label: "Done", value: recent.count { $0.status == "completed" }))
             if let next {
                 rows.append(Row(symbol: "clock", title: formatTime(next.time), detail: next.name))
             }

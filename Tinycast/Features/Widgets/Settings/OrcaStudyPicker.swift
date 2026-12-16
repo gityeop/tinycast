@@ -6,13 +6,8 @@ struct OrcaStudyPicker: View {
 
     var body: some View {
         @Bindable var widgets = widgets
-        Section {
-            Picker("Orca Preview", selection: $widgets.orcaStyle) {
-                ForEach(OrcaWidgetStyle.allCases, id: \.self) { style in
-                    Text(style.rawValue).tag(style)
-                }
-            }
-            .pickerStyle(.segmented)
+        Section("Orca Preview") {
+            OrcaStyleSwitch(selection: $widgets.orcaStyle)
             GeometryReader { proxy in
                 let gap = metrics.spacing.md
                 let width = max(metrics.scaled(194), (proxy.size.width - 2 * gap) / 3)
@@ -28,6 +23,40 @@ struct OrcaStudyPicker: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
+    }
+}
+
+struct OrcaStyleSwitch: View {
+    @Binding var selection: OrcaWidgetStyle
+    @State private var hovered: OrcaWidgetStyle?
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(OrcaWidgetStyle.allCases, id: \.self) { style in
+                let selected = selection == style
+                let tint = hovered == style ? Theme.Colors.rowHover : Color.clear
+                Button { selection = style } label: {
+                    Text(style.rawValue)
+                        .font(.callout.monospacedDigit().weight(selected ? .bold : .medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(minWidth: style == .current ? 60 : 0,
+                               maxWidth: style == .current ? 60 : .infinity, minHeight: 24)
+                        .background(selected ? Color.accentColor.opacity(0.22) : tint,
+                                    in: RoundedRectangle(cornerRadius: 6))
+                        .contentShape(Rectangle())
+                }
+                .onHover { over in
+                    if over { hovered = style } else if hovered == style { hovered = nil }
+                }
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(2)
+        .background(Theme.Colors.controlSurface, in: RoundedRectangle(cornerRadius: 8))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Orca Preview")
     }
 }
 

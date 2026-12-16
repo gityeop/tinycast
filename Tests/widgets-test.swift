@@ -78,6 +78,7 @@ enum WidgetTests {
         for width in [2, 3, 4, 6, 8, 12] {
             let page = OrcaWidgetPage(.agents(agents), units: width, page: 0) { _ in "" }
             precondition(page.counts.map(\.value) == [3, 1, 1])
+            precondition(page.share?.fraction == 3.0 / 5)
             precondition(page.rows.count == (width < 4 ? 0 : width < 8 ? 2 : 4))
             precondition(page.pages == (width < 4 ? 1 : width < 8 ? 3 : 2))
         }
@@ -100,6 +101,9 @@ enum WidgetTests {
         let items = try OrcaWidget.decode(OrcaWidget.Inbox.self, from: Data(response.utf8)).requests
         let compact = OrcaWidgetPage(.needsYou(items), units: 3, page: 0) { _ in "" }
         precondition(compact.counts.first?.value == 3 && compact.rows.isEmpty)
+        precondition(compact.share?.fraction == 2.0 / 3)
+        let empty = OrcaWidgetPage(.needsYou([]), units: 2, page: 0) { _ in "" }
+        precondition(empty.share?.fraction == 0)
         let wide = OrcaWidgetPage(.needsYou(items), units: 8, page: 0) { _ in "" }
         precondition(wide.rows.map(\.title) == ["When?", "Where?", "Today?", "Call"])
         let chat = ["bot", "chats", "open", "chat:one", "--bot", "local", "--focus", "--environment", "local"]
@@ -129,6 +133,7 @@ enum WidgetTests {
         let content = list.content(history: history, now: Date(timeIntervalSince1970: 1))
         let page = OrcaWidgetPage(content, units: 8, page: 0) { String(Int(($0.timeIntervalSince1970 * 1000).rounded())) }
         precondition(page.rows.map(\.title) == ["2000", "Completed", "Dispatch Failed"])
+        precondition(page.share?.fraction == 0.5)
         precondition(page.rows.map(\.detail) == ["Reminder", "Daily · 700", "100"])
     }
 

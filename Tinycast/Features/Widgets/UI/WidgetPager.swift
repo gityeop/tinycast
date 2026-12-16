@@ -14,7 +14,11 @@ struct WidgetPager: View {
         }
         .overlay {
             HStack(spacing: metrics.spacing.xs) {
-                if let orcaStyle, orcaStyle != .current {
+                if orcaStyle == .pagination {
+                    Image(systemName: "chevron.left.circle.fill")
+                    Text("\(position) / \(pages)").monospacedDigit().fontWeight(.semibold)
+                    Image(systemName: "chevron.right.circle.fill")
+                } else if let orcaStyle, orcaStyle != .current {
                     Image(systemName: "book.pages")
                 } else if orcaStyle == .current {
                     Image(systemName: "chevron.left")
@@ -30,7 +34,7 @@ struct WidgetPager: View {
                 }
             }
             .font(metrics.typography.keyCap)
-            .foregroundStyle(Theme.Colors.menuSymbol)
+            .foregroundStyle(orcaStyle == .pagination ? Color.accentColor : Theme.Colors.menuSymbol)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
