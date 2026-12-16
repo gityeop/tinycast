@@ -34,8 +34,13 @@ struct OrcaWidgetCLI: Sendable {
         }
     }
 
-    func open(_ destination: OrcaWidget.Destination) async throws {
-        for command in destination.commands {
+    func open(_ destination: OrcaWidget.Destination, botID: String = "") async throws {
+        var target = destination
+        if destination == .main && !botID.isEmpty {
+            let list: OrcaWidget.Chats = try await query(["bot", "chats", "--bot", botID])
+            target = try list.home(of: botID)
+        }
+        for command in target.commands {
             _ = try await run(command)
         }
     }

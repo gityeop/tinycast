@@ -5,8 +5,6 @@ struct OrcaWidgetPage {
         case decision, working, idle
     }
 
-    static let workingBotWidth = 8
-
     struct Count {
         let symbol: String
         let label: String
@@ -59,17 +57,7 @@ struct OrcaWidgetPage {
         case .needsYou(let items, let roster):
             if botIcons {
                 showsBots = true
-                rows = Self.botRows(items, limit: units)
-                if units >= Self.workingBotWidth && rows.count < units {
-                    // Worktree ps reports a bot name. The local roster maps it back to the profile ID.
-                    for agent in agents where agent.state == .working {
-                        guard let name = agent.bot, let bot = roster.first(where: { $0.name == name }),
-                              !rows.contains(where: { $0.botID == bot.id }) else { continue }
-                        rows.append(Row(symbol: "", title: name, detail: "", destination: agent.destination,
-                                        botID: bot.id, activity: .working))
-                        if rows.count == units { break }
-                    }
-                }
+                rows = Self.botRows(items, roster: roster, agents: agents, limit: units)
                 return
             }
             counts = [Count(symbol: "questionmark.bubble", label: "Needs you", value: items.count)]
@@ -105,7 +93,8 @@ struct OrcaWidgetPage {
         rows = Array(rows.dropFirst(min(page, pages - 1) * capacity).prefix(capacity))
     }
 
-    private static func botRows(_ items: [OrcaWidget.Item], limit: Int) -> [Row] {
+    private static func botRows(_ items: [OrcaWidget.Item], roster: [OrcaWidget.Bots.Bot],
+                                agents: [OrcaWidget.Agent], limit: Int) -> [Row] {
         // The inbox is newest first. Prefer a linked chat even if the newest item has none.
         var positions: [String: Int] = [:]
         var rows: [Row] = []
@@ -116,6 +105,17 @@ struct OrcaWidgetPage {
                 positions[item.botID] = rows.count
                 rows.append(Row(symbol: "", title: item.bot, detail: "", destination: item.destination,
                                 botID: item.botID, activity: .decision))
+            }
+        }
+        guard rows.count < limit else { return rows }
+        // Worktree ps reports names. The local roster supplies the bot IDs used to open chats.
+        let working = Set(agents.lazy.filter { $0.state == .working }.compactMap(\.bot))
+        let remaining = roster.filter { positions[$0.id] == nil }
+        for activity in [BotActivity.working, .idle] {
+            for bot in remaining {
+                guard let name = bot.name, working.contains(name) == (activity == .working) else { continue }
+                rows.append(Row(symbol: "", title: name, detail: "", botID: bot.id, activity: activity))
+                if rows.count == limit { return rows }
             }
         }
         return rows

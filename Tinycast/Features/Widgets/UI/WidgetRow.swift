@@ -151,6 +151,8 @@ struct WidgetRow: View {
             if option?.enabled == true {
                 let visible = previous.map { widgets.page(slot, at: $0) } ?? page
                 visible.render(hints(slot, index: index))
+                    .environment(\.widgetItemIndex, !editing && slot.id == highlight
+                                 ? visible.focusIndex(widgets.focusedItemID) : nil)
                     .id(slot.units)
                     .transition(.opacity)
             } else {

@@ -93,7 +93,7 @@ extension WidgetCoordinator {
     func orcaPage(_ widget: OrcaWidget, units: Int, page: Int) -> WidgetPage {
         let style = orcaStyle
         var agents: [OrcaWidget.Agent] = []
-        if widget == .needsYou, units >= OrcaWidgetPage.workingBotWidth, style == .current,
+        if widget == .needsYou, style == .current,
            case .agents(let sessions) = orca.content[.agents] { agents = sessions }
         let view = OrcaWidgetPage(orca.content[widget], units: units, page: page, botIcons: style == .current,
                                   agents: agents, formatTime: Self.orcaTime)
@@ -103,20 +103,21 @@ extension WidgetCoordinator {
         }
         let items = view.rows.map { row in
             PopoverMenuItem(title: row.title, systemImage: "arrow.up.right") { [weak self] in
-                self?.openOrca(row.destination)
+                self?.openOrca(row.destination, botID: row.botID)
             }
         }
-        return WidgetPage(actions: [open], items: items.map { [$0] }, openFirstItem: !items.isEmpty,
+        let focusIDs = view.showsBots ? view.rows.map(\.botID) : []
+        return WidgetPage(actions: [open], items: items.map { [$0] }, focusIDs: focusIDs, openFirstItem: !items.isEmpty,
                           pages: view.pages) { hints in
             AnyView(OrcaWidgetView(page: view, hints: hints, style: style, pictures: pictures) { items[$0].action() })
         }
     }
 
-    private func openOrca(_ destination: OrcaWidget.Destination) {
+    private func openOrca(_ destination: OrcaWidget.Destination, botID: String = "") {
         core.paletteCoordinator.hidePalette(restoreFocus: false)
         Task { [weak self] in
             do {
-                try await OrcaWidgetCLI().open(destination)
+                try await OrcaWidgetCLI().open(destination, botID: botID)
             } catch {
                 self?.core.showMessage("Couldn’t open Orca", tone: .danger)
             }

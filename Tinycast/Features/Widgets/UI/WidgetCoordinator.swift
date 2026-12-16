@@ -13,10 +13,15 @@ struct WidgetOption: Identifiable {
 struct WidgetPage {
     var actions: [PopoverMenuItem] = []
     var items: [[PopoverMenuItem]] = []
+    var focusIDs: [String] = []
     var openFirstItem = false
     var pages = 1
     var playback: (() -> Void)?
     let render: (_ hints: Int?) -> AnyView
+
+    func focusIndex(_ id: String?) -> Int? {
+        id.flatMap { focusIDs.firstIndex(of: $0) } ?? focusIDs.indices.first
+    }
 
     var menu: [PopoverMenuItem] {
         if openFirstItem, let first = items.first?.first {
@@ -39,7 +44,10 @@ final class WidgetCoordinator {
     let weather = WidgetWeather()
     let playback = WidgetPlayback()
     var focusEnd: Date?
-    var selected: String?
+    var selected: String? {
+        didSet { if oldValue != selected { focusedItemID = nil } }
+    }
+    private(set) var focusedItemID: String?
     var optionHeld = false
     var resizing = false
     private(set) var turns: [String: WidgetPaging.Turn] = [:]
@@ -108,9 +116,7 @@ final class WidgetCoordinator {
     func updateSessions(surface: String, visible: Bool) {
         if visible { surfaces.insert(surface) } else { surfaces.remove(surface) }
         var ids = surfaces.isEmpty ? [] : layout.ids
-        if !ids.isEmpty, orcaStyle == .current, layout.slots.contains(where: {
-            $0.id == OrcaWidget.needsYou.rawValue && $0.units >= OrcaWidgetPage.workingBotWidth
-        }) {
+        if orcaStyle == .current, ids.contains(OrcaWidget.needsYou.rawValue) {
             ids.append(OrcaWidget.agents.rawValue)
         }
         orca.show(ids)
@@ -234,6 +240,7 @@ final class WidgetCoordinator {
             if flags.isEmpty && ((key == kVK_UpArrow && !collapsed && vm.selection == 0)
                 || (key == kVK_DownArrow && collapsed)) {
                 selected = slots.first?.id
+                focusedItemID = page(slots[0]).focusIDs.first
                 return true
             }
             return false
@@ -242,14 +249,29 @@ final class WidgetCoordinator {
         switch (flags, key) {
         case ([], kVK_LeftArrow), ([], kVK_RightArrow):
             let delta = key == kVK_LeftArrow ? -1 : 1
-            selected = slots[(index + slots.count + delta) % slots.count].id
+            if let item = card.focusIndex(focusedItemID), card.focusIDs.indices.contains(item + delta) {
+                focusedItemID = card.focusIDs[item + delta]
+            } else {
+                let next = slots[(index + slots.count + delta) % slots.count]
+                selected = next.id
+                let ids = page(next).focusIDs
+                focusedItemID = delta > 0 ? ids.first : ids.last
+            }
         case ([], kVK_DownArrow), (.command, kVK_DownArrow):
             selected = nil
             vm.selection = 0
             if collapsed { core.paletteCoordinator.expandFromCompact() }
-        case ([], kVK_UpArrow), ([], kVK_Escape):
+        case ([], kVK_UpArrow):
             selected = nil
-        case ([], kVK_Return), ([], kVK_ANSI_KeypadEnter): card.menu.first?.action()
+        case ([], kVK_Escape):
+            selected = nil
+            core.paletteCoordinator.hidePalette()
+        case ([], kVK_Return), ([], kVK_ANSI_KeypadEnter):
+            if let item = card.focusIndex(focusedItemID) {
+                card.items[item].first?.action()
+            } else {
+                card.menu.first?.action()
+            }
         case ([], kVK_Space) where card.playback != nil: card.playback?()
         case (.command, kVK_ANSI_K): actions()
         case ([.command, .shift], kVK_ANSI_Comma): configure(id)

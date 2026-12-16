@@ -2,12 +2,14 @@ import SwiftUI
 
 extension EnvironmentValues {
     @Entry var orcaMotionEnabled = true
+    @Entry var widgetItemIndex: Int?
 }
 
 struct OrcaBotStrip: View {
     @Environment(\.metrics) private var metrics
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.orcaMotionEnabled) private var active
+    @Environment(\.widgetItemIndex) private var selection
     let rows: [OrcaWidgetPage.Row]
     let pictures: [String: OrcaBotPicture]
     let open: (Int) -> Void
@@ -17,8 +19,9 @@ struct OrcaBotStrip: View {
 
     var body: some View {
         Group {
-            if active && !reduceMotion && windowVisible && onScreen && rows.contains(where: { $0.activity != .idle }) {
-                TimelineView(.animation(minimumInterval: 1.0 / 24)) { tick in
+            if active && !reduceMotion && windowVisible && onScreen && !rows.isEmpty {
+                let rate = rows.allSatisfy { $0.activity == .idle } ? 8.0 : 24.0
+                TimelineView(.animation(minimumInterval: 1 / rate)) { tick in
                     icons(at: tick.date.timeIntervalSinceReferenceDate)
                 }
             } else {
@@ -34,23 +37,36 @@ struct OrcaBotStrip: View {
             ForEach(rows.indices, id: \.self) { index in
                 let row = rows[index]
                 let pose = BotPose(row.activity, time: time, index: index)
+                let selected = selection == index
+                let tile = RoundedRectangle(cornerRadius: metrics.radius.menu)
                 Button { open(index) } label: {
                     VStack(spacing: metrics.spacing.xs) {
                         avatar(row)
+                            .aspectRatio(1, contentMode: .fit)
+                            .frame(maxWidth: metrics.scaled(42))
+                            .compositingGroup()
+                            .saturation(row.activity == .idle ? 0.28 : 1)
+                            .opacity(row.activity == .idle ? 0.64 : 1)
+                            .overlay { rim(row.activity, pose: pose) }
+                            .scaleEffect(pose.scale)
                             .frame(height: metrics.scaled(46))
                             .rotationEffect(.degrees(pose.angle))
                             .offset(y: pose.y * metrics.scale)
+                            .padding(.horizontal, metrics.spacing.xxs)
                         Text(row.title)
-                            .font(.system(size: metrics.scaled(11), weight: .medium))
-                            .minimumScaleFactor(0.85)
+                            .font(.system(size: metrics.scaled(11), weight: selected ? .bold : .medium))
+                            .truncationMode(.tail)
                             .lineLimit(1)
                     }
-                    .padding(.horizontal, metrics.spacing.xxs)
-                    .frame(maxWidth: metrics.scaled(74), maxHeight: .infinity)
-                    .background(hovered == index ? Theme.Colors.controlHover : Color.clear,
-                                in: RoundedRectangle(cornerRadius: metrics.radius.menu))
+                    .padding(.horizontal, metrics.spacing.xs)
+                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+                    .background(hovered == index ? Theme.Colors.controlHover : Color.clear, in: tile)
+                    .background(selected ? Color.accentColor.opacity(0.22) : Color.clear, in: tile)
+                    .overlay { if selected { tile.strokeBorder(Color.accentColor, lineWidth: 2) } }
                     .contentShape(Rectangle())
                 }
+                .frame(minWidth: 0, maxWidth: metrics.scaled(74))
+                .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityLabel(row.title)
                 .accessibilityValue(row.activity == .decision ? "Needs you" : row.activity == .working ? "Working" : "Idle")
                 .help(row.title)
@@ -58,6 +74,22 @@ struct OrcaBotStrip: View {
                     if over { hovered = index } else if hovered == index { hovered = nil }
                 }
             }
+        }
+    }
+
+    @ViewBuilder private func rim(_ activity: OrcaWidgetPage.BotActivity, pose: BotPose) -> some View {
+        let outline = RoundedRectangle(cornerRadius: metrics.scaled(13), style: .continuous)
+            .inset(by: -metrics.scaled(2))
+        switch activity {
+        case .decision:
+            outline.stroke(Theme.Colors.warning.opacity(0.8 + 0.2 * pose.pulse),
+                           lineWidth: (2 + pose.pulse) * metrics.scale)
+                .shadow(color: Theme.Colors.warning.opacity(0.5 * pose.pulse), radius: metrics.scaled(3))
+        case .working:
+            let tint = Theme.Colors.OrcaStudies.signal
+            outline.stroke(AngularGradient(colors: [tint, tint.opacity(0.25), tint.opacity(0.3), tint],
+                                           center: .center, angle: .radians(pose.sweep)), lineWidth: metrics.scaled(2))
+        case .idle: EmptyView()
         }
     }
 
@@ -74,8 +106,6 @@ struct OrcaBotStrip: View {
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: metrics.scaled(11), style: .continuous))
-                .aspectRatio(1, contentMode: .fit)
-                .frame(maxWidth: metrics.scaled(42))
         } else {
             BotAvatar(name: row.title)
         }
@@ -85,6 +115,9 @@ struct OrcaBotStrip: View {
 private struct BotPose {
     var y = 0.0
     var angle = 0.0
+    var scale = 1.0
+    var pulse = 0.0
+    var sweep = 0.0
 
     init(_ activity: OrcaWidgetPage.BotActivity, time: TimeInterval?, index: Int) {
         guard let time else { return }
@@ -92,6 +125,7 @@ private struct BotPose {
         switch activity {
         case .decision:
             let beat = phase.truncatingRemainder(dividingBy: 3.6)
+            pulse = (1 - cos(beat * .pi / 0.9)) / 2
             if beat < 0.72 {
                 let hop = sin(beat * .pi / 0.36)
                 y = -abs(hop) * (beat < 0.36 ? 4.5 : 2.5)
@@ -101,7 +135,9 @@ private struct BotPose {
             let wave = phase * .pi / 1.6
             y = 2.5 * sin(wave)
             angle = 3 * cos(wave)
-        case .idle: break
+            sweep = phase.truncatingRemainder(dividingBy: 3.2) * .pi / 1.6
+        case .idle:
+            scale = 0.96 + 0.025 * sin(phase * .pi / 3)
         }
     }
 }

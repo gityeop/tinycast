@@ -21,7 +21,8 @@ Remove a saved card from the preview if you no longer want its slot.
 ## Controls
 
 From the first result press ↑. In compact mode press ↓ instead. Move with ← and →.
-↓ returns to results. Click or press Return to act and use right-click or ⌘K for other actions.
+↓ returns to results. Esc closes the launcher from any focused card.
+Click or press Return to act and use right-click or ⌘K for other actions.
 ⌘1 through ⌘0 target the selected card's visible items. Add Option to count across the row.
 On a selected multi-page card, Tab advances and Shift-Tab goes back. The hint appears
 in the action bar or beside compact search. ⇧⌘↑ and ⇧⌘↓ still work. Space toggles playback.
@@ -96,13 +97,14 @@ excluding the upcoming schedule. These ratios cover all pages.
 - Orca Agents counts agents waiting for input or approval, running, and idle. At four
   units or wider, each row shows a workspace and the last request. Select a row to
   bring Orca forward and activate its worktree. Folder workspaces open in their own Orca window.
-- In Current, Orca Needs You shows one avatar and name per local bot awaiting a decision.
-  The newest items come first, with one bot per width unit. These avatars hop twice
-  and rest. Select one to open its most recently updated item with a linked chat.
-  If none of its items link to a chat, Oncast opens Orca's main window.
-  At eight units or wider, spare slots show bots with a working agent. They float
-  gently and open that agent's workspace. Idle bots only appear in the static sample
-  data in Settings and stay still. Reduce Motion stops all avatar motion.
+- In Current, Orca Needs You shows up to one local bot per width unit. Bots awaiting
+  a decision come first, newest request first. Their orange borders pulse as they hop.
+  Bots with a working agent float with a rotating teal border. Idle bots fill remaining
+  slots with muted colors and a slow breathing motion. Reduce Motion keeps the static
+  borders and muted colors. Hidden cards stop animating.
+  ← and → move between bots, continuing to the neighboring card at either end.
+  Click or press Return to open the bot's newest pending item with a linked chat,
+  or its home chat when there is no linked request.
   A–E and 1–10 retain the item counts and individual questions at four units or wider.
 - Orca Automations shows the next enabled schedule or one-time reminder in local time
   and up to three recent run statuses. Select a row to focus Orca.

@@ -113,6 +113,10 @@ enum WidgetTests {
         let icons = OrcaWidgetPage(.needsYou(items), units: 2, page: 0) { _ in "" }
         precondition(icons.showsBots && icons.rows.map(\.title) == ["일정"])
         precondition(icons.rows[0].destination.commands == [focus, chat])
+        let responseChats = #"{"result":{"chats":[{"id":"other","home":false},{"id":"chat:one","home":true}]}}"#
+        let chats = try OrcaWidget.decode(OrcaWidget.Chats.self, from: Data(responseChats.utf8))
+        let home = try chats.home(of: "local")
+        precondition(home.commands == [focus, chat])
         checkBotIcons()
     }
 
@@ -126,7 +130,7 @@ enum WidgetTests {
         let target = OrcaWidget.Destination.chat(bot: "first", id: "chat:newest")
         let items = [item("first", .main), item("second", .main), item("third", .main),
                      item("first", target), item("first", .chat(bot: "first", id: "chat:older"))]
-        let bots = ["first", "active", "idle"].map { (name: String) in
+        let bots = ["idle", "first", "active", "resting"].map { (name: String) in
             OrcaWidget.Bots.Bot(id: "id-\(name)", name: name, server: nil)
         }
         let destination = OrcaWidget.Destination.workspace(.init(environment: "local", worktree: "work"))
@@ -135,12 +139,16 @@ enum WidgetTests {
                              updatedAt: .distantPast, destination: destination, bot: $0)
         }
         let inbox = OrcaWidget.Content.needsYou([item("id-first", target)], roster: bots)
-        let narrow = OrcaWidgetPage(inbox, units: 4, page: 0, agents: agents) { _ in "" }
-        precondition(narrow.rows.map(\.activity) == [.decision])
+        let single = OrcaWidgetPage(inbox, units: 1, page: 0, agents: agents) { _ in "" }
+        precondition(single.rows.map(\.activity) == [.decision])
+        let narrow = OrcaWidgetPage(inbox, units: 2, page: 0, agents: agents) { _ in "" }
+        precondition(narrow.rows.map(\.activity) == [.decision, .working])
         let wide = OrcaWidgetPage(inbox, units: 8, page: 0, agents: agents) { _ in "" }
-        precondition(wide.rows.map(\.botID) == ["id-first", "id-active"])
-        precondition(wide.rows.map(\.activity) == [.decision, .working])
-        precondition(wide.rows.map(\.destination) == [target, destination])
+        precondition(wide.rows.map(\.botID) == ["id-first", "id-active", "id-idle", "id-resting"])
+        precondition(wide.rows.map(\.activity) == [.decision, .working, .idle, .idle])
+        precondition(wide.rows.map(\.destination) == [target, .main, .main, .main])
+        let resting = OrcaWidgetPage(.needsYou([], roster: bots), units: 2, page: 0) { _ in "" }
+        precondition(resting.rows.map(\.activity) == [.idle, .idle])
         let study = OrcaWidgetPage(inbox, units: 8, page: 0, botIcons: false, agents: agents) { _ in "" }
         precondition(!study.showsBots && study.rows.count == 1)
         let more = (4...15).map { item(String($0), .main) }

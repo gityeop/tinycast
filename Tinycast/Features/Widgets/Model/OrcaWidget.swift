@@ -96,6 +96,21 @@ enum OrcaWidget: String, CaseIterable, Sendable {
         var local: [String] { bots.filter { $0.server == nil }.map(\.id) }
     }
 
+    struct Chats: Decodable, Sendable {
+        struct MissingHome: Error {}
+
+        struct Chat: Decodable, Sendable {
+            let id: String
+            let home: Bool
+        }
+        let chats: [Chat]
+
+        func home(of bot: String) throws -> Destination {
+            guard let home = chats.first(where: \.home) else { throw MissingHome() }
+            return .chat(bot: bot, id: home.id)
+        }
+    }
+
     struct Item: Sendable {
         let botID: String
         let bot: String
