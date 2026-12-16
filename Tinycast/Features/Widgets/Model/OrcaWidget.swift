@@ -137,6 +137,7 @@ enum OrcaWidget: String, CaseIterable, Sendable {
             let question: Question?
             let chat: Chat?
             let updatedAt: Date
+            let snoozedUntil: Date?
         }
 
         let botId: String
@@ -144,10 +145,11 @@ enum OrcaWidget: String, CaseIterable, Sendable {
         let items: [Entry]
         let nextCursor: String?
 
-        var requests: [Item] {
-            items.map { entry in
-                Item(botID: botId, bot: botName, title: entry.title, questions: entry.question?.lines ?? [],
-                     updatedAt: entry.updatedAt, destination: entry.chat.map { .chat(bot: botId, id: $0.id) } ?? .main)
+        func requests(at now: Date) -> [Item] {
+            items.compactMap { entry in
+                if let until = entry.snoozedUntil, until > now { return nil }
+                return Item(botID: botId, bot: botName, title: entry.title, questions: entry.question?.lines ?? [],
+                            updatedAt: entry.updatedAt, destination: entry.chat.map { .chat(bot: botId, id: $0.id) } ?? .main)
             }
         }
     }

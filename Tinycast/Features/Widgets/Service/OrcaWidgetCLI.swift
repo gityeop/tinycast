@@ -65,7 +65,7 @@ struct OrcaWidgetCLI: Sendable {
         var cursor: String?
         repeat {
             let page: OrcaWidget.Inbox = try await query(list + (cursor.map { ["--cursor", $0] } ?? []))
-            items += page.requests
+            items += page.requests(at: .now)
             cursor = page.nextCursor
         } while cursor != nil
         return items

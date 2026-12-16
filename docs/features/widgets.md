@@ -108,6 +108,8 @@ excluding the upcoming schedule. These ratios cover all pages.
   Click or press Return to open the bot's newest pending item with a linked chat,
   or its home chat when there is no linked request.
   A–E and 1–10 retain the item counts and individual questions at four units or wider.
+  Snoozed requests do not count toward decisions, questions or totals in any design.
+  They return on the first refresh at or after the snooze deadline if still pending.
 - Orca Automations shows the next enabled schedule or one-time reminder in local time
   and up to three recent run statuses. Select a row to focus Orca.
 
