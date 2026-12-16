@@ -56,7 +56,10 @@ enum WidgetRenderingTest {
         let preview = render(WidgetResizeLayers(sizes: sizes) { variant in
             face(id, variant).opacity(variant == units ? 1 : 0)
         })
-        return base.contains { $0 != 0 } && base == preview
+        guard base.count == preview.count, base.contains(where: { $0 != 0 }) else { return false }
+        // Desaturating the idle bot can round a color channel up or down by one.
+        if base == preview { return true }
+        return zip(base, preview).allSatisfy { abs(Int($0) - Int($1)) <= 1 }
     }
 
     static func face(_ id: String, _ units: Int) -> some View {
