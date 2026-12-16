@@ -25,6 +25,18 @@ struct WidgetGrid: Equatable, Sendable {
         Self(rows: rows.map { $0.available(in: enabled) }.filter { !$0.slots.isEmpty })
     }
 
+    // Keep hidden slots in the drag source, but put the visible row under the pointer.
+    func dragSource(visible: Set<String>) -> Self {
+        guard rows.count == 2, visible.isDisjoint(with: rows[0].ids),
+              !visible.isDisjoint(with: rows[1].ids) else { return self }
+        return Self(rows: rows.reversed())
+    }
+
+    func projected(visible: Set<String>, dragging: Bool) -> Self {
+        if dragging { return Self(rows: rows.map { $0.available(in: visible) }) }
+        return available(in: visible)
+    }
+
     func row(of id: String) -> Int? {
         rows.firstIndex { $0.ids.contains(id) }
     }
@@ -80,11 +92,13 @@ struct WidgetGrid: Equatable, Sendable {
     }
 
     // Hit-test against the saved grid so the moving neighbors cannot change the target.
-    func moving(_ id: String, to point: CGPoint, width: CGFloat, height: CGFloat, gap: CGFloat) -> Self {
+    func moving(_ id: String, to point: CGPoint, width: CGFloat, height: CGFloat, gap: CGFloat,
+                visible: Set<String>? = nil) -> Self {
         let destination = Int(floor((point.y + gap / 2) / (height + gap)))
         guard rows.indices.contains(destination), (0...width).contains(point.x) else { return self }
-        let row = rows[destination]
-        let insert = row.slots.count < 4 && destination != self.row(of: id)
+        let saved = rows[destination]
+        let row = visible.map { saved.available(in: $0) } ?? saved
+        let insert = saved.slots.count < 4 && destination != self.row(of: id)
         let widths = row.cardWidths(in: width, gap: gap)
         var x: CGFloat = 0
         var target: String?

@@ -51,6 +51,7 @@ final class WidgetCoordinator {
     private(set) var focusedItemID: String?
     var optionHeld = false
     var draggingCard = false
+    var launcherMoving = false
     private(set) var turns: [String: WidgetPaging.Turn] = [:]
     private var sessions: [String: ExtensionWidgetSession] = [:]
     @ObservationIgnored private var surfaces: Set<String> = []
@@ -123,7 +124,7 @@ final class WidgetCoordinator {
 
     var visibleRows: Int {
         guard core.palette.mode == .launcher, !settings.widgetsHidden, settings.hasWidgets else { return 0 }
-        return available.rows.count
+        return launcherMoving ? layout.rows.count : available.rows.count
     }
 
     var visible: Bool { visibleRows > 0 }

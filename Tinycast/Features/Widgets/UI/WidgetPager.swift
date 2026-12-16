@@ -12,16 +12,7 @@ struct WidgetPager: View {
             direction(1)
         }
         .overlay {
-            HStack(spacing: metrics.spacing.xs) {
-                ForEach(1...pages, id: \.self) { page in
-                    Capsule()
-                        .fill(page == position ? Theme.Colors.menuSymbol : Theme.Colors.textSecondary.opacity(0.4))
-                        .frame(width: page == position ? metrics.spacing.lg : metrics.spacing.xs,
-                               height: metrics.spacing.xs)
-                }
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+            WidgetPageDots(position: position, pages: pages)
         }
         .padding(.bottom, metrics.spacing.xs / 2)
         .frame(maxHeight: .infinity, alignment: .bottom)
@@ -43,6 +34,25 @@ struct WidgetPager: View {
         .focusable(false)
         .accessibilityLabel(label)
         .help(label)
+    }
+}
+
+struct WidgetPageDots: View {
+    @Environment(\.metrics) private var metrics
+    let position: Int
+    let pages: Int
+
+    var body: some View {
+        HStack(spacing: metrics.spacing.xs) {
+            ForEach(1...pages, id: \.self) { page in
+                Capsule()
+                    .fill(page == position ? Theme.Colors.menuSymbol : Theme.Colors.textSecondary.opacity(0.4))
+                    .frame(width: page == position ? metrics.spacing.lg : metrics.spacing.xs,
+                           height: metrics.spacing.xs)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

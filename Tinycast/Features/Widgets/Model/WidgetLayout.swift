@@ -118,6 +118,20 @@ struct WidgetLayout: Equatable, Sendable {
             }
         }
 
+        // Blend only the two neighboring layouts, with no animation tail behind the grip.
+        func opacity(of units: Int, at slot: Int, translation: CGFloat, reduceMotion: Bool) -> Double {
+            if reduceMotion { return snapped(at: translation).slots[slot].units == units ? 1 : 0 }
+            let lower = stops.last { offset($0) <= translation } ?? stops.first!
+            let upper = stops.first { offset($0) >= translation } ?? stops.last!
+            let from = lower.slots[slot].units
+            let to = upper.slots[slot].units
+            if from == to { return units == from ? 1 : 0 }
+            let fraction = (translation - offset(lower)) / (offset(upper) - offset(lower))
+            let t = min(1, max(0, (fraction - 0.35) / 0.3))
+            let mix = t * t * (3 - 2 * t)
+            return units == to ? mix : units == from ? 1 - mix : 0
+        }
+
         func snapped(at translation: CGFloat) -> WidgetLayout {
             stops.min { abs(offset($0) - translation) < abs(offset($1) - translation) }!
         }

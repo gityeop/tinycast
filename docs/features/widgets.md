@@ -4,7 +4,8 @@ Run **Manage Oncast Widgets** or open Settings → Widgets. Choose **1 Row** or 
 Each row holds up to four cards. Search the list by English or Korean name.
 On the first switch to two rows, the existing cards split in reading order.
 Each mode then keeps its own order and widths. Add fills the shorter row first.
-Empty rows accept drops in Settings and take no space in search.
+In two-row mode, a lone populated row stays at the top in both views. Drag a card
+to reveal the second drop target. With no cards, Settings shows one add target.
 **Toggle Launcher Widgets** keeps both order and widths when hidden. Assign
 aliases and shortcuts in the Widgets pane. Disabled features leave their saved slots intact.
 Remove a saved card from the preview if you no longer want its slot.
@@ -39,9 +40,9 @@ Horizontal scrolling works too. Next always slides left,
 including last to first. Previous always slides right. Reduce Motion skips the slide.
 Move with ⌥⌘← or ⌥⌘→ and resize with ⌘− or ⌘+. Use ⌃X to remove a card and ⇧⌘, for settings.
 Drag a card to reorder it or drop it into the other row. Dropping onto a full row
-swaps the two cards in place. In Settings the card follows the pointer while other
+swaps the two cards in place. In search and Settings the card follows the pointer while other
 cards make room. A dashed outline marks the destination. Releasing outside the grid
-cancels the move, except over the selected card’s controls, which removes the card.
+cancels the move, except over the selected card’s controls in Settings, which removes the card.
 With two to four cards, hover and drag the curved bottom-right
 handle or the gap between two cards. Dragging and keyboard resizing both keep the
 card’s left edge fixed. The next card on the right takes or gives width first. Once
@@ -49,7 +50,8 @@ it reaches its limit, the next card to its right handles the remainder. The edge
 when the card or the rest of the row reaches its limit. To resize the last card, drag
 the gap on its left or use the shortcuts on the preceding card. A boundary with no room
 to move has no handle. Both search and Settings follow the pointer continuously. Card contents
-fade to the nearest width step as you drag. On release the cards settle at that step.
+blend between adjacent widths in proportion to the handle position. On release
+the cards settle at the nearest step.
 Reduce Motion skips the fade and spring.
 In the preview, click a card to select it. The row below shows its name, Remove and
 any card-specific settings. Use the shortcuts above or right-click a card to move
@@ -71,6 +73,7 @@ and Return or Space toggles a choice. ⌘↓ expands compact search directly.
   RAM counts active, wired and compressed pages. Battery and free disk space use macOS readings.
   At 5 of 12 units or wider, all four gauges share one row without page dots in compact
   and expanded search. Narrower cards page between CPU and RAM, then Battery and Disk free.
+  The Disk free gauge shows a percentage. Hover for the byte count.
   A dash marks a missing reading. Return opens Activity Monitor.
 - World Clock shows two to four time zones. Choose cities under Settings → Widgets.
   A signed day offset marks a different calendar day. Select a city to copy its time.

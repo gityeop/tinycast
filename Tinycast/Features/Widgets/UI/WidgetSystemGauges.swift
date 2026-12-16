@@ -8,15 +8,10 @@ struct WidgetSystemGauges: View {
     var body: some View {
         HStack(spacing: metrics.spacing.xs) {
             ForEach(readings) { reading in
-                HStack(spacing: metrics.spacing.sm) {
-                    VStack(spacing: metrics.spacing.xs) {
-                        ring(reading)
-                        Text(reading.id).font(metrics.typography.keyCap).foregroundStyle(Theme.Colors.menuSymbol)
-                            .minimumScaleFactor(0.8)
-                    }
-                    if units >= 8, let detail = reading.detail {
-                        Text(detail).monospacedDigit().minimumScaleFactor(0.8)
-                    }
+                VStack(spacing: metrics.spacing.xs) {
+                    ring(reading)
+                    Text(reading.id).font(metrics.typography.keyCap).foregroundStyle(Theme.Colors.menuSymbol)
+                        .minimumScaleFactor(0.8)
                 }
                 .frame(maxWidth: .infinity)
                 .help(reading.id + " · " + (reading.detail ?? reading.value))

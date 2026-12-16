@@ -245,6 +245,21 @@ enum WidgetTests {
         precondition(preview("d", 610, 30).rows[0].ids == ["a", "b", "c", "d"])
         let empty = WidgetGrid(rows: [first, WidgetLayout()])
         precondition(preview("a", 610, 166, in: empty).rows[1].records == ["12:a"])
+        for saved in [empty, WidgetGrid(rows: [WidgetLayout(), first])] {
+            let visible = Set(saved.ids)
+            let source = saved.dragSource(visible: visible)
+            precondition(source.projected(visible: visible, dragging: false) == single)
+            precondition(source.projected(visible: visible, dragging: true) == empty)
+            precondition(preview("c", 40, 160, in: source).records == [["6:a", "6:b"], ["12:c"]])
+            precondition(preview("c", 40, 40, in: source).rows[0].ids == ["c", "a", "b"])
+        }
+        let visible: Set<String> = ["a", "c", "d"]
+        let partial = pair.moving("d", to: CGPoint(x: 210, y: 45), width: 616, height: 106, gap: 8, visible: visible)
+        precondition(partial.rows[0].ids == ["a", "b", "d", "c"])
+        precondition(partial.rows[1].ids == ["e"])
+        precondition(partial.projected(visible: visible, dragging: false).records == [["4:a", "4:d", "4:c"]])
+        precondition(pair.dragSource(visible: ["e"]).rows == [second, first])
+        precondition(single.dragSource(visible: []).rows.count == 1)
         let full = WidgetGrid(rows: [WidgetLayout(["2:a", "3:b", "3:c", "4:f"])!, second])
         let swapped = preview("d", 600, 50, in: full)
         precondition(swapped.records == [["2:a", "3:b", "3:c", "4:d"], ["4:f", "8:e"]])
@@ -259,6 +274,21 @@ enum WidgetTests {
             precondition(released.slots.map(\.units) == [width, 12 - width])
             precondition(WidgetLayout(released.records) == released)
         }
+        for dx in stride(from: CGFloat(-180), through: 180, by: 0.5) {
+            for index in two.slots.indices {
+                let sizes = Set(middle.stops.map { $0.slots[index].units })
+                for reduced in [true, false] {
+                    let weights = sizes.map { middle.opacity(of: $0, at: index, translation: dx, reduceMotion: reduced) }
+                    precondition(abs(weights.reduce(0, +) - 1) < 0.0001)
+                    precondition(weights.filter { $0 > 0 }.count <= (reduced ? 1 : 2))
+                    let chosen = middle.snapped(at: dx).slots[index].units
+                    let opacity = middle.opacity(of: chosen, at: index, translation: dx, reduceMotion: reduced)
+                    precondition(opacity >= (reduced ? 1 : 0.49999))
+                }
+            }
+        }
+        precondition(middle.opacity(of: 6, at: 0, translation: 0, reduceMotion: false) == 1)
+        precondition(middle.opacity(of: 8, at: 0, translation: 100, reduceMotion: false) == 1)
         precondition(middle.widths(at: 38) == [338, 262])
         precondition(middle.snapped(at: 38) == two)
         precondition(middle.widths(at: 60) == [360, 240])
