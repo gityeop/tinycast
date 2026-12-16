@@ -30,43 +30,51 @@ struct WidgetMoveHandle: NSViewRepresentable {
 
     final class Region: NSView {
         var handle: WidgetMoveHandle?
-        private var start: CGPoint?
-        private var grab = CGPoint.zero
-        private var moving = false
-        private var initial: WidgetMoveHandle?
         override var isFlipped: Bool { true }
         override var mouseDownCanMoveWindow: Bool { false }
 
         override func mouseDown(with event: NSEvent) {
-            // Retain the original coordinate system even as this card changes rows.
-            initial = handle
-            start = event.locationInWindow
-            grab = convert(event.locationInWindow, from: nil)
-            moving = false
-        }
-
-        override func mouseDragged(with event: NSEvent) {
-            guard let start else { return }
-            let point = event.locationInWindow
-            if !moving && hypot(point.x - start.x, point.y - start.y) < 4 { return }
-            moving = true
-            send(point, from: start, released: false)
-        }
-
-        override func mouseUp(with event: NSEvent) {
-            guard let start else { return }
-            if moving {
-                send(event.locationInWindow, from: start, released: true)
-            } else {
-                initial?.select()
+            guard let window, let handle else { return }
+            let grab = convert(event.locationInWindow, from: nil)
+            WidgetDrag.move.track(event, in: window, click: handle.select) { point, delta, released in
+                handle.change(Drag(grab: grab, translation: delta, windowPoint: point), released)
             }
-            self.start = nil
-            initial = nil
         }
+    }
+}
 
-        private func send(_ point: CGPoint, from start: CGPoint, released: Bool) {
+@MainActor
+enum WidgetDrag {
+    case move, resize
+
+    // Reordering cards or swapping page controls can detach the hit view before mouse-up.
+    func track(_ event: NSEvent, in window: NSWindow, click: @escaping () -> Void = {},
+               change: @escaping (CGPoint, CGSize, Bool) -> Void) {
+        let start = event.locationInWindow
+        var dragging = false
+        window.trackEvents(
+            matching: [.leftMouseDragged, .leftMouseUp], timeout: NSEvent.foreverDuration,
+            mode: .eventTracking
+        ) { tracked, stop in
+            guard let tracked else {
+                stop.pointee = true
+                if dragging { change(start, .zero, true) }
+                return
+            }
+            let point = tracked.locationInWindow
             let delta = CGSize(width: point.x - start.x, height: start.y - point.y)
-            initial?.change(Drag(grab: grab, translation: delta, windowPoint: point), released)
+            if tracked.type == .leftMouseUp {
+                stop.pointee = true
+                if dragging { change(point, delta, true) } else { click() }
+                return
+            }
+            if !dragging {
+                switch self {
+                case .move: dragging = hypot(delta.width, delta.height) >= 4
+                case .resize: dragging = abs(delta.width) >= 1
+                }
+            }
+            if dragging { change(point, delta, false) }
         }
     }
 }

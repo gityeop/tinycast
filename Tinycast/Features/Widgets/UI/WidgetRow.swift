@@ -459,26 +459,8 @@ private struct WidgetResizeHandle: NSViewRepresentable {
 
         override func mouseDown(with event: NSEvent) {
             guard let window, let change else { return }
-            let start = event.locationInWindow.x
-            var dragging = false
-            // Swapping page controls can detach the original hit view before mouse-up.
-            window.trackEvents(
-                matching: [.leftMouseDragged, .leftMouseUp], timeout: NSEvent.foreverDuration,
-                mode: .eventTracking
-            ) { tracked, stop in
-                guard let tracked else {
-                    stop.pointee = true
-                    if dragging { change(0, true) }
-                    return
-                }
-                let distance = tracked.locationInWindow.x - start
-                if tracked.type == .leftMouseUp {
-                    stop.pointee = true
-                    if dragging { change(distance, true) }
-                } else if dragging || abs(distance) >= 1 {
-                    dragging = true
-                    change(distance, false)
-                }
+            WidgetDrag.resize.track(event, in: window) { _, delta, released in
+                change(delta.width, released)
             }
         }
 
