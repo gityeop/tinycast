@@ -38,7 +38,8 @@ struct OrcaBotStrip: View {
                 let row = rows[index]
                 let pose = BotPose(row.activity, time: time, index: index)
                 let selected = selection == index
-                let tile = RoundedRectangle(cornerRadius: metrics.radius.menu)
+                let subdued = selection != nil && !selected
+                let magnification = selected ? 1.09 : subdued ? 0.90 : 1
                 Button { open(index) } label: {
                     VStack(spacing: metrics.spacing.xs) {
                         avatar(row)
@@ -48,21 +49,28 @@ struct OrcaBotStrip: View {
                             .saturation(row.activity == .idle ? 0.28 : 1)
                             .opacity(row.activity == .idle ? 0.64 : 1)
                             .overlay { rim(row.activity, pose: pose) }
-                            .scaleEffect(pose.scale)
+                            .scaleEffect(pose.scale * magnification)
                             .frame(height: metrics.scaled(46))
                             .rotationEffect(.degrees(pose.angle))
-                            .offset(y: pose.y * metrics.scale)
+                            .offset(y: (pose.y - (selected ? 2 : 0)) * metrics.scale)
                             .padding(.horizontal, metrics.spacing.xxs)
                         Text(row.title)
                             .font(.system(size: metrics.scaled(11), weight: selected ? .bold : .medium))
                             .truncationMode(.tail)
                             .lineLimit(1)
+                            .overlay(alignment: .bottom) {
+                                if selected {
+                                    Capsule().fill(Color.accentColor)
+                                        .frame(width: metrics.scaled(18), height: metrics.scaled(3))
+                                        .offset(y: metrics.scaled(7))
+                                }
+                            }
                     }
+                    .opacity(subdued && hovered != index ? 0.8 : 1)
+                    .scaleEffect(hovered == index && !selected ? 1.04 : 1)
+                    .animation(reduceMotion ? nil : .smooth(duration: 0.15), value: selection)
                     .padding(.horizontal, metrics.spacing.xs)
                     .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
-                    .background(hovered == index ? Theme.Colors.controlHover : Color.clear, in: tile)
-                    .background(selected ? Color.accentColor.opacity(0.22) : Color.clear, in: tile)
-                    .overlay { if selected { tile.strokeBorder(Color.accentColor, lineWidth: 2) } }
                     .contentShape(Rectangle())
                 }
                 .frame(minWidth: 0, maxWidth: metrics.scaled(74))

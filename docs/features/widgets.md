@@ -103,6 +103,8 @@ excluding the upcoming schedule. These ratios cover all pages.
   slots with muted colors and a slow breathing motion. Reduce Motion keeps the static
   borders and muted colors. Hidden cards stop animating.
   ← and → move between bots, continuing to the neighboring card at either end.
+  The focused avatar sits slightly higher and larger, with a short accent line under
+  its bold name. These cues remain visible with Reduce Motion enabled.
   Click or press Return to open the bot's newest pending item with a linked chat,
   or its home chat when there is no linked request.
   A–E and 1–10 retain the item counts and individual questions at four units or wider.
