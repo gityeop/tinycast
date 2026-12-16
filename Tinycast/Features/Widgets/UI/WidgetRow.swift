@@ -161,8 +161,7 @@ struct WidgetRow: View {
         return interactive(content, slot: slot, index: index, title: option?.title, page: page)
             .overlay {
                 if page.pages > 1 {
-                    let numbered = OrcaWidget(rawValue: slot.id) != nil
-                    WidgetPager(position: position, pages: page.pages, numbered: numbered) { step in
+                    WidgetPager(position: position, pages: page.pages) { step in
                         widgets.changePage(slot.id, delta: step, total: page.pages)
                     }
                 }

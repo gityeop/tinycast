@@ -22,11 +22,31 @@ struct WidgetLayout: Equatable, Sendable {
         guard let sizes = Self.sizes[slots.count], Set(ids).count == slots.count,
             slots.allSatisfy({ sizes.contains($0.units) }),
             slots.isEmpty || slots.reduce(0, { $0 + $1.units }) == 12 else { return nil }
+        slots.removeAll { $0.id == "orca-agents" || $0.id == "orca-automations" }
+        if slots.count != records.count { redistributeWidths() }
     }
 
     private static let sizes = [
         0: [], 1: [12], 2: [3, 4, 6, 8, 9], 3: [3, 4, 5, 6], 4: [2, 3, 4]
     ]
+
+    // Keep each surviving card near its previous share, reserving legal widths for the rest.
+    private mutating func redistributeWidths() {
+        let sizes = Self.sizes[slots.count]!
+        var remaining = 12
+        var total = slots.reduce(0) { $0 + $1.units }
+        for index in slots.indices {
+            let after = slots.count - index - 1
+            let units = slots[index].units
+            let target = Double(remaining * units) / Double(total)
+            let rest = (after * sizes.first!)...(after * sizes.last!)
+            let choices = sizes.filter { rest.contains(remaining - $0) }
+            let width = choices.min { abs(Double($0) - target) < abs(Double($1) - target) }!
+            slots[index].units = width
+            remaining -= width
+            total -= units
+        }
+    }
 
     func available(in enabled: Set<String>) -> Self {
         var row = self

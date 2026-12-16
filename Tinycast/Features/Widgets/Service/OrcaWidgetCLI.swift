@@ -32,16 +32,15 @@ struct OrcaWidgetCLI: Sendable {
         }
     }
 
-    func remoteBots(on host: String) async throws -> OrcaWidget.BotFeed {
+    func bots(on host: String) async throws -> OrcaWidget.BotFeed {
         try await bounded {
             async let work: OrcaWidget.Workspaces = query(["worktree", "ps", "--agent-wait", "--limit", "10000"], on: host)
             let bots: OrcaWidget.Bots = try await query(["bot", "list"], on: host)
             var roster = bots.owned
             let ids = roster.map(\.id)
             async let items = inbox(ids, on: host)
-            let active = try await Set(work.worktrees.compactMap { tree in
-                tree.agents.contains { $0.activity == .working } ? tree.bot : nil
-            })
+            // Worktree ps reports names, which are unique only within a host.
+            let active = try await work.workingBots
             for index in roster.indices {
                 roster[index].working = roster[index].name.map(active.contains) == true
             }
@@ -49,24 +48,8 @@ struct OrcaWidgetCLI: Sendable {
         }
     }
 
-    func read(_ widget: OrcaWidget) async throws -> OrcaWidget.Content {
-        switch widget {
-        case .agents:
-            let list: OrcaWidget.Workspaces = try await query(["worktree", "ps", "--agent-wait", "--limit", "10000"])
-            return .agents(list.agents)
-        case .bots:
-            let bots: OrcaWidget.Bots = try await query(["bot", "list"])
-            let roster = bots.owned
-            return .bots(try await inbox(roster.map(\.id), on: "local"), roster: roster)
-        case .automations:
-            async let list: OrcaWidget.Automations = query(["automations", "list"])
-            async let history: OrcaWidget.History = query(["automations", "runs", "--limit", "3"])
-            return try await list.content(history: history, now: .now)
-        }
-    }
-
-    func open(_ commands: [[String]]) async throws {
-        for command in commands { _ = try await run(command) }
+    func focus() async throws {
+        _ = try await run(["window", "focus", "main"])
     }
 
     private func inbox(_ bots: [String], on host: String) async throws -> [OrcaWidget.Item] {

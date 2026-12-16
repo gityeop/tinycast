@@ -17,6 +17,8 @@ Remove a saved card from the preview if you no longer want its slot.
   resize in twelfths, ranging from a sixth to a third each.
 - The saved layout contains only IDs and widths. Calendar, Notes, Quicklinks, AI and Extensions
   keep their own enablement and permission checks. The layout grants no access.
+- Loading a row with retired cards removes their slots and fits the remaining cards
+  to the nearest supported widths in their original order.
 
 ## Controls
 
@@ -27,7 +29,7 @@ Click or press Return to act and use right-click or ⌘K for other actions.
 On a selected multi-page card, Tab advances and Shift-Tab goes back. The hint appears
 in the action bar or beside compact search. ⇧⌘↑ and ⇧⌘↓ still work. Space toggles playback.
 Swipe left or click the right half of the dot strip to advance. Swipe right or click
-the left half to go back. Orca cards use arrows and a page number in the same strip.
+the left half to go back.
 Horizontal scrolling works too. Next always slides left,
 including last to first. Previous always slides right. Reduce Motion skips the slide.
 Move with ⌥⌘← or ⌥⌘→ and resize with ⌘− or ⌘+. Use ⌃X to remove a card and ⇧⌘, for settings.
@@ -79,36 +81,32 @@ and Return or Space toggles a choice. ⌘↓ expands compact search directly.
   Unreported values use a dash.
   Refresh via ⌘K or leave the row visible for a five-minute refresh.
 
-## Orca
+## Orca Bots
 
-- Orca Agents counts agents waiting for input or approval, running, and idle. At four
-  units or wider, each row shows a workspace and the last request. Select a row to
-  bring Orca forward and activate its worktree. Folder workspaces open in their own Orca window.
-- Orca Bots shows up to one bot per width unit from this Mac and
-  paired Orca servers. Bots awaiting
-  a decision come first, newest request first. Their orange borders pulse as they hop.
-  Bots with a working agent float with a rotating teal border. Idle bots fill remaining
-  slots with muted colors and a slow breathing motion. Reduce Motion keeps the static
-  borders and muted colors. Hidden cards stop animating.
-  ← and → move between bots, continuing to the neighboring card at either end.
-  The focused avatar sits slightly higher and larger, with a short accent line under
-  its bold name. These cues remain visible with Reduce Motion enabled.
-  Click or press Return to open the bot’s chat in the local Orca app. Its
-  `orca://bot/<id>` links resolve local and paired bots by ID. The original
-  `orca-needs-you` layout key preserves the card's position and width.
-  Snoozed requests do not count toward decisions.
-  They return on the first refresh at or after the snooze deadline if still pending.
-  Pending requests sort by update time across Macs. Other bots alternate between
-  hosts within each activity group. Each peer has its own five-second query budget.
-  A missed poll keeps the last result for one refresh before the peer drops out.
-- Orca Automations shows the next enabled schedule or one-time reminder in local time
-  and up to three recent run statuses. Select a row to focus Orca.
+Orca Bots shows up to one bot per width unit from this Mac and paired Orca servers.
+Bots awaiting a decision come first, newest request first. Their orange borders pulse as they hop.
+Bots with a working agent float with a rotating teal border. Idle bots fill remaining
+slots with muted colors and a slow breathing motion. Reduce Motion keeps the static
+borders and muted colors. Hidden cards stop animating.
 
-The three Orca cards read JSON from the local Orca CLI every 20 seconds while visible
-in search or the Settings preview. They use `ORCA_CLI_COMMAND` when set, otherwise
+← and → move between bots, continuing to the neighboring card at either end.
+The focused avatar sits slightly higher and larger, with a short accent line under
+its bold name. These cues remain visible with Reduce Motion enabled.
+Click or press Return to open the bot’s chat in the local Orca app. Its
+`orca://bot/<id>` links resolve local and paired bots by ID. The original
+`orca-needs-you` layout key preserves the card's position and width.
+
+Snoozed requests do not count toward decisions.
+They return on the first refresh at or after the snooze deadline if still pending.
+Pending requests sort by update time across Macs. Other bots alternate between
+hosts within each activity group. Each peer has its own five-second query budget.
+A missed poll keeps the last result for one refresh before the peer drops out.
+
+The card reads JSON from the local Orca CLI every 20 seconds while visible
+in search or the Settings preview. It uses `ORCA_CLI_COMMAND` when set, otherwise
 `orca` on PATH, including the standard macOS installation directories. Oncast reads
-only bot identity and timestamps from inbox entries. The cards cannot answer
-questions or run automations.
+bot identity and timestamps from inbox entries. It uses workspace activity only to
+identify working bots on each host.
 
 For avatars, Oncast matches local CLI IDs to the ID and picture settings in
 `~/.orca/bots/*/bot.json`. It reads mascot images from the installed Orca app at

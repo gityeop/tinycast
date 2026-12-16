@@ -383,7 +383,7 @@ extension SettingsBackup {
         if let dates = s.countdownDates, WidgetMilestone.valid(dates, calendar: Calendar(identifier: .gregorian)) {
             settings.countdownDates = dates
         }
-        if let value = s.widgetLayout, WidgetLayout(value) != nil { settings.widgetLayout = value }
+        if let value = s.widgetLayout, let layout = WidgetLayout(value) { settings.widgetLayout = layout.records }
         if let value = s.widgetsHidden { settings.widgetsHidden = value }
         if let value = s.weatherCity { settings.weatherCity = value }
         if let value = s.weatherFahrenheit { settings.weatherFahrenheit = value }

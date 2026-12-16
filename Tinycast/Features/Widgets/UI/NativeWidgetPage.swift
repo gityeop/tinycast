@@ -2,14 +2,12 @@ import SwiftUI
 
 extension WidgetCoordinator {
     func nativePage(_ slot: WidgetLayout.Slot, page: Int) -> WidgetPage {
-        if let widget = OrcaWidget(rawValue: slot.id) {
-            return orcaPage(widget, units: slot.units, page: page)
-        }
         let core = core
         func command(_ id: CommandID) -> PopoverMenuItem {
             .init(title: id.name, systemImage: "arrow.up.right") { core.launcherCoordinator.runCommand(id, reveal: true) }
         }
         switch slot.id {
+        case OrcaWidget.id: return orcaPage(units: slot.units)
         case "recent": return recentPage(slot, page: page)
         case "system":
             let layout = WidgetSystem.Layout(units: slot.units, page: page)

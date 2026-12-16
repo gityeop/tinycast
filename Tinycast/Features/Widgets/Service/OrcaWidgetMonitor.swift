@@ -4,10 +4,10 @@ import os
 
 @MainActor @Observable
 final class OrcaWidgetMonitor {
-    private(set) var content: [OrcaWidget: OrcaWidget.Content] = [:]
+    private(set) var content: OrcaWidget.Content?
     private(set) var pictures: [String: OrcaBotPicture] = [:]
-    @ObservationIgnored private var tasks: [OrcaWidget: Task<Void, Never>] = [:]
-    @ObservationIgnored private var nextCheck: [OrcaWidget: ContinuousClock.Instant] = [:]
+    @ObservationIgnored private var localTask: Task<Void, Never>?
+    @ObservationIgnored private var nextLocal: ContinuousClock.Instant?
     @ObservationIgnored private var remoteTask: Task<Void, Never>?
     @ObservationIgnored private var nextRemote: ContinuousClock.Instant?
     @ObservationIgnored private var hosts: [String] = []
@@ -19,46 +19,34 @@ final class OrcaWidgetMonitor {
         let received = ContinuousClock.now
     }
 
-    func show(_ ids: [String]) {
-        if ids.contains(OrcaWidget.bots.rawValue) {
-            if remoteTask == nil { observePeers() }
-        } else {
+    func show(_ visible: Bool) {
+        guard visible else {
+            localTask?.cancel()
+            localTask = nil
             remoteTask?.cancel()
             remoteTask = nil
+            return
         }
-        for widget in OrcaWidget.allCases {
-            guard ids.contains(widget.rawValue) else {
-                tasks.removeValue(forKey: widget)?.cancel()
-                continue
-            }
-            guard tasks[widget] == nil else { continue }
-            tasks[widget] = Task { [weak self] in
-                while !Task.isCancelled {
-                    do {
-                        if let next = self?.nextCheck[widget] { try await Task.sleep(until: next, clock: .continuous) }
-                        let next = ContinuousClock.now + .seconds(20)
-                        let value = try await OrcaWidgetCLI().read(widget)
-                        if case .bots(let items, let roster) = value {
-                            let pictures = await OrcaBotPicture.load(ids: Set(roster.map(\.id)), assets: OrcaBotPicture.assets)
-                            try Task.checkCancellation()
-                            self?.feeds["local"] = Snapshot(feed: .init(roster: roster, items: items), pictures: pictures)
-                            self?.publishBots()
-                        } else {
-                            try Task.checkCancellation()
-                            self?.content[widget] = value
-                        }
-                        self?.nextCheck[widget] = next
-                    } catch {
-                        guard !Task.isCancelled else { return }
-                        Logger().error("Orca widget: \(String(describing: error), privacy: .private)")
-                        self?.content[widget] = .unavailable
-                        if widget == .bots {
-                            self?.feeds["local"] = nil
-                            self?.publishBots()
-                        }
-                        self?.nextCheck[widget] = .now + .seconds(20)
-                    }
+        guard localTask == nil else { return }
+        observePeers()
+        localTask = Task { [weak self] in
+            while !Task.isCancelled {
+                do {
+                    if let next = self?.nextLocal { try await Task.sleep(until: next, clock: .continuous) }
+                    let next = ContinuousClock.now + .seconds(20)
+                    let feed = try await OrcaWidgetCLI().bots(on: "local")
+                    let pictures = await OrcaBotPicture.load(ids: Set(feed.roster.map(\.id)), assets: OrcaBotPicture.assets)
+                    try Task.checkCancellation()
+                    self?.feeds["local"] = Snapshot(feed: feed, pictures: pictures)
+                    self?.nextLocal = next
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    Logger().error("Orca widget: \(String(describing: error), privacy: .private)")
+                    self?.feeds["local"] = nil
+                    self?.content = .unavailable
+                    self?.nextLocal = .now + .seconds(20)
                 }
+                self?.publishBots()
             }
         }
     }
@@ -82,7 +70,7 @@ final class OrcaWidgetMonitor {
                         for host in hosts {
                             group.addTask {
                                 do {
-                                    let feed = try await cli.remoteBots(on: host)
+                                    let feed = try await cli.bots(on: host)
                                     let pictures = await OrcaBotPicture.remote(feed.roster, assets: assets)
                                     return (host, Snapshot(feed: feed, pictures: pictures))
                                 } catch {
@@ -115,14 +103,14 @@ final class OrcaWidgetMonitor {
         let sources = (["local"] + hosts).compactMap { feeds[$0] }
         pictures = sources.reduce(into: [:]) { $0.merge($1.pictures) { first, _ in first } }
         if !sources.isEmpty {
-            content[.bots] = OrcaWidget.BotFeed.combine(sources.map(\.feed))
-        } else if content[.bots] != nil {
-            content[.bots] = .unavailable
+            content = OrcaWidget.BotFeed.combine(sources.map(\.feed))
+        } else if content != nil {
+            content = .unavailable
         }
     }
 
     isolated deinit {
-        for task in tasks.values { task.cancel() }
+        localTask?.cancel()
         remoteTask?.cancel()
     }
 }

@@ -11,9 +11,9 @@ enum WidgetTests {
         precondition(system.readings.map(\.id) == ["CPU", "RAM", "Battery", "Disk free"])
         precondition(system.readings.map(\.value) == ["20%", "80%", "—", "25%"])
         checkSystemLayout(system)
-        try checkOrcaAgents()
+        checkRetiredSlots()
+        try checkBotActivity()
         try checkOrcaInbox()
-        try checkOrcaAutomations()
         checkPlans()
         checkFiles()
         checkDates()
@@ -55,43 +55,36 @@ enum WidgetTests {
         precondition(WidgetPageStyle.gauges.capacity(units: 4) == 2)
     }
 
-    private static func checkOrcaAgents() throws {
+    private static func checkRetiredSlots() {
+        let saved = ["4:clock", "8:orca-needs-you"]
+        precondition(WidgetLayout(saved)?.records == saved)
+        precondition(WidgetLayout(["12:orca-agents"])?.records == [])
+        precondition(WidgetLayout(["6:orca-agents", "6:orca-automations"])?.records == [])
+        precondition(WidgetLayout(["8:orca-automations", "4:orca-needs-you"])?.records == ["12:\(OrcaWidget.id)"])
+        let mixed = ["2:clock", "3:orca-automations", "4:orca-needs-you", "3:orca-agents"]
+        precondition(WidgetLayout(mixed)?.records == saved)
+        let row = WidgetLayout(["2:orca-agents", "2:ext:demo:stats", "4:notes", "4:clock"])!
+        precondition(row.ids == ["ext:demo:stats", "notes", "clock"])
+        precondition(WidgetLayout(row.records) == row)
+    }
+
+    private static func checkBotActivity() throws {
         let response = #"""
         {"result":{"worktrees":[
-          {"displayName":"A","address":{"environment":"local","worktree":"identity:one"},"agents":[
-            {"state":"done","updatedAt":4000,"prompt":"last\n  request"},
-            {"state":"working","updatedAt":3000},
-            {"state":"blocked","updatedAt":2000}]},
-          {"displayName":"B","address":{"environment":"local","worktree":"folder:two"},"agents":[
-            {"state":"waiting","updatedAt":5000},
-            {"state":"working","agentWait":{"source":"terminal"},"updatedAt":1000}]}
+          {"bot":"Busy","agents":[{"state":"idle"},{"state":"working"}]},
+          {"bot":"Waiting","agents":[{"state":"working","agentWait":{}}]},
+          {"bot":"Rest","agents":[{"state":"idle"}]},
+          {"agents":[{"state":"working"}]}
         ]}}
         """#
-        let agents = try OrcaWidget.decode(OrcaWidget.Workspaces.self, from: Data(response.utf8)).agents
-        precondition(agents.map(\.state) == [.waiting, .waiting, .waiting, .working, .idle])
-        precondition(agents.last?.prompt == "last request")
-        let local = ["--environment", "local"]
-        let focus = ["window", "focus", "main"]
-        let activate = ["worktree", "activate", "--worktree", "identity:one"] + local
-        precondition(agents[0].destination == .cli([["open", "--new-window", "--worktree", "folder:two"] + local]))
-        precondition(agents[1].destination == .cli([focus, activate]))
-        for width in [2, 3, 4, 6, 8, 12] {
-            let page = OrcaWidgetPage(.agents(agents), units: width, page: 0) { _ in "" }
-            precondition(page.counts.map(\.value) == [3, 1, 1])
-            precondition(page.rows.count == (width < 4 ? 0 : width < 8 ? 2 : 4))
-            precondition(page.pages == (width < 4 ? 1 : width < 8 ? 3 : 2))
-        }
-        let last = OrcaWidgetPage(.agents(agents), units: 4, page: 12) { _ in "" }
-        precondition(last.rows.map(\.detail) == ["last request"])
+        let work = try OrcaWidget.decode(OrcaWidget.Workspaces.self, from: Data(response.utf8))
+        precondition(work.workingBots == ["Busy"])
     }
 
     private static func checkOrcaInbox() throws {
         let roster = #"{"result":{"bots":[{"id":"local","name":"일정"},{"id":"remote","server":{"on":"other"}}]}}"#
         let bots = try OrcaWidget.decode(OrcaWidget.Bots.self, from: Data(roster.utf8))
         precondition(bots.owned.map(\.id) == ["local"])
-        let saved = ["4:clock", "8:orca-needs-you"]
-        let layout = WidgetLayout(saved)!
-        precondition(layout.available(in: ["clock", OrcaWidget.bots.rawValue]).records == saved)
         try checkSnoozedBot()
         try checkPairedBots()
         checkBotIcons()
@@ -111,9 +104,9 @@ enum WidgetTests {
         var remote = try OrcaWidget.decode(OrcaWidget.Bots.self, from: Data(peerBots.utf8)).owned
         precondition(remote.map(\.id) == ["one", "two"])
         for index in remote.indices { remote[index].working = false }
-        let local = ["Shared", "Other"].map { OrcaWidget.Bots.Bot(id: $0, name: $0, server: nil) }
-        let agent = OrcaWidget.Agent(state: .working, name: "Work", prompt: "", updatedAt: .distantPast,
-                                     destination: .main, bot: "Shared")
+        let local = ["Shared", "Other"].map {
+            OrcaWidget.Bots.Bot(id: $0, name: $0, server: nil, working: $0 == "Shared")
+        }
         let requests = #"""
         {"result":{"botId":"two","botName":"Remote","items":[
           {"title":"Later","updatedAt":2000,"snoozedUntil":5000},{"title":"Now","updatedAt":1000,"chat":{"id":"c"}}]}}
@@ -122,11 +115,11 @@ enum WidgetTests {
         let items = inbox.requests(at: Date(timeIntervalSince1970: 3))
         let peer = OrcaWidget.BotFeed(roster: remote, items: items)
         let content = OrcaWidget.BotFeed.combine([.init(roster: local, items: []), peer, peer])
-        let strip = OrcaWidgetPage(content, units: 4, page: 0, agents: [agent]) { _ in "" }
+        let strip = OrcaWidgetPage(content, units: 4)
         precondition(strip.rows.map(\.botID) == ["two", "Shared", "one", "Other"])
         precondition(strip.rows.map(\.activity) == [.decision, .working, .idle, .idle])
         precondition(strip.rows.map(\.destination) == ["two", "Shared", "one", "Other"].map {
-            .bot(URL(string: "orca://bot/\($0)")!)
+            URL(string: "orca://bot/\($0)")!
         })
     }
 
@@ -137,13 +130,10 @@ enum WidgetTests {
         ]}}
         """#
         let inbox = try OrcaWidget.decode(OrcaWidget.Inbox.self, from: Data(response.utf8))
-        let roster = [OrcaWidget.Bots.Bot(id: "bot", name: "Sample", server: nil)]
-        let working = OrcaWidget.Agent(state: .working, name: "Work", prompt: "", updatedAt: .distantPast,
-                                       destination: .main, bot: "Sample")
         func page(_ time: Double, active: Bool = false) -> OrcaWidgetPage {
             let items = inbox.requests(at: Date(timeIntervalSince1970: time))
-            return OrcaWidgetPage(.bots(items, roster: roster), units: 4, page: 0,
-                                  agents: active ? [working] : []) { _ in "" }
+            let bot = OrcaWidget.Bots.Bot(id: "bot", name: "Sample", server: nil, working: active)
+            return OrcaWidgetPage(.bots(items, roster: [bot]), units: 4)
         }
         precondition(page(4).rows.first?.activity == .idle)
         precondition(page(4, active: true).rows.first?.activity == .working)
@@ -151,63 +141,31 @@ enum WidgetTests {
     }
 
     private static func checkBotIcons() {
-        let empty = OrcaWidgetPage(.bots([]), units: 4, page: 0) { _ in "" }
-        precondition(empty.showsBots && empty.rows.isEmpty && empty.status.isEmpty && empty.pages == 1)
+        let empty = OrcaWidgetPage(.bots([]), units: 4)
+        precondition(empty.rows.isEmpty && empty.status.isEmpty)
         func item(_ id: String) -> OrcaWidget.Item {
             .init(botID: id, bot: id == "second" ? "first" : id, updatedAt: .distantPast)
         }
         let items = ["first", "second", "third", "first", "first"].map(item)
         let bots = ["idle", "first", "active", "resting"].map { (name: String) in
-            OrcaWidget.Bots.Bot(id: "id-\(name)", name: name, server: nil)
-        }
-        let destination = OrcaWidget.Destination.workspace(.init(environment: "local", worktree: "work"))
-        let agents = ["first", "active", "active", "idle", "unknown"].map {
-            OrcaWidget.Agent(state: $0 == "idle" ? .idle : .working, name: "Folder", prompt: "",
-                             updatedAt: .distantPast, destination: destination, bot: $0)
+            OrcaWidget.Bots.Bot(id: "id-\(name)", name: name, server: nil, working: name == "active" || name == "first")
         }
         let inbox = OrcaWidget.Content.bots([item("id-first")], roster: bots)
-        let single = OrcaWidgetPage(inbox, units: 1, page: 0, agents: agents) { _ in "" }
+        let single = OrcaWidgetPage(inbox, units: 1)
         precondition(single.rows.map(\.activity) == [.decision])
-        let narrow = OrcaWidgetPage(inbox, units: 2, page: 0, agents: agents) { _ in "" }
+        let narrow = OrcaWidgetPage(inbox, units: 2)
         precondition(narrow.rows.map(\.activity) == [.decision, .working])
-        let wide = OrcaWidgetPage(inbox, units: 8, page: 0, agents: agents) { _ in "" }
+        let wide = OrcaWidgetPage(inbox, units: 8)
         precondition(wide.rows.map(\.botID) == ["id-first", "id-active", "id-idle", "id-resting"])
         precondition(wide.rows.map(\.activity) == [.decision, .working, .idle, .idle])
-        precondition(wide.rows.allSatisfy { $0.destination == .bot(id: $0.botID) })
-        let resting = OrcaWidgetPage(.bots([], roster: bots), units: 2, page: 0) { _ in "" }
-        precondition(resting.rows.map(\.activity) == [.idle, .idle])
+        precondition(wide.rows.allSatisfy { $0.destination.path == "/" + $0.botID })
         let more = (4...15).map { item(String($0)) }
         for units in [2, 3, 4, 5, 6, 8, 9, 12] {
-            let icons = OrcaWidgetPage(.bots(items + more), units: units, page: 3) { _ in "" }
-            precondition(icons.rows.count == units && icons.pages == 1)
+            let icons = OrcaWidgetPage(.bots(items + more), units: units)
+            precondition(icons.rows.count == units)
             precondition(icons.rows.prefix(2).map(\.title) == ["first", "first"])
             precondition(icons.rows[0].destination != icons.rows[1].destination)
-            precondition(icons.rows.allSatisfy { $0.detail.isEmpty && $0.hint.isEmpty })
         }
-    }
-
-    private static func checkOrcaAutomations() throws {
-        let response = #"""
-        {"result":{"automations":[
-          {"id":"a","name":"Paused","enabled":false,"nextRunAt":1500},
-          {"id":"b","name":"Daily","enabled":true,"nextRunAt":3000},
-          {"id":"c","name":"Reminder","enabled":true,"nextRunAt":null,"once":{"by":2000}},
-          {"id":"d","name":"Event","enabled":true,"nextRunAt":null},
-          {"id":"e","name":"Past","enabled":true,"nextRunAt":500}
-        ]}}
-        """#
-        let runs = #"""
-        {"result":{"runs":[
-          {"automationId":"b","status":"completed","scheduledFor":700},
-          {"automationId":"gone","status":"dispatch_failed","scheduledFor":100}
-        ]}}
-        """#
-        let list = try OrcaWidget.decode(OrcaWidget.Automations.self, from: Data(response.utf8))
-        let history = try OrcaWidget.decode(OrcaWidget.History.self, from: Data(runs.utf8))
-        let content = list.content(history: history, now: Date(timeIntervalSince1970: 1))
-        let page = OrcaWidgetPage(content, units: 8, page: 0) { String(Int(($0.timeIntervalSince1970 * 1000).rounded())) }
-        precondition(page.rows.map(\.title) == ["2000", "Completed", "Dispatch Failed"])
-        precondition(page.rows.map(\.detail) == ["Reminder", "Daily · 700", "100"])
     }
 
     private static func checkSystemLayout(_ system: WidgetSystem) {

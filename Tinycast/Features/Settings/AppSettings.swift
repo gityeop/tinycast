@@ -664,7 +664,7 @@ final class AppSettings {
         widgetDownloadsEnabled = defaults.bool(forKey: Key.widgetDownloadsEnabled.rawValue)
         worldClockCities = defaults.stringArray(forKey: Key.worldClockCities.rawValue) ?? WidgetCities.initial
         countdownDates = defaults.stringArray(forKey: Key.countdownDates.rawValue) ?? []
-        widgetLayout = defaults.stringArray(forKey: Key.widgetLayout.rawValue) ?? []
+        widgetLayout = defaults.stringArray(forKey: Key.widgetLayout.rawValue).flatMap { WidgetLayout($0)?.records } ?? []
         widgetsHidden = defaults.bool(forKey: Key.widgetsHidden.rawValue)
         weatherCity = defaults.string(forKey: Key.weatherCity.rawValue) ?? ""
         weatherFahrenheit = defaults.bool(forKey: Key.weatherFahrenheit.rawValue)
