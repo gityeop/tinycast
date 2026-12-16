@@ -40,7 +40,17 @@ enum WidgetRenderingTest {
                 content.frame(width: points, height: 106)
             }
             let image = ImageRenderer(content: view).cgImage!
-            return image.dataProvider!.data! as Data
+            let width = image.width
+            let height = image.height
+            // Compare only pixels, excluding any alignment padding at the end of a row.
+            var pixels = Data(count: width * height * 4)
+            pixels.withUnsafeMutableBytes { storage in
+                let context = CGContext(data: storage.baseAddress, width: width, height: height,
+                                        bitsPerComponent: 8, bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+                context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            }
+            return pixels
         }
         let base = render(face(id, units))
         let preview = render(WidgetResizeLayers(sizes: sizes) { variant in
