@@ -96,12 +96,14 @@ excluding the upcoming schedule. These ratios cover all pages.
 - Orca Agents counts agents waiting for input or approval, running, and idle. At four
   units or wider, each row shows a workspace and the last request. Select a row to
   bring Orca forward and activate its worktree. Folder workspaces open in their own Orca window.
-- In Current, Orca Needs You shows one icon and name per local bot awaiting a decision.
-  The newest items come first, with one bot per width unit. The card stays blank when
-  no bot needs you. Each bot's name determines its appearance across launches.
-  Select a bot to open its most recently updated item with a linked chat. If none of its
-  items link to a chat, Oncast opens Orca's main window. A–E and 1–10 keep the item
-  counts and, at four units or wider, the individual questions and their own links.
+- In Current, Orca Needs You shows one avatar and name per local bot awaiting a decision.
+  The newest items come first, with one bot per width unit. These avatars hop twice
+  and rest. Select one to open its most recently updated item with a linked chat.
+  If none of its items link to a chat, Oncast opens Orca's main window.
+  At eight units or wider, spare slots show bots with a working agent. They float
+  gently and open that agent's workspace. Idle bots only appear in the static sample
+  data in Settings and stay still. Reduce Motion stops all avatar motion.
+  A–E and 1–10 retain the item counts and individual questions at four units or wider.
 - Orca Automations shows the next enabled schedule or one-time reminder in local time
   and up to three recent run statuses. Select a row to focus Orca.
 
@@ -109,6 +111,11 @@ The three Orca cards read JSON from the local Orca CLI every 20 seconds while vi
 in search or the Settings preview. They use `ORCA_CLI_COMMAND` when set, otherwise
 `orca` on PATH, including the standard macOS installation directories. They keep
 requests and questions in memory. The cards cannot answer questions or run automations.
+
+For avatars, Oncast matches local CLI IDs to the ID and picture settings in
+`~/.orca/bots/*/bot.json`. It reads mascot images from the installed Orca app at
+runtime and uploaded images from the bot's own `avatar.png`. It uses the name-based
+robot if no image is available. No Orca assets are included in Oncast.
 
 ## Extensions
 

@@ -65,20 +65,37 @@ struct OrcaStudySample: View {
     let style: OrcaWidgetStyle
     let width: CGFloat
     let units: Int
+    @State private var pictures: [String: OrcaBotPicture] = [:]
 
     var body: some View {
-        let sample = OrcaWidgetPage(content, units: units, page: 0, botIcons: style == .current) {
-            $0 == .distantFuture ? "09:30" : "08:15"
-        }
+        let sample = page
         WidgetCard(title: "Orca", selected: false, hovered: false, pages: sample.pages, turn: nil,
                    narrow: units == 2, grip: nil, contentWidth: nil, liveWidth: width) { _ in
-            OrcaWidgetView(page: sample, hints: nil, style: style) { _ in }
+            OrcaWidgetView(page: sample, hints: nil, style: style, pictures: pictures) { _ in }
+        }
+        .task(id: sample.showsBots) {
+            if sample.showsBots && pictures.isEmpty { pictures = await OrcaBotPicture.samples(assets: OrcaBotPicture.assets) }
         }
         .overlay {
             if sample.pages > 1 {
                 WidgetPager(position: 1, pages: sample.pages, orcaStyle: style) { _ in }
             }
         }
+    }
+
+    private var page: OrcaWidgetPage {
+        var page = OrcaWidgetPage(content, units: units, page: 0, botIcons: style == .current) {
+            $0 == .distantFuture ? "09:30" : "08:15"
+        }
+        if page.showsBots {
+            let codes = ["D1", "F1", "P3", "E1"]
+            let states: [OrcaWidgetPage.BotActivity] = [.decision, .decision, .working, .idle]
+            for index in page.rows.indices {
+                page.rows[index].botID = codes[index]
+                page.rows[index].activity = states[index]
+            }
+        }
+        return page
     }
 
     private var content: OrcaWidget.Content {

@@ -5,6 +5,7 @@ struct OrcaWidgetView: View {
     let page: OrcaWidgetPage
     let hints: Int?
     var style = OrcaWidgetStyle.current
+    var pictures: [String: OrcaBotPicture] = [:]
     let open: (Int) -> Void
     @State private var hovered: Int?
 
@@ -12,7 +13,7 @@ struct OrcaWidgetView: View {
         if !page.status.isEmpty {
             WidgetStatus(text: page.status, loading: page.loading)
         } else if page.showsBots {
-            OrcaBotStrip(rows: page.rows, open: open)
+            OrcaBotStrip(rows: page.rows, pictures: pictures, open: open)
         } else if style != .current {
             OrcaStudy(page: page, hints: hints, style: style, open: open)
         } else {
@@ -91,8 +92,12 @@ struct OrcaWidgetView: View {
 extension WidgetCoordinator {
     func orcaPage(_ widget: OrcaWidget, units: Int, page: Int) -> WidgetPage {
         let style = orcaStyle
+        var agents: [OrcaWidget.Agent] = []
+        if widget == .needsYou, units >= OrcaWidgetPage.workingBotWidth, style == .current,
+           case .agents(let sessions) = orca.content[.agents] { agents = sessions }
         let view = OrcaWidgetPage(orca.content[widget], units: units, page: page, botIcons: style == .current,
-                                  formatTime: Self.orcaTime)
+                                  agents: agents, formatTime: Self.orcaTime)
+        let pictures = view.showsBots ? orca.pictures : [:]
         let open = PopoverMenuItem(title: "Open Orca", systemImage: "arrow.up.right") { [weak self] in
             self?.openOrca(.main)
         }
@@ -103,7 +108,7 @@ extension WidgetCoordinator {
         }
         return WidgetPage(actions: [open], items: items.map { [$0] }, openFirstItem: !items.isEmpty,
                           pages: view.pages) { hints in
-            AnyView(OrcaWidgetView(page: view, hints: hints, style: style) { items[$0].action() })
+            AnyView(OrcaWidgetView(page: view, hints: hints, style: style, pictures: pictures) { items[$0].action() })
         }
     }
 

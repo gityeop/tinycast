@@ -1,6 +1,12 @@
 import Foundation
 
 struct OrcaWidgetPage {
+    enum BotActivity: Sendable {
+        case decision, working, idle
+    }
+
+    static let workingBotWidth = 8
+
     struct Count {
         let symbol: String
         let label: String
@@ -20,6 +26,8 @@ struct OrcaWidgetPage {
         let detail: String
         var hint = ""
         var destination = OrcaWidget.Destination.main
+        var botID = ""
+        var activity = BotActivity.idle
 
         var label: String { [title, detail, hint].filter { !$0.isEmpty }.joined(separator: "\n") }
     }
@@ -33,7 +41,8 @@ struct OrcaWidgetPage {
     var status = ""
     var loading = false
 
-    init(_ content: OrcaWidget.Content?, units: Int, page: Int, botIcons: Bool = true, formatTime: (Date) -> String) {
+    init(_ content: OrcaWidget.Content?, units: Int, page: Int, botIcons: Bool = true,
+         agents: [OrcaWidget.Agent] = [], formatTime: (Date) -> String) {
         compact = units < 4
         switch content {
         case .agents(let agents):
@@ -47,10 +56,20 @@ struct OrcaWidgetPage {
                 Row(symbol: $0.state.symbol, title: $0.name, detail: $0.prompt, hint: $0.state.label,
                     destination: $0.destination)
             }
-        case .needsYou(let items):
+        case .needsYou(let items, let roster):
             if botIcons {
                 showsBots = true
                 rows = Self.botRows(items, limit: units)
+                if units >= Self.workingBotWidth && rows.count < units {
+                    // Worktree ps reports a bot name. The local roster maps it back to the profile ID.
+                    for agent in agents where agent.state == .working {
+                        guard let name = agent.bot, let bot = roster.first(where: { $0.name == name }),
+                              !rows.contains(where: { $0.botID == bot.id }) else { continue }
+                        rows.append(Row(symbol: "", title: name, detail: "", destination: agent.destination,
+                                        botID: bot.id, activity: .working))
+                        if rows.count == units { break }
+                    }
+                }
                 return
             }
             counts = [Count(symbol: "questionmark.bubble", label: "Needs you", value: items.count)]
@@ -95,7 +114,8 @@ struct OrcaWidgetPage {
                 if case .main = rows[index].destination { rows[index].destination = item.destination }
             } else if rows.count < limit {
                 positions[item.botID] = rows.count
-                rows.append(Row(symbol: "", title: item.bot, detail: "", destination: item.destination))
+                rows.append(Row(symbol: "", title: item.bot, detail: "", destination: item.destination,
+                                botID: item.botID, activity: .decision))
             }
         }
         return rows

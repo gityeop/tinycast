@@ -7,7 +7,7 @@ enum OrcaWidget: String, CaseIterable, Sendable {
 
     enum Content: Sendable {
         case agents([Agent])
-        case needsYou([Item])
+        case needsYou([Item], roster: [Bots.Bot] = [])
         case automations(next: Schedule?, recent: [Run])
         case unavailable
     }
@@ -47,6 +47,7 @@ enum OrcaWidget: String, CaseIterable, Sendable {
         let prompt: String
         let updatedAt: Date
         let destination: Destination
+        var bot: String?
     }
 
     struct Workspaces: Decodable, Sendable {
@@ -64,6 +65,7 @@ enum OrcaWidget: String, CaseIterable, Sendable {
                 }
             }
             let displayName: String
+            let bot: String?
             let address: Address?
             let agents: [Session]
         }
@@ -73,7 +75,8 @@ enum OrcaWidget: String, CaseIterable, Sendable {
             let rows: [Agent] = worktrees.flatMap { tree in
                 tree.agents.map { session in
                     Agent(state: session.activity, name: tree.displayName, prompt: oneLine(session.prompt ?? ""),
-                          updatedAt: session.updatedAt, destination: tree.address.map(Destination.workspace) ?? .main)
+                          updatedAt: session.updatedAt, destination: tree.address.map(Destination.workspace) ?? .main,
+                          bot: tree.bot)
                 }
             }
             return rows.sorted {
@@ -86,6 +89,7 @@ enum OrcaWidget: String, CaseIterable, Sendable {
         struct Bot: Decodable, Sendable {
             struct Server: Decodable, Sendable {}
             let id: String
+            let name: String?
             let server: Server?
         }
         let bots: [Bot]

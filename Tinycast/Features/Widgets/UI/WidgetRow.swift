@@ -70,10 +70,12 @@ struct WidgetRow: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: WidgetCardGeometry(metrics: metrics).height)
+        .environment(\.orcaMotionEnabled, active)
         .padding(.vertical, metrics.spacing.md)
         .onChange(of: active, initial: true) { _, value in update(value) }
         .onChange(of: widgets.extensions) { update(active) }
-        .onChange(of: widgets.layout.ids) { update(active) }
+        .onChange(of: widgets.layout.records) { update(active) }
+        .onChange(of: widgets.orcaStyle) { update(active) }
         .onDisappear {
             if resize != nil { endResize() }
             update(false)

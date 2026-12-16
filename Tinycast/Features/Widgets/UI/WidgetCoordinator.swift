@@ -107,7 +107,13 @@ final class WidgetCoordinator {
 
     func updateSessions(surface: String, visible: Bool) {
         if visible { surfaces.insert(surface) } else { surfaces.remove(surface) }
-        orca.show(surfaces.isEmpty ? [] : layout.ids)
+        var ids = surfaces.isEmpty ? [] : layout.ids
+        if !ids.isEmpty, orcaStyle == .current, layout.slots.contains(where: {
+            $0.id == OrcaWidget.needsYou.rawValue && $0.units >= OrcaWidgetPage.workingBotWidth
+        }) {
+            ids.append(OrcaWidget.agents.rawValue)
+        }
+        orca.show(ids)
         let active = surfaces.isEmpty ? [] : extensions.filter { layout.ids.contains($0.id) }
         for (id, session) in sessions where !active.contains(session.widget) {
             session.stop()

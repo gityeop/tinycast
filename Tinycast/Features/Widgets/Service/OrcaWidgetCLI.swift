@@ -26,7 +26,7 @@ struct OrcaWidgetCLI: Sendable {
             return .agents(list.agents)
         case .needsYou:
             let bots: OrcaWidget.Bots = try await query(["bot", "list"])
-            return .needsYou(try await inbox(bots.local))
+            return .needsYou(try await inbox(bots.local), roster: bots.bots.filter { $0.server == nil })
         case .automations:
             async let list: OrcaWidget.Automations = query(["automations", "list"])
             async let history: OrcaWidget.History = query(["automations", "runs", "--limit", "3"])

@@ -5,6 +5,7 @@ import os
 @MainActor @Observable
 final class OrcaWidgetMonitor {
     private(set) var content: [OrcaWidget: OrcaWidget.Content] = [:]
+    private(set) var pictures: [String: OrcaBotPicture] = [:]
     @ObservationIgnored private var tasks: [OrcaWidget: Task<Void, Never>] = [:]
     @ObservationIgnored private var nextCheck: [OrcaWidget: ContinuousClock.Instant] = [:]
 
@@ -20,6 +21,11 @@ final class OrcaWidgetMonitor {
                     do {
                         if let next = self?.nextCheck[widget] { try await Task.sleep(until: next, clock: .continuous) }
                         let value = try await OrcaWidgetCLI().read(widget)
+                        if case .needsYou(_, let roster) = value {
+                            let pictures = await OrcaBotPicture.load(ids: Set(roster.map(\.id)), assets: OrcaBotPicture.assets)
+                            try Task.checkCancellation()
+                            self?.pictures = pictures
+                        }
                         try Task.checkCancellation()
                         self?.content[widget] = value
                     } catch {

@@ -1,20 +1,46 @@
 import SwiftUI
 
+extension EnvironmentValues {
+    @Entry var orcaMotionEnabled = true
+}
+
 struct OrcaBotStrip: View {
     @Environment(\.metrics) private var metrics
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.orcaMotionEnabled) private var active
     let rows: [OrcaWidgetPage.Row]
+    let pictures: [String: OrcaBotPicture]
     let open: (Int) -> Void
     @State private var hovered: Int?
+    @State private var windowVisible = false
+    @State private var onScreen = true
 
     var body: some View {
+        Group {
+            if active && !reduceMotion && windowVisible && onScreen && rows.contains(where: { $0.activity != .idle }) {
+                TimelineView(.animation(minimumInterval: 1.0 / 24)) { tick in
+                    icons(at: tick.date.timeIntervalSinceReferenceDate)
+                }
+            } else {
+                icons(at: nil)
+            }
+        }
+        .background(BotWindowVisibility(visible: $windowVisible))
+        .onScrollVisibilityChange(threshold: 0.01) { onScreen = $0 }
+    }
+
+    func icons(at time: TimeInterval?) -> some View {
         HStack(spacing: 0) {
             ForEach(rows.indices, id: \.self) { index in
-                let name = rows[index].title
+                let row = rows[index]
+                let pose = BotPose(row.activity, time: time, index: index)
                 Button { open(index) } label: {
                     VStack(spacing: metrics.spacing.xs) {
-                        BotAvatar(name: name)
+                        avatar(row)
                             .frame(height: metrics.scaled(46))
-                        Text(name)
+                            .rotationEffect(.degrees(pose.angle))
+                            .offset(y: pose.y * metrics.scale)
+                        Text(row.title)
                             .font(.system(size: metrics.scaled(11), weight: .medium))
                             .minimumScaleFactor(0.85)
                             .lineLimit(1)
@@ -25,12 +51,95 @@ struct OrcaBotStrip: View {
                                 in: RoundedRectangle(cornerRadius: metrics.radius.menu))
                     .contentShape(Rectangle())
                 }
-                .accessibilityLabel(name)
-                .help(name)
+                .accessibilityLabel(row.title)
+                .accessibilityValue(row.activity == .decision ? "Needs you" : row.activity == .working ? "Working" : "Idle")
+                .help(row.title)
                 .onHover { over in
                     if over { hovered = index } else if hovered == index { hovered = nil }
                 }
             }
+        }
+    }
+
+    @ViewBuilder private func avatar(_ row: OrcaWidgetPage.Row) -> some View {
+        if let picture = pictures[row.botID] {
+            Image(decorative: picture.image, scale: 1)
+                .resizable()
+                .scaledToFill()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background {
+                    if let rgb = picture.background {
+                        Color(red: Double(rgb >> 16) / 255, green: Double((rgb >> 8) & 255) / 255,
+                              blue: Double(rgb & 255) / 255)
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: metrics.scaled(11), style: .continuous))
+                .aspectRatio(1, contentMode: .fit)
+                .frame(maxWidth: metrics.scaled(42))
+        } else {
+            BotAvatar(name: row.title)
+        }
+    }
+}
+
+private struct BotPose {
+    var y = 0.0
+    var angle = 0.0
+
+    init(_ activity: OrcaWidgetPage.BotActivity, time: TimeInterval?, index: Int) {
+        guard let time else { return }
+        let phase = time + Double(index) * 0.23
+        switch activity {
+        case .decision:
+            let beat = phase.truncatingRemainder(dividingBy: 3.6)
+            if beat < 0.72 {
+                let hop = sin(beat * .pi / 0.36)
+                y = -abs(hop) * (beat < 0.36 ? 4.5 : 2.5)
+                angle = hop * 4
+            }
+        case .working:
+            let wave = phase * .pi / 1.6
+            y = 2.5 * sin(wave)
+            angle = 3 * cos(wave)
+        case .idle: break
+        }
+    }
+}
+
+private struct BotWindowVisibility: NSViewRepresentable {
+    @Binding var visible: Bool
+
+    func makeNSView(context: Context) -> Probe { Probe(visible: $visible) }
+    func updateNSView(_ view: Probe, context: Context) {}
+
+    final class Probe: NSView {
+        let visible: Binding<Bool>
+        private var observation: NotificationToken?
+
+        init(visible: Binding<Bool>) {
+            self.visible = visible
+            super.init(frame: .zero)
+        }
+
+        required init?(coder: NSCoder) { nil }
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            observation = nil
+            if let window {
+                let center = NotificationCenter.default
+                let token = center.addObserver(forName: NSWindow.didChangeOcclusionStateNotification,
+                                               object: window, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.updateVisibility() }
+                }
+                observation = NotificationToken(token, center: center)
+            }
+            Task { @MainActor [weak self] in self?.updateVisibility() }
+        }
+
+        private func updateVisibility() {
+            visible.wrappedValue = window?.occlusionState.contains(.visible) == true
         }
     }
 }
