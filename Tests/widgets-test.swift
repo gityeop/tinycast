@@ -19,6 +19,7 @@ enum WidgetTests {
         checkDates()
         checkWidths()
         checkGrid()
+        checkMoving()
         checkDragging()
         checkCascade()
         checkCursorRect()
@@ -225,6 +226,31 @@ enum WidgetTests {
         precondition(!WidgetSearch.matches("시계", id: "system", title: "System"))
     }
 
+    private static func checkMoving() {
+        let first = WidgetLayout(["6:a", "3:b", "3:c"])!
+        let second = WidgetLayout(["4:d", "8:e"])!
+        let pair = WidgetGrid(rows: [first, second])
+        func preview(_ id: String, _ x: CGFloat, _ y: CGFloat, in grid: WidgetGrid = pair) -> WidgetGrid {
+            grid.moving(id, to: CGPoint(x: x, y: y), width: 616, height: 106, gap: 8)
+        }
+        let single = WidgetGrid(rows: [first])
+        precondition(preview("a", 610, 43, in: single).records == [["3:b", "3:c", "6:a"]])
+        precondition(preview("b", 0, 43, in: single).records == [["3:b", "6:a", "3:c"]])
+        precondition(preview("a", 48, 124, in: single) == single)
+        precondition(preview("a", -1, 15) == pair && preview("c", 616, 300) == pair)
+        precondition(preview("a", 305, 109).ids == ["b", "a", "c", "d", "e"])
+        precondition(preview("a", 305, 110).records == [["6:b", "6:c"], ["4:d", "4:a", "4:e"]])
+        precondition(preview("c", 20, 120).rows[1].ids == ["c", "d", "e"])
+        precondition(preview("a", 610, 130).rows[1].ids == ["d", "e", "a"])
+        precondition(preview("d", 610, 30).rows[0].ids == ["a", "b", "c", "d"])
+        let empty = WidgetGrid(rows: [first, WidgetLayout()])
+        precondition(preview("a", 610, 166, in: empty).rows[1].records == ["12:a"])
+        let full = WidgetGrid(rows: [WidgetLayout(["2:a", "3:b", "3:c", "4:f"])!, second])
+        let swapped = preview("d", 600, 50, in: full)
+        precondition(swapped.records == [["2:a", "3:b", "3:c", "4:d"], ["4:f", "8:e"]])
+        precondition(pair.rows == [first, second])
+    }
+
     private static func checkDragging() {
         let two = WidgetLayout(["6:a", "6:b"])!
         let middle = two.edge(after: 0, width: 608, gap: 8)!
@@ -233,6 +259,10 @@ enum WidgetTests {
             precondition(released.slots.map(\.units) == [width, 12 - width])
             precondition(WidgetLayout(released.records) == released)
         }
+        precondition(middle.widths(at: 38) == [338, 262])
+        precondition(middle.snapped(at: 38) == two)
+        precondition(middle.widths(at: 60) == [360, 240])
+        precondition(middle.snapped(at: 60).records == ["8:a", "4:b"])
         let three = WidgetLayout(["4:a", "4:b", "4:c"])!
         let second = three.edge(after: 1, width: 616, gap: 8)!
         let wide = second.snapped(at: 43)
@@ -246,9 +276,10 @@ enum WidgetTests {
         for index in 0..<3 {
             let edge = four.edge(after: index, width: 624, gap: 8)!
             for dx in [-54.0, -26, -24, -1.25, 0, 1.25, 24, 26, 54] {
-                let live = edge.snapped(at: dx).cardWidths(in: 624, gap: 8)
-                let movement: CGFloat = abs(dx) < 25 ? 0 : dx < 0 ? -50 : 50
-                precondition(live[index] == 150 + movement && live[index + 1] == 150 - movement)
+                let live = edge.widths(at: dx)
+                let movement = min(50, max(-50, dx))
+                precondition(abs(live[index] - 150 - movement) < 0.0001)
+                precondition(abs(live[index + 1] - 150 + movement) < 0.0001)
                 precondition(live.prefix(index) == widths.prefix(index))
                 precondition(live.dropFirst(index + 2) == widths.dropFirst(index + 2))
                 let released = edge.snapped(at: dx)
@@ -281,6 +312,11 @@ enum WidgetTests {
             let width = CGFloat(600 + (units.count - 1) * 8)
             let edge = layout.edge(after: index, width: width, gap: 8)!
             let original = layout.cardWidths(in: width, gap: 8)
+            let live = edge.widths(at: drag)
+            precondition(abs(live.reduce(0, +) - 600) < 0.001)
+            precondition(live.prefix(index) == original.prefix(index))
+            let distance = CGFloat(snap[index] - units[index]) * 50
+            precondition(edge.widths(at: distance) == snap.map { CGFloat($0) * 50 })
             let preview = edge.snapped(at: drag).cardWidths(in: width, gap: 8)
             precondition(preview == snap.map { CGFloat($0) * 50 })
             precondition(preview.prefix(index) == original.prefix(index))
@@ -308,6 +344,11 @@ enum WidgetTests {
         check([4, 4, 4], edge: 0, drag: 83, snap: [6, 3, 3])
         check([3, 2, 4, 3], edge: 2, drag: -125, snap: [3, 2, 3, 4])
         check([3, 4, 2, 3], edge: 2, drag: 125, snap: [3, 4, 3, 2])
+        let cascade = WidgetLayout(["4:a", "3:b", "3:c", "2:d"])!.edge(after: 0, width: 624, gap: 8)!
+        precondition(cascade.widths(at: -25) == [175, 175, 150, 100])
+        precondition(cascade.widths(at: -75) == [125, 200, 175, 100])
+        precondition(cascade.widths(at: -300) == [100, 200, 200, 100])
+        precondition(cascade.widths(at: 0) == [200, 150, 150, 100])
         let blocked = WidgetLayout(["2:a", "3:b", "3:c", "4:d"])!
         precondition(!blocked.canResize("c", by: -1) && !blocked.canResize("d", by: -1))
         precondition(blocked.edge(after: 2, width: 624, gap: 8)!.snapped(at: -50) == blocked)

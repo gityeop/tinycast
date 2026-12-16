@@ -39,14 +39,18 @@ Horizontal scrolling works too. Next always slides left,
 including last to first. Previous always slides right. Reduce Motion skips the slide.
 Move with ⌥⌘← or ⌥⌘→ and resize with ⌘− or ⌘+. Use ⌃X to remove a card and ⇧⌘, for settings.
 Drag a card to reorder it or drop it into the other row. Dropping onto a full row
-swaps the two cards in place. With two to four cards, hover and drag the curved bottom-right
+swaps the two cards in place. In Settings the card follows the pointer while other
+cards make room. A dashed outline marks the destination. Releasing outside the grid
+cancels the move, except over the selected card’s controls, which removes the card.
+With two to four cards, hover and drag the curved bottom-right
 handle or the gap between two cards. Dragging and keyboard resizing both keep the
 card’s left edge fixed. The next card on the right takes or gives width first. Once
 it reaches its limit, the next card to its right handles the remainder. The edge stops
 when the card or the rest of the row reaches its limit. To resize the last card, drag
 the gap on its left or use the shortcuts on the preceding card. A boundary with no room
-to move has no handle. Both search and Settings preview the final card layout at each width step
-during the drag. Releasing saves the displayed widths.
+to move has no handle. Both search and Settings follow the pointer continuously. Card contents
+fade to the nearest width step as you drag. On release the cards settle at that step.
+Reduce Motion skips the fade and spring.
 In the preview, click a card to select it. The row below shows its name, Remove and
 any card-specific settings. Use the shortcuts above or right-click a card to move
 or resize it. Tab switches between cards and choices, Delete removes a selected card,

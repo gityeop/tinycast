@@ -5,6 +5,7 @@ struct WidgetRow: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.metrics) private var metrics
     var editing = false
+    var removal: WidgetRemovalTarget?
     var active = true
     var commandHeld = false
     var optionHeld = false
@@ -14,6 +15,30 @@ struct WidgetRow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hovered: String?
     @State private var resize: Resize?
+    @State private var move: Move?
+    @State private var motion = Motion()
+
+    // Only the frame modifier needs every pointer update between layout changes.
+    @Observable @MainActor fileprivate final class Motion {
+        var point = CGPoint.zero
+        var distance: CGFloat = 0
+    }
+
+    private struct Move {
+        let id: String
+        let preview: WidgetGrid
+        let anchor: CGPoint
+    }
+
+    private struct Placement: Identifiable {
+        let row: WidgetLayout
+        let index: Int
+        let frame: CGRect
+        let edge: WidgetLayout.Edge?
+        let resizing: WidgetLayout.Edge?
+        var slot: WidgetLayout.Slot { row.slots[index] }
+        var id: String { slot.id }
+    }
 
     private struct Resize {
         let edge: WidgetLayout.Edge
@@ -32,32 +57,36 @@ struct WidgetRow: View {
 
     var body: some View {
         let layout = grid
-        let rows = layout.rows
         let ids = layout.ids
-        VStack(spacing: metrics.spacing.md) {
-            ForEach(rows.indices, id: \.self) { index in
-                if rows[index].slots.isEmpty {
-                    WidgetCardGeometry(metrics: metrics).shape
-                        .strokeBorder(.secondary, style: StrokeStyle(dash: [4]))
-                        .overlay { Image(systemName: "plus").foregroundStyle(.secondary) }
-                        .frame(height: WidgetCardGeometry(metrics: metrics).height)
-                        .contentShape(Rectangle())
-                        .dropDestination(for: String.self) { ids, _ in drop(ids, in: index) }
-                } else {
-                    line(rows[index])
+        let saved = widgets.layout
+        let options = widgets.options
+        GeometryReader { proxy in
+            let preview = move?.preview ?? layout
+            let width = proxy.size.width
+            let cards = placements(preview, saved: saved, width: width)
+            ZStack(alignment: .topLeading) {
+                ForEach(preview.rows.indices, id: \.self) { index in
+                    if preview.rows[index].slots.isEmpty {
+                        emptyRow(index, width: width)
+                    }
+                }
+                ForEach(cards) { card in
+                    placed(card, in: layout, width: width, option: options.first { $0.id == card.id })
                 }
             }
+            .frame(width: width, height: proxy.size.height, alignment: .topLeading)
         }
+        .frame(height: Self.height(metrics, rows: layout.rows.count) - 2 * metrics.spacing.md)
         .environment(\.orcaMotionEnabled, active)
         .padding(.vertical, metrics.spacing.md)
         .onChange(of: active, initial: true) { _, value in update(value) }
         .onChange(of: widgets.extensions) { update(active) }
         .onChange(of: widgets.layout.records) {
-            if resize != nil { endResize() }
+            if resize != nil || move != nil { endDrag() }
             update(active)
         }
         .onDisappear {
-            if resize != nil { endResize() }
+            if resize != nil || move != nil { endDrag() }
             update(false)
         }
         .task(id: active && ids.contains("notes") && settings.notesEnabled) {
@@ -82,55 +111,140 @@ struct WidgetRow: View {
         }
     }
 
-    private func line(_ row: WidgetLayout) -> some View {
-        GeometryReader { proxy in
-            let gap = metrics.spacing.md
-            let width = proxy.size.width
+    private var cardHeight: CGFloat { WidgetCardGeometry(metrics: metrics).height }
+
+    private var settle: Animation? { reduceMotion ? nil : .spring(duration: 0.28, bounce: 0.08) }
+
+    private func emptyRow(_ index: Int, width: CGFloat) -> some View {
+        WidgetCardGeometry(metrics: metrics).shape
+            .strokeBorder(.secondary, style: StrokeStyle(dash: [4]))
+            .overlay { Image(systemName: "plus").foregroundStyle(.secondary) }
+            .frame(width: width, height: cardHeight)
+            .contentShape(Rectangle())
+            .dropDestination(for: String.self) { ids, _ in drop(ids, in: index) }
+            .offset(y: CGFloat(index) * (cardHeight + metrics.spacing.md))
+    }
+
+    private func placements(_ grid: WidgetGrid, saved: WidgetGrid, width: CGFloat) -> [Placement] {
+        let gap = metrics.spacing.md
+        var cards: [Placement] = []
+        for (line, row) in grid.rows.enumerated() {
             let drag = resize?.edge.layout == row ? resize : nil
-            let layout = drag?.preview ?? row
-            let slots = layout.slots
-            let widths = layout.cardWidths(in: width, gap: gap)
-            let resizable = row.hasAdjustableWidths && widgets.layout.rows.contains(row)
-            HStack(spacing: 0) {
-                ForEach(Array(slots.enumerated()), id: \.element.id) { index, slot in
-                    let edge = resizable ? row.edge(after: index, width: width, gap: gap) : nil
-                    card(slot, row: row, index: index, edge: edge, width: widths[index])
-                        .frame(width: widths[index], height: proxy.size.height)
-                        .allowsHitTesting(drag == nil)
-                        .overlay(alignment: .bottomTrailing) {
-                            if let edge {
-                                handle(edge)
-                                    .frame(width: metrics.scaled(28), height: metrics.scaled(28))
-                                    .accessibilityLabel("Resize card")
-                                    .accessibilityAdjustableAction { direction in
-                                        widgets.resize(slot.id, by: direction == .increment ? 1 : -1)
-                                    }
-                            }
-                        }
-                        .transition(.scale(scale: 0.9).combined(with: .opacity))
-                        .onHover { over in
-                            if over { hovered = slot.id } else if hovered == slot.id { hovered = nil }
-                        }
-                    if let edge {
-                        Capsule().fill(.secondary.opacity(editing ? 0.5 : 0.15)).frame(width: 2, height: 24)
-                            .frame(width: gap, height: 64)
-                            .overlay { handle(edge) }
-                    } else if index + 1 < slots.count {
-                        Color.clear.frame(width: gap)
-                    }
-                }
-            }
-            .frame(width: proxy.size.width)
-            .animation(reduceMotion || drag != nil ? nil : .spring(duration: 0.27, bounce: 0.04), value: widths)
-            .transaction {
-                if drag != nil {
-                    $0.animation = nil
-                    $0.disablesAnimations = true
-                }
+            let preview = drag?.preview ?? row
+            let widths = row.cardWidths(in: width, gap: gap)
+            let resizable = move == nil && row.hasAdjustableWidths && saved.rows.contains(row)
+            var x: CGFloat = 0
+            for index in row.slots.indices {
+                let frame = CGRect(x: x, y: CGFloat(line) * (cardHeight + gap), width: widths[index], height: cardHeight)
+                let edge = resizable ? row.edge(after: index, width: width, gap: gap) : nil
+                cards.append(Placement(row: preview, index: index, frame: frame, edge: edge, resizing: drag?.edge))
+                x += widths[index] + gap
             }
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: WidgetCardGeometry(metrics: metrics).height)
+        return cards
+    }
+
+    private func placed(_ item: Placement, in layout: WidgetGrid, width: CGFloat, option: WidgetOption?) -> some View {
+        let moving = move?.id == item.id ? move : nil
+        return card(item, in: layout, width: width, option: option)
+            .allowsHitTesting(resize == nil)
+            .overlay(alignment: .bottomTrailing) {
+                if let edge = item.edge {
+                    handle(edge)
+                        .frame(width: metrics.scaled(28), height: metrics.scaled(28))
+                        .accessibilityLabel("Resize card")
+                        .accessibilityAdjustableAction { direction in
+                            widgets.resize(item.id, by: direction == .increment ? 1 : -1)
+                        }
+                }
+            }
+            .overlay(alignment: .trailing) {
+                if let edge = item.edge {
+                    Capsule().fill(.secondary.opacity(editing ? 0.5 : 0.15)).frame(width: 2, height: 24)
+                        .frame(width: metrics.spacing.md, height: 64)
+                        .overlay { handle(edge) }
+                        .offset(x: metrics.spacing.md)
+                }
+            }
+            .onHover { over in
+                if over { hovered = item.id } else if hovered == item.id { hovered = nil }
+            }
+            .background {
+                if moving != nil {
+                    WidgetCardGeometry(metrics: metrics).shape.fill(Color(nsColor: .windowBackgroundColor))
+                }
+            }
+            .shadow(color: .black.opacity(moving == nil ? 0 : 0.2), radius: 6, y: 3)
+            .modifier(CardFrame(item: item, motion: motion, anchor: moving?.anchor, gap: metrics.spacing.md,
+                                settle: settle))
+            .background(alignment: .topLeading) {
+                if moving != nil {
+                    WidgetCardGeometry(metrics: metrics).shape
+                        .fill(Color.accentColor.opacity(0.1))
+                        .overlay(WidgetCardGeometry(metrics: metrics).shape.strokeBorder(.tint, style: StrokeStyle(dash: [4])))
+                        .offset(x: item.frame.minX, y: item.frame.minY)
+                        .allowsHitTesting(false)
+                }
+            }
+            .animation(moving == nil ? settle : nil, value: move?.preview)
+            .zIndex(moving == nil ? 0 : 1)
+    }
+
+    private struct CardFrame: ViewModifier {
+        let item: Placement
+        let motion: Motion
+        let anchor: CGPoint?
+        let gap: CGFloat
+        let settle: Animation?
+
+        func body(content: Content) -> some View {
+            let rect = frame
+            let point = anchor == nil ? CGPoint.zero : motion.point
+            content.frame(width: rect.width, height: rect.height)
+                .offset(x: rect.minX, y: rect.minY)
+                .animation(settle, value: item.frame.width)
+                .offset(x: point.x, y: point.y)
+        }
+
+        private var frame: CGRect {
+            var rect = item.frame
+            if let anchor {
+                rect.origin.x = -anchor.x * rect.width
+                rect.origin.y = -anchor.y * rect.height
+            } else if let edge = item.resizing, item.index >= edge.index {
+                let widths = edge.widths(at: motion.distance)
+                rect.origin.x = widths.prefix(item.index).reduce(0, +) + CGFloat(item.index) * gap
+                rect.size.width = widths[item.index]
+            }
+            return rect
+        }
+    }
+
+    private func reorder(_ item: Placement, in layout: WidgetGrid, width: CGFloat,
+                         drag: WidgetMoveHandle.Drag, released: Bool) {
+        let frame = item.frame
+        let point = CGPoint(x: frame.minX + drag.grab.x + drag.translation.width,
+                            y: frame.minY + drag.grab.y + drag.translation.height)
+        let preview = layout.moving(item.id, to: point, width: width, height: cardHeight, gap: metrics.spacing.md)
+        if released {
+            withAnimation(settle) {
+                endDrag()
+                if removal?.contains(drag.windowPoint) == true {
+                    widgets.toggle(item.id)
+                    if let first = widgets.layout.ids.first { select(first) }
+                } else {
+                    widgets.applyMove(preview)
+                    select(item.id)
+                }
+            }
+        } else {
+            if move == nil { widgets.draggingCard = true }
+            motion.point = point
+            if move?.preview != preview {
+                let anchor = CGPoint(x: drag.grab.x / frame.width, y: drag.grab.y / frame.height)
+                move = Move(id: item.id, preview: preview, anchor: anchor)
+            }
+        }
     }
 
     private var recentFilesKey: String {
@@ -149,33 +263,38 @@ struct WidgetRow: View {
 
     private func handle(_ edge: WidgetLayout.Edge) -> some View {
         WidgetResizeHandle { translation, released in
-            let preview = edge.snapped(at: translation)
             if released {
-                endResize()
-                guard let index = widgets.layout.rows.firstIndex(of: edge.layout) else { return }
-                var next = widgets.layout
-                next.rows[index] = preview
-                widgets.applyWidths(next)
-            } else if preview != resize?.preview {
-                widgets.resizing = true
-                resize = Resize(edge: edge, preview: preview)
+                withAnimation(settle) {
+                    endDrag()
+                    var next = widgets.layout
+                    guard let index = next.rows.firstIndex(of: edge.layout) else { return }
+                    next.rows[index] = edge.snapped(at: translation)
+                    widgets.applyWidths(next)
+                }
+            } else {
+                if resize == nil { widgets.draggingCard = true }
+                motion.distance = translation
+                let preview = edge.snapped(at: translation)
+                if resize?.preview != preview { resize = Resize(edge: edge, preview: preview) }
             }
         }
         .help("Drag to resize")
     }
 
-    private func endResize() {
+    private func endDrag() {
+        move = nil
         resize = nil
-        widgets.resizing = false
+        widgets.draggingCard = false
     }
 
-    private func card(_ slot: WidgetLayout.Slot, row: WidgetLayout, index: Int,
-                      edge: WidgetLayout.Edge?, width: CGFloat) -> some View {
-        let over = resize == nil && hovered == slot.id
-        let dragging = resize?.edge.layout == row && resize?.edge.index == index
-        let grip: Color? = edge == nil ? nil : dragging ? .accentColor : over ? Theme.Colors.textPrimary : nil
+    private func card(_ item: Placement, in layout: WidgetGrid, width: CGFloat, option: WidgetOption?) -> some View {
+        let slot = item.slot
+        let over = resize == nil && move == nil && hovered == slot.id
+        let dragging = resize.map { $0.edge.layout.slots[$0.edge.index].id == slot.id } == true
+        let grip: Color? = item.edge == nil ? nil : dragging ? .accentColor : over ? Theme.Colors.textPrimary : nil
         let current = widgets.page(slot)
-        let option = widgets.options.first { $0.id == slot.id }
+        // A cross-row move changes every share. Keep the existing views alive as they slide.
+        let identity = move == nil ? slot.units : layout.slots.first { $0.id == slot.id }?.units ?? slot.units
         let saved = widgets.turns[slot.id]
         let reset = (saved?.to ?? 0) >= current.pages
         let turn = reset ? nil : saved
@@ -183,22 +302,21 @@ struct WidgetRow: View {
         let position = (turn?.to ?? 0) + 1
         let content = WidgetCard(
             title: option?.title ?? "Unavailable",
-            selected: slot.id == highlight, hovered: over,
-            pages: page.pages, turn: turn, narrow: slot.units == 2, grip: grip,
-            liveWidth: width
+            selected: slot.id == (move?.id ?? highlight), hovered: over,
+            pages: page.pages, turn: turn, grip: grip, units: slot.units
         ) { previous in
             if option?.enabled == true {
                 let visible = previous.map { widgets.page(slot, at: $0) } ?? page
                 visible.render(hints(slot))
                     .environment(\.widgetItemIndex, !editing && slot.id == highlight ? visible.focusIndex : nil)
-                    .id(slot.units)
+                    .id(identity)
                     .transition(.opacity)
             } else {
                 WidgetStatus(text: "Unavailable")
             }
         }
 
-        return interactive(content, slot: slot, row: row, index: index, title: option?.title, page: page)
+        return interactive(content, item: item, in: layout, width: width, title: option?.title, page: page)
             .overlay {
                 if page.pages > 1 {
                     WidgetPager(position: position, pages: page.pages) { step in
@@ -209,32 +327,34 @@ struct WidgetRow: View {
     }
 
     @ViewBuilder
-    private func interactive(_ content: some View, slot: WidgetLayout.Slot, row: WidgetLayout,
-                             index: Int, title: String?, page: WidgetPage) -> some View {
+    private func interactive(_ content: some View, item: Placement, in layout: WidgetGrid,
+                             width: CGFloat, title: String?, page: WidgetPage) -> some View {
+        let slot = item.slot
         if editing {
             content.allowsHitTesting(false).overlay {
-                Color.clear.contentShape(WidgetCardGeometry(metrics: metrics).shape)
-                    .onTapGesture { select(slot.id) }
-                    .contextMenu {
-                        ForEach([-1, 1], id: \.self) { step in
-                            Button(step < 0 ? "Shift Left" : "Shift Right") {
-                                widgets.move(slot.id, by: step)
-                                select(slot.id)
-                            }.disabled(!row.slots.indices.contains(index + step))
-                            Button(step < 0 ? "Narrow Card" : "Widen Card") {
-                                widgets.resize(slot.id, by: step)
-                                select(slot.id)
-                            }.disabled(!row.canResize(slot.id, by: step))
-                        }
-                        Divider()
-                        Button("Card Settings…") { widgets.configure(slot.id) }
-                        Button("Remove Card") {
-                            widgets.toggle(slot.id)
-                            if let first = widgets.layout.ids.first { select(first) }
-                        }
+                WidgetMoveHandle(select: { select(slot.id) }) { drag, released in
+                    reorder(item, in: layout, width: width, drag: drag, released: released)
+                }
+                .contentShape(WidgetCardGeometry(metrics: metrics).shape)
+                .contextMenu {
+                    ForEach([-1, 1], id: \.self) { step in
+                        Button(step < 0 ? "Shift Left" : "Shift Right") {
+                            widgets.move(slot.id, by: step)
+                            select(slot.id)
+                        }.disabled(!item.row.slots.indices.contains(item.index + step))
+                        Button(step < 0 ? "Narrow Card" : "Widen Card") {
+                            widgets.resize(slot.id, by: step)
+                            select(slot.id)
+                        }.disabled(!item.row.canResize(slot.id, by: step))
                     }
-                    .draggable(slot.id) { Text(title ?? "Card").padding() }
-                    .dropDestination(for: String.self) { ids, _ in drop(ids, onto: slot.id) }
+                    Divider()
+                    Button("Card Settings…") { widgets.configure(slot.id) }
+                    Button("Remove Card") {
+                        widgets.toggle(slot.id)
+                        if let first = widgets.layout.ids.first { select(first) }
+                    }
+                }
+                .dropDestination(for: String.self) { ids, _ in drop(ids, onto: slot.id) }
             }
         } else {
             content

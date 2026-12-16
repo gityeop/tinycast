@@ -107,6 +107,17 @@ struct WidgetLayout: Equatable, Sendable {
             CGFloat(stop.slots[index].units - layout.slots[index].units) * unit
         }
 
+        func widths(at translation: CGFloat) -> [CGFloat] {
+            let movement = min(offset(stops.last!), max(offset(stops.first!), translation))
+            let lower = stops.last { offset($0) <= movement }!
+            let upper = stops.first { offset($0) >= movement }!
+            let span = offset(upper) - offset(lower)
+            let fraction = span == 0 ? 0 : (movement - offset(lower)) / span
+            return zip(lower.slots, upper.slots).map { left, right in
+                (CGFloat(left.units) + CGFloat(right.units - left.units) * fraction) * unit
+            }
+        }
+
         func snapped(at translation: CGFloat) -> WidgetLayout {
             stops.min { abs(offset($0) - translation) < abs(offset($1) - translation) }!
         }

@@ -65,7 +65,7 @@ struct WidgetGrid: Equatable, Sendable {
 
     mutating func drop(_ id: String, in destination: Int, onto target: String?) {
         guard rows.indices.contains(destination), target != id else { return }
-        let index = target.flatMap { rows[destination].ids.firstIndex(of: $0) } ?? 0
+        let index = target.flatMap { rows[destination].ids.firstIndex(of: $0) } ?? rows[destination].slots.count
         let source = row(of: id)
         if source == destination {
             rows[destination].move(id, by: index - rows[destination].ids.firstIndex(of: id)!)
@@ -77,6 +77,28 @@ struct WidgetGrid: Equatable, Sendable {
             rows[source].replace(id, with: target)
             rows[destination].replace(target, with: id)
         }
+    }
+
+    // Hit-test against the saved grid so the moving neighbors cannot change the target.
+    func moving(_ id: String, to point: CGPoint, width: CGFloat, height: CGFloat, gap: CGFloat) -> Self {
+        let destination = Int(floor((point.y + gap / 2) / (height + gap)))
+        guard rows.indices.contains(destination), (0...width).contains(point.x) else { return self }
+        let row = rows[destination]
+        let insert = row.slots.count < 4 && destination != self.row(of: id)
+        let widths = row.cardWidths(in: width, gap: gap)
+        var x: CGFloat = 0
+        var target: String?
+        for (slot, size) in zip(row.slots, widths) {
+            let boundary = insert ? x + size / 2 : x + size + gap / 2
+            if point.x < boundary {
+                target = slot.id
+                break
+            }
+            x += size + gap
+        }
+        var preview = self
+        preview.drop(id, in: destination, onto: target)
+        return preview
     }
 
     func canResize(_ id: String, by delta: Int) -> Bool {

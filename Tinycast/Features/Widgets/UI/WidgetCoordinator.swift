@@ -50,7 +50,7 @@ final class WidgetCoordinator {
     }
     private(set) var focusedItemID: String?
     var optionHeld = false
-    var resizing = false
+    var draggingCard = false
     private(set) var turns: [String: WidgetPaging.Turn] = [:]
     private var sessions: [String: ExtensionWidgetSession] = [:]
     @ObservationIgnored private var surfaces: Set<String> = []
@@ -186,6 +186,12 @@ final class WidgetCoordinator {
         turns = [:]
     }
 
+    func applyMove(_ preview: WidgetGrid) {
+        guard preview != layout else { return }
+        layout = preview
+        turns = [:]
+    }
+
     func applyWidths(_ next: WidgetGrid) {
         guard next != layout else { return }
         layout = next
@@ -239,7 +245,7 @@ final class WidgetCoordinator {
     }
 
     func changePage(_ id: String, delta: Int, total: Int) {
-        guard !resizing, total > 1 else { return }
+        guard !draggingCard, total > 1 else { return }
         turns[id] = WidgetPaging.Turn(after: turns[id]?.to ?? 0, step: delta, count: total)
     }
 
@@ -251,7 +257,7 @@ final class WidgetCoordinator {
     }
 
     func handle(_ event: NSEvent, fromMenu: Bool = false, actions: () -> Void) -> Bool {
-        if resizing { return true }
+        if draggingCard { return true }
         let vm = core.palette
         guard visible, !vm.isComposing, fromMenu || !vm.menuOpen,
               !vm.isEditingField, !vm.isControlListOpen else { return false }

@@ -17,9 +17,8 @@ struct WidgetCard<Content: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let pages: Int
     let turn: WidgetPaging.Turn?
-    let narrow: Bool
     let grip: Color?
-    let liveWidth: CGFloat
+    let units: Int
     @ViewBuilder var content: (Int?) -> Content
     @State private var sliding: WidgetPaging.Turn?
 
@@ -47,10 +46,10 @@ struct WidgetCard<Content: View>: View {
         .lineLimit(1)
         .font(.system(size: metrics.scaled(12)))
         .buttonStyle(.plain)
-        .padding(.horizontal, narrow ? metrics.spacing.sm : metrics.spacing.lg)
+        .padding(.horizontal, units == 2 ? metrics.spacing.sm : metrics.spacing.lg)
         .padding(.vertical, metrics.spacing.lg)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.14), value: units)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .frame(width: liveWidth)
         .background(Theme.Colors.cardFill, in: shape)
         .background(selected ? Color.accentColor.opacity(0.12) : hovered ? Theme.Colors.rowHover : Color.clear, in: shape)
         .overlay(shape.strokeBorder(border, lineWidth: selected ? 2 : 1))

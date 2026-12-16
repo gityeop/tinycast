@@ -3,6 +3,7 @@ import SwiftUI
 struct WidgetSettingsView: View {
     @Environment(WidgetCoordinator.self) private var widgets
     @Environment(AppSettings.self) private var settings
+    @State private var removal = WidgetRemovalTarget()
     @State private var selected: String?
     @State private var query = ""
     @State private var city = ""
@@ -29,6 +30,7 @@ struct WidgetSettingsView: View {
                 preview
                 if let selected, widgets.layout.ids.contains(selected) {
                     controls(selected)
+                        .background(removal)
                         .dropDestination(for: String.self) { ids, _ in
                             if let id = ids.first, widgets.layout.ids.contains(id) { add(id) }
                         }
@@ -64,13 +66,11 @@ struct WidgetSettingsView: View {
                 }
             }
             Section {
-                HStack {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField("Search widgets", text: $query).textFieldStyle(.plain)
-                    if !query.isEmpty {
-                        Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
-                            .buttonStyle(.plain).accessibilityLabel("Clear search")
-                    }
+                SettingsFilterField(prompt: "Search widgets…", query: $query)
+                if options.isEmpty {
+                    Text("No matches for “\(query)”.")
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
                 ForEach(options) { option in
                     let added = widgets.layout.ids.contains(option.id)
@@ -112,11 +112,12 @@ struct WidgetSettingsView: View {
                     }
                 }
             } header: {
-                Text("Available cards")
+                Text("Widgets")
             }
             FeatureCommandsSection(owner: .widgets, anchor: .widgetCommands)
         }
         .formStyle(.grouped)
+        .releasesFocusOnOutsideClick()
         .onAppear {
             selected = widgets.layout.ids.first
             city = settings.weatherCity
@@ -133,7 +134,7 @@ struct WidgetSettingsView: View {
     }
 
     private var preview: some View {
-        WidgetRow(editing: true, highlight: selected, select: { id in
+        WidgetRow(editing: true, removal: removal, highlight: selected, select: { id in
             selected = id
             previewFocused = true
         })
@@ -141,10 +142,10 @@ struct WidgetSettingsView: View {
         .focused($previewFocused)
         .focusEffectDisabled()
         .onDeleteCommand {
-            if !widgets.resizing, let selected, widgets.layout.ids.contains(selected) { add(selected) }
+            if !widgets.draggingCard, let selected, widgets.layout.ids.contains(selected) { add(selected) }
         }
         .onKeyPress(phases: .down) { press in
-            if widgets.resizing { return .handled }
+            if widgets.draggingCard { return .handled }
             guard let id = selected, widgets.layout.ids.contains(id) else { return .ignored }
             let flags = press.modifiers.intersection([.command, .shift, .option, .control])
             switch press.key {
