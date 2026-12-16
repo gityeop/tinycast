@@ -15,6 +15,11 @@ The mechanical bar, in one place so it cannot drift. All five pass before a chan
 | A clean build | `xcodebuild … -configuration Debug CODE_SIGNING_ALLOWED=NO`, zero **new** warnings |
 | Docs still true | any doc your change made wrong, fixed in the same commit |
 
+After a Debug build, run `./Scripts/test-widget-rendering.sh /path/to/DerivedData`
+with the same `-derivedDataPath`. The harness links the Debug app library and renders
+sample cards offscreen. At each width in both rows it compares the resize preview
+with the settled content, including AI Limits and the extension widget types.
+
 There is no CI: every item is on you, run locally. CodeRabbit reviews each PR, but it is a reviewer,
 not a gate. Each is expanded below; the manual sweep at the end of this file is the sixth, judged by
 what you touched.

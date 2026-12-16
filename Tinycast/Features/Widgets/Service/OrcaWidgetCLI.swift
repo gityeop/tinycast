@@ -48,6 +48,27 @@ struct OrcaWidgetCLI: Sendable {
         }
     }
 
+    // The CLI's bot list uses bots.roster. Only the desktop's bots.list includes avatars.
+    func profiles(on host: String, app: URL) async throws -> [OrcaBotPicture.Profile] {
+        let helper = app.appending(path: "Contents/Helpers/Orca Agents.app/Contents/MacOS/Orca Agents")
+        let modules = app.appending(path: "Contents/Resources/app.asar.unpacked/out")
+        let read = """
+        const root = process.argv[1];
+        const store = require(root + '/shared/remote-runtime/host-store/runtime-environment-store-execution.js');
+        store.useInlineEnvironmentStoreForCli();
+        const {RuntimeClient} = require(root + '/cli/runtime/client.js');
+        const client = new RuntimeClient(undefined, 3000, null, process.argv[2]);
+        client.call('bots.list').then(({result: {bots}}) => {
+            const profiles = bots.map(({id, avatar, avatarColor}) => ({id, avatar, avatarColor}));
+            process.stdout.write(JSON.stringify(profiles));
+        }).finally(store.closeAdmittedEnvironmentStore);
+        """
+        return try await bounded {
+            let data = try await execute(helper, arguments: ["-e", read, modules.path, host])
+            return try JSONDecoder().decode([OrcaBotPicture.Profile].self, from: data)
+        }
+    }
+
     func focus() async throws {
         _ = try await run(["window", "focus", "main"])
     }
@@ -99,11 +120,15 @@ struct OrcaWidgetCLI: Sendable {
         let status: Int32
     }
 
-    @concurrent private func run(_ arguments: [String]) async throws -> Data {
+    private func run(_ arguments: [String]) async throws -> Data {
+        try await execute(executable, arguments: arguments + ["--json"])
+    }
+
+    @concurrent private func execute(_ executable: URL, arguments: [String]) async throws -> Data {
         try Task.checkCancellation()
         let process = Process()
         process.executableURL = executable
-        process.arguments = arguments + ["--json"]
+        process.arguments = arguments
         process.environment = environment
         process.standardInput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice

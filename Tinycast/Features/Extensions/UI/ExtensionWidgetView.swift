@@ -47,7 +47,7 @@ extension ExtensionWidgetSession {
     }
 }
 
-private struct ExtensionWidgetView: View {
+struct ExtensionWidgetView: View {
     let root: RenderNode
     let entries: [RenderNode]
     let items: [[PopoverMenuItem]]

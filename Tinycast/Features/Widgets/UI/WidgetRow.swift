@@ -300,27 +300,25 @@ struct WidgetRow: View {
         let slot = item.slot
         let over = resize == nil && move == nil && hovered == slot.id
         let dragging = resize.map { $0.layout.slots[$0.index].id == slot.id } == true
-        let grip: Color? = item.edge == nil ? nil : dragging ? .accentColor : over ? Theme.Colors.textPrimary : nil
+        let grip: Color? = item.edge == nil ? nil : dragging ? .accentColor : editing && over ? Theme.Colors.textPrimary : nil
         let current = widgets.page(slot)
         let content = WidgetCard(title: option?.title ?? "Unavailable",
                                  selected: slot.id == (move?.id ?? highlight), hovered: over, grip: grip) {
             if let edge = item.resizing {
                 let sizes = Set(edge.stops.map { $0.slots[item.index].units }).sorted()
-                ZStack {
-                    ForEach(sizes, id: \.self) { units in
-                        let variant = WidgetLayout.Slot(id: slot.id, units: units)
-                        let page = units == slot.units ? current : widgets.page(variant)
-                        face(variant, enabled: option?.enabled == true, current: page)
-                            .overlay {
-                                if page.pages > 1 {
-                                    WidgetPageDots(position: position(slot, page: page), pages: page.pages)
-                                        .frame(height: 2 * WidgetCardGeometry(metrics: metrics).pageInset)
-                                        .padding(.bottom, metrics.spacing.xs / 2)
-                                        .frame(maxHeight: .infinity, alignment: .bottom)
-                                }
+                WidgetResizeLayers(sizes: sizes) { units in
+                    let variant = WidgetLayout.Slot(id: slot.id, units: units)
+                    let page = units == slot.units ? current : widgets.page(variant)
+                    face(variant, enabled: option?.enabled == true, current: page)
+                        .overlay {
+                            if page.pages > 1 {
+                                WidgetPageDots(position: position(slot, page: page), pages: page.pages)
+                                    .frame(height: 2 * WidgetCardGeometry(metrics: metrics).pageInset)
+                                    .padding(.bottom, metrics.spacing.xs / 2)
+                                    .frame(maxHeight: .infinity, alignment: .bottom)
                             }
-                            .modifier(Blend(edge: edge, index: item.index, units: units, motion: motion))
-                    }
+                        }
+                        .modifier(Blend(edge: edge, index: item.index, units: units, motion: motion))
                 }
                 .environment(\.orcaMotionEnabled, false)
                 .transition(.identity)
@@ -457,23 +455,31 @@ private struct WidgetResizeHandle: NSViewRepresentable {
 
     final class Region: NSView {
         var change: ((CGFloat, Bool) -> Void)?
-        private var start: CGFloat?
         override var mouseDownCanMoveWindow: Bool { false }
 
         override func mouseDown(with event: NSEvent) {
-            start = event.locationInWindow.x
-            change?(0, false)
-        }
-
-        override func mouseDragged(with event: NSEvent) {
-            guard let start else { return }
-            change?(event.locationInWindow.x - start, false)
-        }
-
-        override func mouseUp(with event: NSEvent) {
-            guard let start else { return }
-            self.start = nil
-            change?(event.locationInWindow.x - start, true)
+            guard let window, let change else { return }
+            let start = event.locationInWindow.x
+            var dragging = false
+            // Swapping page controls can detach the original hit view before mouse-up.
+            window.trackEvents(
+                matching: [.leftMouseDragged, .leftMouseUp], timeout: NSEvent.foreverDuration,
+                mode: .eventTracking
+            ) { tracked, stop in
+                guard let tracked else {
+                    stop.pointee = true
+                    if dragging { change(0, true) }
+                    return
+                }
+                let distance = tracked.locationInWindow.x - start
+                if tracked.type == .leftMouseUp {
+                    stop.pointee = true
+                    if dragging { change(distance, true) }
+                } else if dragging || abs(distance) >= 1 {
+                    dragging = true
+                    change(distance, false)
+                }
+            }
         }
 
         override func viewWillMove(toWindow newWindow: NSWindow?) {

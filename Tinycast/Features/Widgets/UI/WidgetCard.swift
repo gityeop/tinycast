@@ -48,6 +48,22 @@ struct WidgetCard<Content: View>: View {
     }
 }
 
+// A transparent wide face must never enlarge the narrow face next to it.
+struct WidgetResizeLayers<Face: View>: View {
+    let sizes: [Int]
+    @ViewBuilder let face: (Int) -> Face
+
+    var body: some View {
+        GeometryReader { bounds in
+            ForEach(sizes, id: \.self) { units in
+                face(units)
+                    .frame(width: bounds.size.width, height: bounds.size.height)
+                    .clipped()
+            }
+        }
+    }
+}
+
 struct WidgetCardFace<Content: View>: View {
     @Environment(\.metrics) private var metrics
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

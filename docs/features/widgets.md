@@ -43,8 +43,9 @@ Drag a card to reorder it or drop it into the other row. Dropping onto a full ro
 swaps the two cards in place. In search and Settings the card follows the pointer while other
 cards make room. A dashed outline marks the destination. Releasing outside the grid
 cancels the move, except over the selected card’s controls in Settings, which removes the card.
-With two to four cards, hover and drag the curved bottom-right
-handle or the gap between two cards. Dragging and keyboard resizing both keep the
+With two to four cards, drag the bottom-right corner or the gap between two cards.
+Settings shows the curved grip on hover. In search it appears only while resizing.
+Dragging and keyboard resizing both keep the
 card’s left edge fixed. The next card on the right takes or gives width first. Once
 it reaches its limit, the next card to its right handles the remainder. The edge stops
 when the card or the rest of the row reaches its limit. To resize the last card, drag
@@ -124,8 +125,10 @@ identify working bots on each host.
 For avatars, Oncast matches local CLI IDs to the ID and picture settings in
 `~/.orca/bots/*/bot.json`. It reads mascot images from the installed Orca app at
 runtime and uploaded images from the bot's own `avatar.png`. It uses the name-based
-robot if no image is available. Paired bots use the mascot code supplied by the
-server or a stable default mascot chosen by bot ID. No Orca assets are included in Oncast.
+robot if no image is available. For paired bots, the installed Orca runtime client's
+read-only `bots.list` supplies the mascot code and background color by ID. The regular
+CLI roster omits those fields. Missing images do not hide a bot or assign an unrelated
+mascot. No Orca assets are included in Oncast.
 
 ## Extensions
 

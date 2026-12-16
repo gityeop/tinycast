@@ -65,13 +65,15 @@ final class OrcaWidgetMonitor {
                     try Task.checkCancellation()
                     self?.hosts = hosts
                     self?.publishBots()
+                    let app = OrcaBotPicture.app
                     let assets = OrcaBotPicture.assets
                     await withTaskGroup(of: (String, Snapshot?).self) { group in
                         for host in hosts {
                             group.addTask {
                                 do {
+                                    async let profiles = Self.profiles(cli, host: host, app: app)
                                     let feed = try await cli.bots(on: host)
-                                    let pictures = await OrcaBotPicture.remote(feed.roster, assets: assets)
+                                    let pictures = await OrcaBotPicture.remote(feed.roster, profiles: profiles, assets: assets)
                                     return (host, Snapshot(feed: feed, pictures: pictures))
                                 } catch {
                                     return (host, nil)
@@ -92,6 +94,17 @@ final class OrcaWidgetMonitor {
                 }
                 if !Task.isCancelled { self?.nextRemote = next }
             }
+        }
+    }
+
+    nonisolated private static func profiles(_ cli: OrcaWidgetCLI, host: String,
+                                             app: URL?) async -> [OrcaBotPicture.Profile] {
+        guard let app else { return [] }
+        do {
+            return try await cli.profiles(on: host, app: app)
+        } catch {
+            if !Task.isCancelled { Logger().error("Orca avatars: \(String(describing: error), privacy: .private)") }
+            return []
         }
     }
 
