@@ -43,6 +43,7 @@ struct WidgetSettingsView: View {
                     Text("Add at least two cards to resize. Use ↑ in full search or ↓ in compact search.")
                 }
             }
+            OrcaStudyPicker()
             WidgetDateSettings()
             if widgets.layout.ids.contains("recent") {
                 Section {

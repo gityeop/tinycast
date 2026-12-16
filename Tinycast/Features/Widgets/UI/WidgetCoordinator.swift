@@ -35,6 +35,7 @@ final class WidgetCoordinator {
     var fileRefresh = 0
     let systemMonitor = WidgetSystemMonitor()
     let orca = OrcaWidgetMonitor()
+    var orcaStyle = OrcaWidgetStyle.current
     let weather = WidgetWeather()
     let playback = WidgetPlayback()
     var focusEnd: Date?

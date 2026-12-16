@@ -26,7 +26,8 @@ From the first result press ↑. In compact mode press ↓ instead. Move with �
 On a selected multi-page card, Tab advances and Shift-Tab goes back. The hint appears
 in the action bar or beside compact search. ⇧⌘↑ and ⇧⌘↓ still work. Space toggles playback.
 Swipe left or click the right half of the dot strip to advance. Swipe right or click
-the left half to go back. Orca cards use arrows and a page number in the same strip.
+the left half to go back. Orca cards use arrows and a page number in the same strip
+in Current, and a book mark in A–E.
 Horizontal scrolling works too. Next always slides left,
 including last to first. Previous always slides right. Reduce Motion skips the slide.
 Move with ⌥⌘← or ⌥⌘→ and resize with ⌘− or ⌘+. Use ⌃X to remove a card and ⇧⌘, for settings.
@@ -79,6 +80,12 @@ and Return or Space toggles a choice. ⌘↓ expands compact search directly.
   Refresh via ⌘K or leave the row visible for a five-minute refresh.
 
 ## Orca
+
+Settings → Widgets → Orca Preview switches all three cards between Current and five
+temporary designs for this session. The strip below the switch uses static samples
+so you can compare all three without changing the layout or starting more CLI queries.
+The launcher uses live data and the same item actions in every design. Restarting
+Oncast restores Current.
 
 - Orca Agents counts agents waiting for input or approval, running, and idle. At four
   units or wider, each row shows a workspace and the last request. Select a row to

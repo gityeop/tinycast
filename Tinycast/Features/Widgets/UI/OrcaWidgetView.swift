@@ -4,12 +4,15 @@ struct OrcaWidgetView: View {
     @Environment(\.metrics) private var metrics
     let page: OrcaWidgetPage
     let hints: Int?
+    var style = OrcaWidgetStyle.current
     let open: (Int) -> Void
     @State private var hovered: Int?
 
     var body: some View {
         if !page.status.isEmpty {
             WidgetStatus(text: page.status, loading: page.loading)
+        } else if style != .current {
+            OrcaStudy(page: page, hints: hints, style: style, open: open)
         } else {
             HStack(spacing: metrics.spacing.sm) {
                 if !page.counts.isEmpty {
@@ -94,9 +97,10 @@ extension WidgetCoordinator {
                 self?.openOrca(row.destination)
             }
         }
+        let style = orcaStyle
         return WidgetPage(actions: [open], items: items.map { [$0] }, openFirstItem: !items.isEmpty,
                           pages: view.pages) { hints in
-            AnyView(OrcaWidgetView(page: view, hints: hints) { items[$0].action() })
+            AnyView(OrcaWidgetView(page: view, hints: hints, style: style) { items[$0].action() })
         }
     }
 

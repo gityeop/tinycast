@@ -405,6 +405,19 @@ enum Theme {
     }
 
     enum Colors {
+        enum OrcaStudies {
+            static let press = adaptive(
+                dark: NSColor(srgbRed: 1, green: 0.55, blue: 0.39, alpha: 1),
+                light: NSColor(srgbRed: 0.72, green: 0.16, blue: 0.06, alpha: 1))
+            static let signal = adaptive(
+                dark: NSColor(srgbRed: 0.4, green: 0.93, blue: 0.95, alpha: 1),
+                light: NSColor(srgbRed: 0, green: 0.37, blue: 0.44, alpha: 1))
+            static let paper = Color(red: 1, green: 0.84, blue: 0.51)
+            static let ink = Color(red: 0.15, green: 0.1, blue: 0.16)
+            static let cuts = [Color(red: 0.82, green: 0.74, blue: 1), Color(red: 0.69, green: 0.96, blue: 0.44),
+                               Color(red: 1, green: 0.61, blue: 0.68), Color(red: 0.45, green: 0.85, blue: 1)]
+        }
+
         static let excalidrawCanvas = adaptive(
             dark: NSColor(srgbRed: 18 / 255, green: 18 / 255, blue: 18 / 255, alpha: 1),
             light: .white)

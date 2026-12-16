@@ -4,7 +4,7 @@ struct WidgetPager: View {
     @Environment(\.metrics) private var metrics
     let position: Int
     let pages: Int
-    var numbered = false
+    var orcaStyle: OrcaWidgetStyle?
     let turn: (Int) -> Void
 
     var body: some View {
@@ -14,7 +14,9 @@ struct WidgetPager: View {
         }
         .overlay {
             HStack(spacing: metrics.spacing.xs) {
-                if numbered {
+                if let orcaStyle, orcaStyle != .current {
+                    Image(systemName: "book.pages")
+                } else if orcaStyle == .current {
                     Image(systemName: "chevron.left")
                     Text("\(position) / \(pages)").monospacedDigit()
                     Image(systemName: "chevron.right")
