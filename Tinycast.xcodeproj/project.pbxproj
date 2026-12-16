@@ -50,6 +50,7 @@
 		0C1CACEF014462D3F581CE54 /* EmojiSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B42664C60B760276FBAAD61 /* EmojiSettingsView.swift */; };
 		0CC2291DE8806FDFB478F8A0 /* FileSearchSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90831A25F96F3563BEC60FCC /* FileSearchSurface.swift */; };
 		0CD06036347A6D96B1F7947F /* AppleShortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = A379CB384B76FF70AC72E235 /* AppleShortcut.swift */; };
+		0D077F6CE284256012F5581D /* OrcaBotStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D41936C9DA21ADAEEE04404 /* OrcaBotStrip.swift */; };
 		0D509E0E71CBCBB72EF0BDFE /* CustomWindowSizeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE31A7F41EDA33E7E574F62D /* CustomWindowSizeStore.swift */; };
 		0D8A65A0A7A2188F56D576FF /* Quarantine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4984C964DC144E213DF4F63 /* Quarantine.swift */; };
 		0DD808F80666846F4E74BAD8 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23591B301A183579098AA019 /* OnboardingView.swift */; };
@@ -959,6 +960,7 @@
 		0C3B9645DB2293FA144B5AA2 /* Paster.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Paster.swift; sourceTree = "<group>"; };
 		0C3F123266ED0DA4BC9616B9 /* NoteMarkdownParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteMarkdownParser.swift; sourceTree = "<group>"; };
 		0CFA4726A74C5CCA6E301665 /* DialogChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialogChip.swift; sourceTree = "<group>"; };
+		0D41936C9DA21ADAEEE04404 /* OrcaBotStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrcaBotStrip.swift; sourceTree = "<group>"; };
 		0D4F22647E4E1BA19F0FC520 /* AppVersion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppVersion.swift; sourceTree = "<group>"; };
 		0DD7A98B63B9043D67012E39 /* AIThinkTagDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIThinkTagDecoder.swift; sourceTree = "<group>"; };
 		0DE505A8B3E665C2C1382B48 /* ExecutablePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExecutablePicker.swift; sourceTree = "<group>"; };
@@ -1862,6 +1864,7 @@
 			children = (
 				29376DD1C66805089C1ABEBE /* OrcaStudies */,
 				043F4148D2A0F3C5C0B25A3F /* NativeWidgetPage.swift */,
+				0D41936C9DA21ADAEEE04404 /* OrcaBotStrip.swift */,
 				D0A43D0837E6FA2AEB4D894E /* OrcaWidgetView.swift */,
 				1D49EA6D4CCCE841081C12BB /* WidgetCard.swift */,
 				829E8D96EBB7D0D16C2E939C /* WidgetCoordinator.swift */,
@@ -4592,6 +4595,7 @@
 				19317D6C8A55E3F85BB7AE1F /* OnboardingState.swift in Sources */,
 				0DD808F80666846F4E74BAD8 /* OnboardingView.swift in Sources */,
 				25EF074E9BE4B1229E8AC232 /* OrcaArcade.swift in Sources */,
+				0D077F6CE284256012F5581D /* OrcaBotStrip.swift in Sources */,
 				81465DC066628609CC842CFC /* OrcaConventions.swift in Sources */,
 				EDF9F7D315BA992552093A5A /* OrcaPaper.swift in Sources */,
 				AB5FA7EB2B6C3CF8785AC608 /* OrcaShareViews.swift in Sources */,

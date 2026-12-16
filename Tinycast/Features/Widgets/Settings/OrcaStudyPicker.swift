@@ -67,7 +67,9 @@ struct OrcaStudySample: View {
     let units: Int
 
     var body: some View {
-        let sample = OrcaWidgetPage(content, units: units, page: 0) { $0 == .distantFuture ? "09:30" : "08:15" }
+        let sample = OrcaWidgetPage(content, units: units, page: 0, botIcons: style == .current) {
+            $0 == .distantFuture ? "09:30" : "08:15"
+        }
         WidgetCard(title: "Orca", selected: false, hovered: false, pages: sample.pages, turn: nil,
                    narrow: units == 2, grip: nil, contentWidth: nil, liveWidth: width) { _ in
             OrcaWidgetView(page: sample, hints: nil, style: style) { _ in }
@@ -92,7 +94,7 @@ struct OrcaStudySample: View {
             let items = [("일정", "미팅", "내일 괜찮나요?"), ("디자인", "표지", "어떤 색이죠?"),
                          ("소식", "주간", "발행할까요?"), ("번역", "원고", "영어도 넣을까요?")]
             return .needsYou(items.map {
-                .init(bot: $0.0, title: $0.1, questions: [$0.2], updatedAt: .distantPast, destination: .main)
+                .init(botID: $0.0, bot: $0.0, title: $0.1, questions: [$0.2], updatedAt: .distantPast, destination: .main)
             })
         case .automations:
             return .automations(next: .init(name: "브리핑", time: .distantFuture),

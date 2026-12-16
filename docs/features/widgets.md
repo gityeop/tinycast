@@ -96,9 +96,12 @@ excluding the upcoming schedule. These ratios cover all pages.
 - Orca Agents counts agents waiting for input or approval, running, and idle. At four
   units or wider, each row shows a workspace and the last request. Select a row to
   bring Orca forward and activate its worktree. Folder workspaces open in their own Orca window.
-- Orca Needs You counts items from bots on this Mac. At four units or wider, it lists
-  each question with its bot and item. Selecting a question brings Orca forward and opens its linked chat.
-  Items without a chat open Orca's main window.
+- In Current, Orca Needs You shows one icon and name per local bot awaiting a decision.
+  The newest items come first, with one bot per width unit. The card stays blank when
+  no bot needs you. Each bot's name determines its appearance across launches.
+  Select a bot to open its most recently updated item with a linked chat. If none of its
+  items link to a chat, Oncast opens Orca's main window. A–E and 1–10 keep the item
+  counts and, at four units or wider, the individual questions and their own links.
 - Orca Automations shows the next enabled schedule or one-time reminder in local time
   and up to three recent run statuses. Select a row to focus Orca.
 

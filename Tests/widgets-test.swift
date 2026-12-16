@@ -99,17 +99,41 @@ enum WidgetTests {
         ]}}
         """#
         let items = try OrcaWidget.decode(OrcaWidget.Inbox.self, from: Data(response.utf8)).requests
-        let compact = OrcaWidgetPage(.needsYou(items), units: 3, page: 0) { _ in "" }
+        let compact = OrcaWidgetPage(.needsYou(items), units: 3, page: 0, botIcons: false) { _ in "" }
         precondition(compact.counts.first?.value == 3 && compact.rows.isEmpty)
         precondition(compact.share?.fraction == 2.0 / 3)
-        let empty = OrcaWidgetPage(.needsYou([]), units: 2, page: 0) { _ in "" }
+        let empty = OrcaWidgetPage(.needsYou([]), units: 2, page: 0, botIcons: false) { _ in "" }
         precondition(empty.share?.fraction == 0)
-        let wide = OrcaWidgetPage(.needsYou(items), units: 8, page: 0) { _ in "" }
+        let wide = OrcaWidgetPage(.needsYou(items), units: 8, page: 0, botIcons: false) { _ in "" }
         precondition(wide.rows.map(\.title) == ["When?", "Where?", "Today?", "Call"])
         let chat = ["bot", "chats", "open", "chat:one", "--bot", "local", "--focus", "--environment", "local"]
         let focus = ["window", "focus", "main"]
         precondition(wide.rows[1].destination.commands == [focus, chat])
         precondition(wide.rows.last?.destination.commands == [focus])
+        let icons = OrcaWidgetPage(.needsYou(items), units: 2, page: 0) { _ in "" }
+        precondition(icons.showsBots && icons.rows.map(\.title) == ["일정"])
+        precondition(icons.rows[0].destination.commands == [focus, chat])
+        checkBotIcons()
+    }
+
+    private static func checkBotIcons() {
+        let empty = OrcaWidgetPage(.needsYou([]), units: 4, page: 0) { _ in "" }
+        precondition(empty.showsBots && empty.rows.isEmpty && empty.status.isEmpty && empty.pages == 1)
+        func item(_ id: String, _ destination: OrcaWidget.Destination) -> OrcaWidget.Item {
+            .init(botID: id, bot: id == "second" ? "first" : id, title: "Test", questions: [],
+                  updatedAt: .distantPast, destination: destination)
+        }
+        let target = OrcaWidget.Destination.chat(bot: "first", id: "chat:newest")
+        let items = [item("first", .main), item("second", .main), item("third", .main),
+                     item("first", target), item("first", .chat(bot: "first", id: "chat:older"))]
+        let more = (4...15).map { item(String($0), .main) }
+        for units in [2, 3, 4, 5, 6, 8, 9, 12] {
+            let icons = OrcaWidgetPage(.needsYou(items + more), units: units, page: 3) { _ in "" }
+            precondition(icons.rows.count == units && icons.pages == 1)
+            precondition(icons.rows.prefix(2).map(\.title) == ["first", "first"])
+            precondition(icons.rows[0].destination == target && icons.rows[1].destination == .main)
+            precondition(icons.rows.allSatisfy { $0.detail.isEmpty && $0.hint.isEmpty })
+        }
     }
 
     private static func checkOrcaAutomations() throws {

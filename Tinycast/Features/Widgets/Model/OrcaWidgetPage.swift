@@ -25,6 +25,7 @@ struct OrcaWidgetPage {
     }
 
     let compact: Bool
+    var showsBots = false
     var share: Share?
     var counts: [Count] = []
     var rows: [Row] = []
@@ -32,7 +33,7 @@ struct OrcaWidgetPage {
     var status = ""
     var loading = false
 
-    init(_ content: OrcaWidget.Content?, units: Int, page: Int, formatTime: (Date) -> String) {
+    init(_ content: OrcaWidget.Content?, units: Int, page: Int, botIcons: Bool = true, formatTime: (Date) -> String) {
         compact = units < 4
         switch content {
         case .agents(let agents):
@@ -47,6 +48,11 @@ struct OrcaWidgetPage {
                     destination: $0.destination)
             }
         case .needsYou(let items):
+            if botIcons {
+                showsBots = true
+                rows = Self.botRows(items, limit: units)
+                return
+            }
             counts = [Count(symbol: "questionmark.bubble", label: "Needs you", value: items.count)]
             share = Share(total: counts[0], part: Count(symbol: "questionmark", label: "With questions",
                                                        value: items.count { !$0.questions.isEmpty }))
@@ -78,6 +84,21 @@ struct OrcaWidgetPage {
         let capacity = units >= 8 ? 4 : 2
         pages = max(1, (rows.count + capacity - 1) / capacity)
         rows = Array(rows.dropFirst(min(page, pages - 1) * capacity).prefix(capacity))
+    }
+
+    private static func botRows(_ items: [OrcaWidget.Item], limit: Int) -> [Row] {
+        // The inbox is newest first. Prefer a linked chat even if the newest item has none.
+        var positions: [String: Int] = [:]
+        var rows: [Row] = []
+        for item in items {
+            if let index = positions[item.botID] {
+                if case .main = rows[index].destination { rows[index].destination = item.destination }
+            } else if rows.count < limit {
+                positions[item.botID] = rows.count
+                rows.append(Row(symbol: "", title: item.bot, detail: "", destination: item.destination))
+            }
+        }
+        return rows
     }
 }
 

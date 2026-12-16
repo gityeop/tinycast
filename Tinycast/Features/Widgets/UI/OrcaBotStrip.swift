@@ -1,0 +1,107 @@
+import SwiftUI
+
+struct OrcaBotStrip: View {
+    @Environment(\.metrics) private var metrics
+    let rows: [OrcaWidgetPage.Row]
+    let open: (Int) -> Void
+    @State private var hovered: Int?
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(rows.indices, id: \.self) { index in
+                let name = rows[index].title
+                Button { open(index) } label: {
+                    VStack(spacing: metrics.spacing.xs) {
+                        BotAvatar(name: name)
+                            .frame(height: metrics.scaled(46))
+                        Text(name)
+                            .font(.system(size: metrics.scaled(11), weight: .medium))
+                            .minimumScaleFactor(0.85)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, metrics.spacing.xxs)
+                    .frame(maxWidth: metrics.scaled(74), maxHeight: .infinity)
+                    .background(hovered == index ? Theme.Colors.controlHover : Color.clear,
+                                in: RoundedRectangle(cornerRadius: metrics.radius.menu))
+                    .contentShape(Rectangle())
+                }
+                .accessibilityLabel(name)
+                .help(name)
+                .onHover { over in
+                    if over { hovered = index } else if hovered == index { hovered = nil }
+                }
+            }
+        }
+    }
+}
+
+private struct BotAvatar: View {
+    typealias Palette = Theme.Colors.BotAvatar
+    let name: String
+
+    var body: some View {
+        // Swift's hashValue varies by process, so the same name gets a stable FNV-1a seed.
+        let seed = name.precomposedStringWithCanonicalMapping.utf8.reduce(UInt64(0xcbf29ce484222325)) {
+            ($0 ^ UInt64($1)) &* 0x100000001b3
+        }
+        let hue = Palette.hues[Int(seed % UInt64(Palette.hues.count))]
+        let shell = Palette.shell(hue)
+        return Canvas { context, size in
+            let unit = min(size.width, size.height) / 48
+            context.translateBy(x: (size.width - 48 * unit) / 2, y: (size.height - 48 * unit) / 2)
+            context.scaleBy(x: unit, y: unit)
+            let paint = GraphicsContext.Shading.linearGradient(shell, startPoint: .init(x: 16, y: 8),
+                                                               endPoint: .init(x: 27, y: 46))
+            let ink = GraphicsContext.Shading.color(Palette.visor)
+            let gloss = GraphicsContext.Shading.color(.white.opacity(0.55))
+            let white = GraphicsContext.Shading.color(.white)
+            func box(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, _ radius: CGFloat) -> Path {
+                Path(roundedRect: CGRect(x: x, y: y, width: width, height: height), cornerRadius: radius, style: .continuous)
+            }
+
+            switch (seed >> 26) & 3 {
+            case 0:
+                context.fill(box(22.5, 6, 3, 9, 1.5), with: paint)
+                context.fill(box(20, 1, 8, 8, 4), with: paint)
+                context.fill(box(22, 2, 4, 2, 1), with: gloss)
+            case 1:
+                context.fill(box(0, 20, 48, 15, 6), with: paint)
+                context.stroke(box(6, 5, 36, 36, 17), with: paint, lineWidth: 3)
+            case 2:
+                var ears = Path()
+                ears.addLines([.init(x: 5, y: 23), .init(x: 7, y: 5), .init(x: 20, y: 14),
+                               .init(x: 28, y: 14), .init(x: 41, y: 5), .init(x: 43, y: 23)])
+                ears.closeSubpath()
+                context.fill(ears, with: paint)
+                context.stroke(ears, with: paint, style: StrokeStyle(lineWidth: 3, lineJoin: .round))
+            default:
+                for x: CGFloat in [4, 30] {
+                    context.fill(box(x, 5, 14, 15, 7), with: paint)
+                    context.fill(box(x + 3, 8, 8, 9, 4), with: .color(Palette.visor.opacity(0.28)))
+                }
+            }
+
+            let radius: CGFloat = (seed >> 12) & 1 == 0 ? 13 : 19
+            let body = box(3, 10, 42, 34, radius)
+            context.fill(body, with: paint)
+            context.stroke(body, with: .color(Palette.visor.opacity(0.14)), lineWidth: 0.75)
+            context.fill(box(17, 11, 14, 1.5, 1), with: gloss)
+            context.fill(box(7, 17, 34, 21, 10), with: ink)
+            context.fill(box(12, 18, 24, 2, 1), with: .color(.white.opacity(0.13)))
+
+            for x: CGFloat in [17, 31] {
+                switch (seed >> 33) & 3 {
+                case 0: context.fill(box(x - 2, 23, 4, 9, 2), with: white)
+                case 1:
+                    var smile = Path()
+                    smile.move(to: .init(x: x - 3, y: 29))
+                    smile.addQuadCurve(to: .init(x: x + 3, y: 29), control: .init(x: x, y: 22))
+                    context.stroke(smile, with: white, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                case 3 where x > 24: context.fill(box(x - 3.5, 26, 7, 3, 1.5), with: white)
+                default: context.fill(box(x - 2.5, 24, 5, 7, 2.5), with: white)
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}

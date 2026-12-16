@@ -93,6 +93,7 @@ enum OrcaWidget: String, CaseIterable, Sendable {
     }
 
     struct Item: Sendable {
+        let botID: String
         let bot: String
         let title: String
         let questions: [String]
@@ -126,7 +127,7 @@ enum OrcaWidget: String, CaseIterable, Sendable {
 
         var requests: [Item] {
             items.map { entry in
-                Item(bot: botName, title: entry.title, questions: entry.question?.lines ?? [],
+                Item(botID: botId, bot: botName, title: entry.title, questions: entry.question?.lines ?? [],
                      updatedAt: entry.updatedAt, destination: entry.chat.map { .chat(bot: botId, id: $0.id) } ?? .main)
             }
         }
