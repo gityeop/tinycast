@@ -13,12 +13,19 @@ struct WidgetOption: Identifiable {
 struct WidgetPage {
     var actions: [PopoverMenuItem] = []
     var items: [[PopoverMenuItem]] = []
+    var focusIDs: [String] = []
+    var focusedItemID: String?
     var openFirstItem = false
     var pages = 1
     var playback: (() -> Void)?
     let render: (_ hints: Int?) -> AnyView
 
+    var focusIndex: Int? {
+        focusedItemID.flatMap { focusIDs.firstIndex(of: $0) } ?? focusIDs.indices.first
+    }
+
     var menu: [PopoverMenuItem] {
+        if let focusIndex, let item = items[focusIndex].first { return [item] + actions }
         if openFirstItem, let first = items.first?.first {
             return [.init(title: "Open First Item", systemImage: "arrow.up.right", action: first.action)] + actions
         }
@@ -34,12 +41,17 @@ final class WidgetCoordinator {
     let recentFiles = WidgetRecentFiles()
     var fileRefresh = 0
     let systemMonitor = WidgetSystemMonitor()
+    let orca = OrcaWidgetMonitor()
     let weather = WidgetWeather()
     let playback = WidgetPlayback()
     var focusEnd: Date?
-    var selected: String?
+    var selected: String? {
+        didSet { if oldValue != selected { focusedItemID = nil } }
+    }
+    private(set) var focusedItemID: String?
     var optionHeld = false
-    var resizing = false
+    var draggingCard = false
+    var launcherMoving = false
     private(set) var turns: [String: WidgetPaging.Turn] = [:]
     private var sessions: [String: ExtensionWidgetSession] = [:]
     @ObservationIgnored private var surfaces: Set<String> = []
@@ -47,9 +59,29 @@ final class WidgetCoordinator {
 
     init(core: AppCore) { self.core = core }
 
-    var layout: WidgetLayout {
-        get { WidgetLayout(settings.widgetLayout)! }
-        set { settings.widgetLayout = newValue.records }
+    var layout: WidgetGrid {
+        get {
+            let first = WidgetLayout(settings.widgetLayout)!
+            guard settings.widgetTwoRows else { return WidgetGrid(rows: [first]) }
+            if settings.widgetDoubleLayout.isEmpty { return WidgetGrid.split(first) }
+            return WidgetGrid(rows: settings.widgetDoubleLayout.map { WidgetLayout($0)! })
+        }
+        set {
+            if settings.widgetTwoRows {
+                settings.widgetDoubleLayout = newValue.records
+            } else {
+                settings.widgetLayout = newValue.rows[0].records
+            }
+        }
+    }
+
+    func setTwoRows(_ enabled: Bool) {
+        if enabled && settings.widgetDoubleLayout.isEmpty {
+            settings.widgetDoubleLayout = WidgetGrid.split(WidgetLayout(settings.widgetLayout)!).records
+        }
+        settings.widgetTwoRows = enabled
+        selected = nil
+        turns = [:]
     }
 
     var extensions: [ExtensionWidget] {
@@ -62,6 +94,7 @@ final class WidgetCoordinator {
         [
             WidgetOption(id: "recent", title: "Recent Files", symbol: "doc.on.doc"),
             WidgetOption(id: "system", title: "System", symbol: "cpu"),
+            WidgetOption(id: OrcaWidget.id, title: "Orca Bots", symbol: "questionmark.bubble"),
             WidgetOption(id: "clock", title: "Local Time", symbol: "clock"),
             WidgetOption(id: "world", title: "World Clock", symbol: "globe"),
             WidgetOption(id: "countdown", title: "Countdown", symbol: "calendar.badge.clock"),
@@ -85,15 +118,16 @@ final class WidgetCoordinator {
         }
     }
 
-    var available: WidgetLayout {
+    var available: WidgetGrid {
         layout.available(in: Set(options.filter(\.enabled).map(\.id)))
     }
 
-    var visible: Bool {
-        let vm = core.palette
-        return vm.mode == .launcher && vm.query.isEmpty && !vm.isComposing
-            && !settings.widgetsHidden && !settings.widgetLayout.isEmpty && !available.slots.isEmpty
+    var visibleRows: Int {
+        guard core.palette.mode == .launcher, !settings.widgetsHidden, settings.hasWidgets else { return 0 }
+        return launcherMoving ? layout.rows.count : available.rows.count
     }
+
+    var visible: Bool { visibleRows > 0 }
 
     func loadNotes() async {
         guard settings.notesEnabled else { return }
@@ -102,6 +136,7 @@ final class WidgetCoordinator {
 
     func updateSessions(surface: String, visible: Bool) {
         if visible { surfaces.insert(surface) } else { surfaces.remove(surface) }
+        orca.show(!surfaces.isEmpty && layout.ids.contains(OrcaWidget.id))
         let active = surfaces.isEmpty ? [] : extensions.filter { layout.ids.contains($0.id) }
         for (id, session) in sessions where !active.contains(session.widget) {
             session.stop()
@@ -145,7 +180,20 @@ final class WidgetCoordinator {
         applyWidths(next)
     }
 
-    func applyWidths(_ next: WidgetLayout) {
+    func drop(_ id: String, in row: Int, onto target: String?) {
+        let adding = !layout.ids.contains(id)
+        layout.drop(id, in: row, onto: target)
+        if adding && layout.ids.contains(id) { settings.widgetsHidden = false }
+        turns = [:]
+    }
+
+    func applyMove(_ preview: WidgetGrid) {
+        guard preview != layout else { return }
+        layout = preview
+        turns = [:]
+    }
+
+    func applyWidths(_ next: WidgetGrid) {
         guard next != layout else { return }
         layout = next
         turns = turns.filter { id, turn in
@@ -191,52 +239,72 @@ final class WidgetCoordinator {
         }
         items.append(.init(title: "Card Settings", systemImage: "slider.horizontal.3",
                            startsSection: true, shortcut: "⇧⌘,") { self.configure(id) })
-        items.append(.init(title: "Edit Widget Row", systemImage: "rectangle.3.group") { self.configure("") })
-        items.append(.init(title: "Hide Row", systemImage: "eye.slash") { self.settings.widgetsHidden = true })
+        items.append(.init(title: "Edit Widgets", systemImage: "rectangle.3.group") { self.configure("") })
+        items.append(.init(title: "Hide Widgets", systemImage: "eye.slash") { self.settings.widgetsHidden = true })
         items.append(.init(title: "Remove Card", systemImage: "minus.circle", shortcut: "⌃X") { self.toggle(id) })
         return PopoverMenuContent(header: title, items: items)
     }
 
     func changePage(_ id: String, delta: Int, total: Int) {
-        guard !resizing, total > 1 else { return }
+        guard !draggingCard, total > 1 else { return }
         turns[id] = WidgetPaging.Turn(after: turns[id]?.to ?? 0, step: delta, count: total)
     }
 
+    private func focus(_ id: String?, in grid: WidgetGrid, trailing: Bool = false) {
+        selected = id
+        guard let slot = grid.slots.first(where: { $0.id == id }) else { return }
+        let ids = page(slot).focusIDs
+        focusedItemID = trailing ? ids.last : ids.first
+    }
+
     func handle(_ event: NSEvent, fromMenu: Bool = false, actions: () -> Void) -> Bool {
-        if resizing { return true }
+        if draggingCard { return true }
         let vm = core.palette
-        guard visible, fromMenu || !vm.menuOpen, !vm.isEditingField, !vm.isControlListOpen else { return false }
+        guard visible, !vm.isComposing, fromMenu || !vm.menuOpen,
+              !vm.isEditingField, !vm.isControlListOpen else { return false }
         let flags = event.modifierFlags.intersection([.option, .command, .control, .shift])
         guard !fromMenu || flags.contains(.command) || flags.contains(.control) else { return false }
         let key = Int(event.keyCode)
         let collapsed = core.paletteCoordinator.paletteIsCollapsed
-        let slots = available.slots
+        let grid = available
         let position = FavoriteSlots.index(forKeyCode: event.keyCode)
         if flags == [.command, .option], let index = position {
-            let items = slots.flatMap { page($0).items }
+            let items = grid.slots.flatMap { page($0).items }
             guard items.indices.contains(index) else { return false }
             items[index].first?.action()
             return true
         }
-        guard let id = selected, let index = slots.firstIndex(where: { $0.id == id }) else {
+        guard let id = selected, let slot = grid.slots.first(where: { $0.id == id }) else {
             if flags.isEmpty && ((key == kVK_UpArrow && !collapsed && vm.selection == 0)
                 || (key == kVK_DownArrow && collapsed)) {
-                selected = slots.first?.id
+                let entry = collapsed ? grid.rows.first : grid.rows.last
+                if let first = entry?.slots.first { focus(first.id, in: grid) }
                 return true
             }
             return false
         }
-        let card = page(slots[index])
+        let card = page(slot)
         switch (flags, key) {
         case ([], kVK_LeftArrow), ([], kVK_RightArrow):
             let delta = key == kVK_LeftArrow ? -1 : 1
-            selected = slots[(index + slots.count + delta) % slots.count].id
+            if let item = card.focusIndex, card.focusIDs.indices.contains(item + delta) {
+                focusedItemID = card.focusIDs[item + delta]
+            } else {
+                focus(grid.horizontal(from: id, step: delta), in: grid, trailing: delta < 0)
+            }
         case ([], kVK_DownArrow), (.command, kVK_DownArrow):
+            if flags.isEmpty, let below = grid.vertical(from: id, step: 1) {
+                focus(below, in: grid)
+            } else {
+                selected = nil
+                vm.selection = 0
+                if collapsed { core.paletteCoordinator.expandFromCompact() }
+            }
+        case ([], kVK_UpArrow):
+            focus(grid.vertical(from: id, step: -1), in: grid)
+        case ([], kVK_Escape):
             selected = nil
-            vm.selection = 0
-            if collapsed { core.paletteCoordinator.expandFromCompact() }
-        case ([], kVK_UpArrow), ([], kVK_Escape):
-            selected = nil
+            core.paletteCoordinator.hidePalette()
         case ([], kVK_Return), ([], kVK_ANSI_KeypadEnter): card.menu.first?.action()
         case ([], kVK_Space) where card.playback != nil: card.playback?()
         case (.command, kVK_ANSI_K): actions()

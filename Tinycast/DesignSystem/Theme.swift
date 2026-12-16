@@ -405,6 +405,21 @@ enum Theme {
     }
 
     enum Colors {
+        enum BotAvatar {
+            static let visor = Color(red: 0.08, green: 0.1, blue: 0.19)
+            static let hues: [Double] = [0.56, 0.45, 0.07, 0.62, 0.105, 0.94, 0.73, 0.26]
+
+            static func shell(_ hue: Double) -> Gradient {
+                Gradient(colors: [Color(hue: hue, saturation: 0.31, brightness: 1),
+                                  Color(hue: hue, saturation: 0.58, brightness: 0.97),
+                                  Color(hue: hue, saturation: 0.74, brightness: 0.81)])
+            }
+        }
+
+        static let orcaWorking = adaptive(
+            dark: NSColor(srgbRed: 0.4, green: 0.93, blue: 0.95, alpha: 1),
+            light: NSColor(srgbRed: 0, green: 0.37, blue: 0.44, alpha: 1))
+
         static let excalidrawCanvas = adaptive(
             dark: NSColor(srgbRed: 18 / 255, green: 18 / 255, blue: 18 / 255, alpha: 1),
             light: .white)

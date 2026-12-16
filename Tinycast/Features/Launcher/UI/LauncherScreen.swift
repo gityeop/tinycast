@@ -475,6 +475,8 @@ struct LauncherScreen: PaletteScreen {
             onDropped: { core.paletteCoordinator.dragLanded() },
             fallbacks: fallbackSection
         )
+        // Results can pass under the floating bars, but would show through the cards.
+        .mask { Rectangle().ignoresSafeArea(edges: core.widgets.visible ? .bottom : .vertical) }
     }
 
     /// Nil when nothing is typed, which is the one state the section has no input for.

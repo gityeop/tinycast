@@ -238,6 +238,15 @@ final class AppSettings {
     var widgetLayout: [String] {
         didSet { defaults.set(widgetLayout, forKey: Key.widgetLayout.rawValue) }
     }
+    var widgetTwoRows: Bool {
+        didSet { defaults.set(widgetTwoRows, forKey: Key.widgetTwoRows.rawValue) }
+    }
+    var widgetDoubleLayout: [[String]] {
+        didSet { defaults.set(widgetDoubleLayout, forKey: Key.widgetDoubleLayout.rawValue) }
+    }
+    var hasWidgets: Bool {
+        widgetTwoRows && !widgetDoubleLayout.isEmpty ? widgetDoubleLayout.contains { !$0.isEmpty } : !widgetLayout.isEmpty
+    }
     var widgetsHidden: Bool {
         didSet { defaults.set(widgetsHidden, forKey: Key.widgetsHidden.rawValue) }
     }
@@ -664,7 +673,10 @@ final class AppSettings {
         widgetDownloadsEnabled = defaults.bool(forKey: Key.widgetDownloadsEnabled.rawValue)
         worldClockCities = defaults.stringArray(forKey: Key.worldClockCities.rawValue) ?? WidgetCities.initial
         countdownDates = defaults.stringArray(forKey: Key.countdownDates.rawValue) ?? []
-        widgetLayout = defaults.stringArray(forKey: Key.widgetLayout.rawValue) ?? []
+        widgetLayout = defaults.stringArray(forKey: Key.widgetLayout.rawValue).flatMap { WidgetLayout($0)?.records } ?? []
+        widgetTwoRows = defaults.bool(forKey: Key.widgetTwoRows.rawValue)
+        widgetDoubleLayout = (defaults.array(forKey: Key.widgetDoubleLayout.rawValue) as? [[String]])
+            .flatMap(WidgetGrid.doubleRecords) ?? []
         widgetsHidden = defaults.bool(forKey: Key.widgetsHidden.rawValue)
         weatherCity = defaults.string(forKey: Key.weatherCity.rawValue) ?? ""
         weatherFahrenheit = defaults.bool(forKey: Key.weatherFahrenheit.rawValue)

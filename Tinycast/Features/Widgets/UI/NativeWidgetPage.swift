@@ -7,6 +7,7 @@ extension WidgetCoordinator {
             .init(title: id.name, systemImage: "arrow.up.right") { core.launcherCoordinator.runCommand(id, reveal: true) }
         }
         switch slot.id {
+        case OrcaWidget.id: return orcaPage(units: slot.units)
         case "recent": return recentPage(slot, page: page)
         case "system":
             let layout = WidgetSystem.Layout(units: slot.units, page: page)

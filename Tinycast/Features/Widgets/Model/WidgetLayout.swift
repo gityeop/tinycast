@@ -22,11 +22,31 @@ struct WidgetLayout: Equatable, Sendable {
         guard let sizes = Self.sizes[slots.count], Set(ids).count == slots.count,
             slots.allSatisfy({ sizes.contains($0.units) }),
             slots.isEmpty || slots.reduce(0, { $0 + $1.units }) == 12 else { return nil }
+        slots.removeAll { $0.id == "orca-agents" || $0.id == "orca-automations" }
+        if slots.count != records.count { redistributeWidths() }
     }
 
     private static let sizes = [
         0: [], 1: [12], 2: [3, 4, 6, 8, 9], 3: [3, 4, 5, 6], 4: [2, 3, 4]
     ]
+
+    // Keep each surviving card near its previous share, reserving legal widths for the rest.
+    private mutating func redistributeWidths() {
+        let sizes = Self.sizes[slots.count]!
+        var remaining = 12
+        var total = slots.reduce(0) { $0 + $1.units }
+        for index in slots.indices {
+            let after = slots.count - index - 1
+            let units = slots[index].units
+            let target = Double(remaining * units) / Double(total)
+            let rest = (after * sizes.first!)...(after * sizes.last!)
+            let choices = sizes.filter { rest.contains(remaining - $0) }
+            let width = choices.min { abs(Double($0) - target) < abs(Double($1) - target) }!
+            slots[index].units = width
+            remaining -= width
+            total -= units
+        }
+    }
 
     func available(in enabled: Set<String>) -> Self {
         var row = self
@@ -70,6 +90,11 @@ struct WidgetLayout: Equatable, Sendable {
         slots.insert(slot, at: i + delta)
     }
 
+    mutating func replace(_ id: String, with other: String) {
+        guard let index = ids.firstIndex(of: id) else { return }
+        slots[index] = Slot(id: other, units: slots[index].units)
+    }
+
     var hasAdjustableWidths: Bool { slots.count >= 2 }
 
     struct Edge {
@@ -82,22 +107,32 @@ struct WidgetLayout: Equatable, Sendable {
             CGFloat(stop.slots[index].units - layout.slots[index].units) * unit
         }
 
-        func widths(from original: [CGFloat], translation: CGFloat) -> [CGFloat] {
+        func widths(at translation: CGFloat) -> [CGFloat] {
             let movement = min(offset(stops.last!), max(offset(stops.first!), translation))
             let lower = stops.last { offset($0) <= movement }!
             let upper = stops.first { offset($0) >= movement }!
             let span = offset(upper) - offset(lower)
             let fraction = span == 0 ? 0 : (movement - offset(lower)) / span
-            var widths = original
-            for i in index..<widths.count {
-                let base = lower.slots[i].units
-                let change = CGFloat(upper.slots[i].units - base) * fraction
-                widths[i] += (CGFloat(base - layout.slots[i].units) + change) * unit
+            return zip(lower.slots, upper.slots).map { left, right in
+                (CGFloat(left.units) + CGFloat(right.units - left.units) * fraction) * unit
             }
-            return widths
         }
 
-        func released(at translation: CGFloat) -> WidgetLayout {
+        // Blend only the two neighboring layouts, with no animation tail behind the grip.
+        func opacity(of units: Int, at slot: Int, translation: CGFloat, reduceMotion: Bool) -> Double {
+            if reduceMotion { return snapped(at: translation).slots[slot].units == units ? 1 : 0 }
+            let lower = stops.last { offset($0) <= translation } ?? stops.first!
+            let upper = stops.first { offset($0) >= translation } ?? stops.last!
+            let from = lower.slots[slot].units
+            let to = upper.slots[slot].units
+            if from == to { return units == from ? 1 : 0 }
+            let fraction = (translation - offset(lower)) / (offset(upper) - offset(lower))
+            let t = min(1, max(0, (fraction - 0.35) / 0.3))
+            let mix = t * t * (3 - 2 * t)
+            return units == to ? mix : units == from ? 1 - mix : 0
+        }
+
+        func snapped(at translation: CGFloat) -> WidgetLayout {
             stops.min { abs(offset($0) - translation) < abs(offset($1) - translation) }!
         }
     }

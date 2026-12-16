@@ -292,7 +292,7 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
         let current = CGPoint(x: panel.frame.minX, y: panel.frame.maxY)
         let candidate = PalettePlacement.snapped(
             current, home: home, visibleFrame: screen.visibleFrame,
-            expandedHeight: metrics.size.panelHeight,
+            expandedHeight: expandedHeight,
             within: Theme.Size.paletteSnapDistance, previous: nil, speed: 0)
         // Mere proximity must not latch a fast drag before its first move.
         let pixel = 1 / screen.backingScaleFactor
@@ -341,7 +341,7 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
         }
         let snap = PalettePlacement.snapped(
             moved, home: session.home, visibleFrame: session.visibleFrame,
-            expandedHeight: metrics.size.panelHeight, within: Theme.Size.paletteSnapDistance,
+            expandedHeight: expandedHeight, within: Theme.Size.paletteSnapDistance,
             previous: session.snap, speed: speed)
         let enteredVertical = snap.centeredX && !session.snap.centeredX
         let enteredHome = snap.height == .home && session.snap.height != .home
@@ -488,14 +488,18 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
         positionPanel(panel, collapsed: core.paletteCoordinator.paletteIsCollapsed)
     }
 
+    private var expandedHeight: CGFloat {
+        metrics.size.panelHeight + WidgetRow.extraHeight(metrics, rows: core.widgets.visibleRows)
+    }
+
     /// Size to height and place against the session anchor, so the list grows downward.
     private func positionPanel(_ panel: NSPanel, collapsed: Bool) {
         guard let anchor = resolveAnchor() else { return }
         let size = metrics.size
         let compactHeight = core.widgets.visible
-            ? size.headerHeight + size.headerPadding + WidgetRow.height(metrics)
+            ? size.headerHeight + size.headerPadding + WidgetRow.height(metrics, rows: core.widgets.visibleRows)
             : size.compactHeight
-        let height = collapsed ? compactHeight : size.panelHeight
+        let height = collapsed ? compactHeight : expandedHeight
         let frame = NSRect(
             x: anchor.x, y: anchor.y - height, width: size.panelWidth, height: height)
         panel.setFrame(frame, display: true)
@@ -523,7 +527,7 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
             ? CGPoint(
                 x: defaultAnchor(on: screen).x,
                 y: PalettePlacement.expandedCenterY(
-                    in: screen.visibleFrame, expandedHeight: metrics.size.panelHeight))
+                    in: screen.visibleFrame, expandedHeight: expandedHeight))
             : stored
         return PalettePlacement.restored(
             position,

@@ -406,7 +406,11 @@ struct RootPaletteView: View {
                 widgets.selected = nil
                 if menuOpen { closeMenus() }
             })
+            .onChange(of: vm.isComposing) {
+                if vm.isComposing { widgets.selected = nil }
+            }
             .onChange(of: vm.query) {
+                widgets.selected = nil
                 if vm.collapseQueryLineBreaks() { return }
                 land(restoringNavigation: true)
                 if vm.mode == .fileSearch { fileSearch.search(vm.query, filter: vm.fileSearchFilter) }
@@ -1534,8 +1538,8 @@ struct RootPaletteView: View {
                     .padding(.horizontal, metrics.spacing.md)
             }
         }
-        .onChange(of: widgets.visible) {
-            if !widgets.visible { widgets.selected = nil }
+        .onChange(of: widgets.visibleRows) {
+            widgets.selected = nil
             core.paletteCoordinator.syncPaletteSize()
         }
     }

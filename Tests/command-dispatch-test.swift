@@ -274,6 +274,7 @@ final class ExtensionManager {
 final class AppCore {
     struct Settings {
         var widgetLayout: [String] = []
+        var hasWidgets: Bool { !widgetLayout.isEmpty }
         var widgetsHidden = false
     }
     var settings = Settings()

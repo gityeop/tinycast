@@ -14,15 +14,8 @@ struct WidgetCard<Content: View>: View {
     let title: String
     let selected: Bool
     let hovered: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let pages: Int
-    let turn: WidgetPaging.Turn?
-    let narrow: Bool
     let grip: Color?
-    let contentWidth: CGFloat?
-    let liveWidth: CGFloat
-    @ViewBuilder var content: (Int?) -> Content
-    @State private var sliding: WidgetPaging.Turn?
+    @ViewBuilder var content: () -> Content
 
     private var border: Color {
         if selected { return .accentColor }
@@ -32,6 +25,56 @@ struct WidgetCard<Content: View>: View {
     var body: some View {
         let geometry = WidgetCardGeometry(metrics: metrics)
         let shape = geometry.shape
+        content()
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+            .background(Theme.Colors.cardFill, in: shape)
+            .background(selected ? Color.accentColor.opacity(0.12) : hovered ? Theme.Colors.rowHover : Color.clear, in: shape)
+            .overlay(shape.strokeBorder(border, lineWidth: selected ? 2 : 1))
+            .overlay {
+                if let grip {
+                    shape.inset(by: metrics.spacing.sm)
+                        .stroke(grip, lineWidth: 1.5 * metrics.scale)
+                        .mask(alignment: .bottomTrailing) {
+                            Rectangle().frame(width: geometry.radius, height: geometry.radius)
+                        }
+                        .allowsHitTesting(false)
+                }
+            }
+            .clipShape(shape)
+            .contentShape(shape)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+// A transparent wide face must never enlarge the narrow face next to it.
+struct WidgetResizeLayers<Face: View>: View {
+    let sizes: [Int]
+    @ViewBuilder let face: (Int) -> Face
+
+    var body: some View {
+        GeometryReader { bounds in
+            ForEach(sizes, id: \.self) { units in
+                face(units)
+                    .frame(width: bounds.size.width, height: bounds.size.height)
+                    .clipped()
+            }
+        }
+    }
+}
+
+struct WidgetCardFace<Content: View>: View {
+    @Environment(\.metrics) private var metrics
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let pages: Int
+    let turn: WidgetPaging.Turn?
+    let units: Int
+    @ViewBuilder var content: (Int?) -> Content
+    @State private var sliding: WidgetPaging.Turn?
+
+    var body: some View {
+        let geometry = WidgetCardGeometry(metrics: metrics)
         ZStack {
             if let sliding, sliding == turn, pages > 1 {
                 WidgetSlide(turn: sliding, content: content) {
@@ -48,30 +91,8 @@ struct WidgetCard<Content: View>: View {
         .lineLimit(1)
         .font(.system(size: metrics.scaled(12)))
         .buttonStyle(.plain)
-        .padding(.horizontal, narrow ? metrics.spacing.sm : metrics.spacing.lg)
+        .padding(.horizontal, units == 2 ? metrics.spacing.sm : metrics.spacing.lg)
         .padding(.vertical, metrics.spacing.lg)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .frame(width: contentWidth)
-        .scaleEffect(contentWidth.map { min(1, liveWidth / $0) } ?? 1)
-        .frame(width: liveWidth)
-        .background(Theme.Colors.cardFill, in: shape)
-        .background(selected ? Color.accentColor.opacity(0.12) : hovered ? Theme.Colors.rowHover : Color.clear, in: shape)
-        .overlay(shape.strokeBorder(border, lineWidth: selected ? 2 : 1))
-        .overlay {
-            if let grip {
-                shape.inset(by: metrics.spacing.sm)
-                    .stroke(grip, lineWidth: 1.5 * metrics.scale)
-                    .mask(alignment: .bottomTrailing) {
-                        Rectangle().frame(width: geometry.radius, height: geometry.radius)
-                    }
-                    .allowsHitTesting(false)
-            }
-        }
-        .clipShape(shape)
-        .contentShape(shape)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

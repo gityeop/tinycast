@@ -555,7 +555,7 @@ handled in `PalettePanel.sendEvent` before `super` hands the event to the respon
 - **A bare backspace** — the field editor consumes it as an edit (`onBareBackspace`).
 - **Chords with no main menu item** — ⌘w, which an app with a menu bar would never see here.
 - **[Widget navigation](widgets.md).** A visible row handles its shortcuts in `onWidgetKey` before
-  the field editor and favorites. The search field remains mounted. Composition hides the row.
+  the field editor and favorites. The search field remains mounted. Composition takes priority over widget keys.
 - **The physical number-row slots.** `FavoriteSlots` matches ⌘1…⌘0 by key code before fixed command
   chords, then publishes the resolved position to the active screen. Only the launcher and clipboard
   screens intercept these slots; other screens keep their own ⌘-number shortcuts. The launcher's
@@ -593,7 +593,7 @@ pair walks the caret to the end or the start rather than moving anything.
 
 `PalettePanel.sendEvent` therefore rewrites each chord into its arrow and re-dispatches, ahead of every
 other rule it applies. The widget row gets the same arrows as the rest of the palette.
-In compact mode ↓ selects the first widget if present. Another ↓ opens results. The caret keeps ⌃F/⌃B off the grid
+In compact mode ↓ selects the first widget if present. Press ↓ to move down a row, then into results. The caret keeps ⌃F/⌃B off the grid
 because `moveHorizontally` leaves →/← `.ignored` there, and the field editor then moves by a character
 exactly as the chord natively would. A chord carrying any modifier beyond ⌃ — ⌃⇧Q, say — is left alone.
 
