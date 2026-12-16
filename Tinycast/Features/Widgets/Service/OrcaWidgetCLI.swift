@@ -43,7 +43,6 @@ struct OrcaWidgetCLI: Sendable {
                 tree.agents.contains { $0.activity == .working } ? tree.bot : nil
             })
             for index in roster.indices {
-                roster[index].environment = host
                 roster[index].working = roster[index].name.map(active.contains) == true
             }
             return try await OrcaWidget.BotFeed(roster: roster, items: items)
@@ -55,10 +54,10 @@ struct OrcaWidgetCLI: Sendable {
         case .agents:
             let list: OrcaWidget.Workspaces = try await query(["worktree", "ps", "--agent-wait", "--limit", "10000"])
             return .agents(list.agents)
-        case .needsYou:
+        case .bots:
             let bots: OrcaWidget.Bots = try await query(["bot", "list"])
             let roster = bots.owned
-            return .needsYou(try await inbox(roster.map(\.id), on: "local"), roster: roster)
+            return .bots(try await inbox(roster.map(\.id), on: "local"), roster: roster)
         case .automations:
             async let list: OrcaWidget.Automations = query(["automations", "list"])
             async let history: OrcaWidget.History = query(["automations", "runs", "--limit", "3"])
@@ -66,25 +65,8 @@ struct OrcaWidgetCLI: Sendable {
         }
     }
 
-    func open(_ destination: OrcaWidget.Destination) async throws {
-        guard case .chat(let bot, let id, let host) = destination else {
-            for command in destination.commands { _ = try await run(command) }
-            return
-        }
-        _ = try await run(["window", "focus", "main"])
-        do {
-            try await bounded {
-                var target = destination
-                if id == nil {
-                    let list: OrcaWidget.Chats = try await query(["bot", "chats", "--bot", bot], on: host)
-                    target = try list.home(of: bot, environment: host)
-                }
-                for command in target.commands.dropFirst() { _ = try await run(command) }
-            }
-        } catch where host != "local" {
-            // The local Orca window is already in front, even if its peer went offline.
-            return
-        }
+    func open(_ commands: [[String]]) async throws {
+        for command in commands { _ = try await run(command) }
     }
 
     private func inbox(_ bots: [String], on host: String) async throws -> [OrcaWidget.Item] {
@@ -107,7 +89,7 @@ struct OrcaWidgetCLI: Sendable {
         var cursor: String?
         repeat {
             let page: OrcaWidget.Inbox = try await query(list + (cursor.map { ["--cursor", $0] } ?? []), on: host)
-            items += page.requests(at: .now, environment: host)
+            items += page.requests(at: .now)
             cursor = page.nextCursor
         } while cursor != nil
         return items

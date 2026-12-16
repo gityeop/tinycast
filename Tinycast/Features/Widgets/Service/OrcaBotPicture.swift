@@ -36,15 +36,6 @@ struct OrcaBotPicture: Sendable {
         return results
     }
 
-    @concurrent static func samples(assets: URL?) async -> [String: Self] {
-        let catalog = mascots(in: assets)
-        var results: [String: Self] = [:]
-        for code in ["D1", "F1", "P3", "E1"] {
-            if let url = catalog[code] { results[code] = picture(url, color: "#b3dbf4") }
-        }
-        return results
-    }
-
     @concurrent static func remote(_ bots: [OrcaWidget.Bots.Bot], assets: URL?) async -> [String: Self] {
         let catalog = mascots(in: assets)
         let defaults = catalog.keys.sorted()

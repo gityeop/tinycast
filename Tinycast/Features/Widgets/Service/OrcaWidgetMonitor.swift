@@ -20,7 +20,7 @@ final class OrcaWidgetMonitor {
     }
 
     func show(_ ids: [String]) {
-        if ids.contains(OrcaWidget.needsYou.rawValue) {
+        if ids.contains(OrcaWidget.bots.rawValue) {
             if remoteTask == nil { observePeers() }
         } else {
             remoteTask?.cancel()
@@ -38,7 +38,7 @@ final class OrcaWidgetMonitor {
                         if let next = self?.nextCheck[widget] { try await Task.sleep(until: next, clock: .continuous) }
                         let next = ContinuousClock.now + .seconds(20)
                         let value = try await OrcaWidgetCLI().read(widget)
-                        if case .needsYou(let items, let roster) = value {
+                        if case .bots(let items, let roster) = value {
                             let pictures = await OrcaBotPicture.load(ids: Set(roster.map(\.id)), assets: OrcaBotPicture.assets)
                             try Task.checkCancellation()
                             self?.feeds["local"] = Snapshot(feed: .init(roster: roster, items: items), pictures: pictures)
@@ -52,7 +52,7 @@ final class OrcaWidgetMonitor {
                         guard !Task.isCancelled else { return }
                         Logger().error("Orca widget: \(String(describing: error), privacy: .private)")
                         self?.content[widget] = .unavailable
-                        if widget == .needsYou {
+                        if widget == .bots {
                             self?.feeds["local"] = nil
                             self?.publishBots()
                         }
@@ -115,9 +115,9 @@ final class OrcaWidgetMonitor {
         let sources = (["local"] + hosts).compactMap { feeds[$0] }
         pictures = sources.reduce(into: [:]) { $0.merge($1.pictures) { first, _ in first } }
         if !sources.isEmpty {
-            content[.needsYou] = OrcaWidget.BotFeed.combine(sources.map(\.feed))
-        } else if content[.needsYou] != nil {
-            content[.needsYou] = .unavailable
+            content[.bots] = OrcaWidget.BotFeed.combine(sources.map(\.feed))
+        } else if content[.bots] != nil {
+            content[.bots] = .unavailable
         }
     }
 

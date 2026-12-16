@@ -42,7 +42,6 @@ final class WidgetCoordinator {
     var fileRefresh = 0
     let systemMonitor = WidgetSystemMonitor()
     let orca = OrcaWidgetMonitor()
-    var orcaStyle = OrcaWidgetStyle.current
     let weather = WidgetWeather()
     let playback = WidgetPlayback()
     var focusEnd: Date?
@@ -75,7 +74,7 @@ final class WidgetCoordinator {
             WidgetOption(id: "recent", title: "Recent Files", symbol: "doc.on.doc"),
             WidgetOption(id: "system", title: "System", symbol: "cpu"),
             WidgetOption(id: OrcaWidget.agents.rawValue, title: "Orca Agents", symbol: "person.2"),
-            WidgetOption(id: OrcaWidget.needsYou.rawValue, title: "Orca Needs You", symbol: "questionmark.bubble"),
+            WidgetOption(id: OrcaWidget.bots.rawValue, title: "Orca Bots", symbol: "questionmark.bubble"),
             WidgetOption(id: OrcaWidget.automations.rawValue, title: "Orca Automations", symbol: "clock.arrow.circlepath"),
             WidgetOption(id: "clock", title: "Local Time", symbol: "clock"),
             WidgetOption(id: "world", title: "World Clock", symbol: "globe"),
@@ -105,8 +104,7 @@ final class WidgetCoordinator {
     }
 
     var visible: Bool {
-        let vm = core.palette
-        return vm.mode == .launcher && vm.query.isEmpty && !vm.isComposing
+        core.palette.mode == .launcher
             && !settings.widgetsHidden && !settings.widgetLayout.isEmpty && !available.slots.isEmpty
     }
 
@@ -118,7 +116,7 @@ final class WidgetCoordinator {
     func updateSessions(surface: String, visible: Bool) {
         if visible { surfaces.insert(surface) } else { surfaces.remove(surface) }
         var ids = surfaces.isEmpty ? [] : layout.ids
-        if orcaStyle == .current, ids.contains(OrcaWidget.needsYou.rawValue) {
+        if ids.contains(OrcaWidget.bots.rawValue) {
             ids.append(OrcaWidget.agents.rawValue)
         }
         orca.show(ids)
@@ -225,7 +223,8 @@ final class WidgetCoordinator {
     func handle(_ event: NSEvent, fromMenu: Bool = false, actions: () -> Void) -> Bool {
         if resizing { return true }
         let vm = core.palette
-        guard visible, fromMenu || !vm.menuOpen, !vm.isEditingField, !vm.isControlListOpen else { return false }
+        guard visible, !vm.isComposing, fromMenu || !vm.menuOpen,
+              !vm.isEditingField, !vm.isControlListOpen else { return false }
         let flags = event.modifierFlags.intersection([.option, .command, .control, .shift])
         guard !fromMenu || flags.contains(.command) || flags.contains(.control) else { return false }
         let key = Int(event.keyCode)

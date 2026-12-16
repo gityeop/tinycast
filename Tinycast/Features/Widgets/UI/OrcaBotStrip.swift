@@ -94,7 +94,7 @@ struct OrcaBotStrip: View {
                            lineWidth: (2 + pose.pulse) * metrics.scale)
                 .shadow(color: Theme.Colors.warning.opacity(0.5 * pose.pulse), radius: metrics.scaled(3))
         case .working:
-            let tint = Theme.Colors.OrcaStudies.signal
+            let tint = Theme.Colors.orcaWorking
             outline.stroke(AngularGradient(colors: [tint, tint.opacity(0.25), tint.opacity(0.3), tint],
                                            center: .center, angle: .radians(pose.sweep)), lineWidth: metrics.scaled(2))
         case .idle: EmptyView()

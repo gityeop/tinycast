@@ -406,7 +406,11 @@ struct RootPaletteView: View {
                 widgets.selected = nil
                 if menuOpen { closeMenus() }
             })
+            .onChange(of: vm.isComposing) {
+                if vm.isComposing { widgets.selected = nil }
+            }
             .onChange(of: vm.query) {
+                widgets.selected = nil
                 if vm.collapseQueryLineBreaks() { return }
                 land(restoringNavigation: true)
                 if vm.mode == .fileSearch { fileSearch.search(vm.query, filter: vm.fileSearchFilter) }

@@ -8,8 +8,8 @@ Remove a saved card from the preview if you no longer want its slot.
 ## Invariants
 
 - Widgets stay outside the launcher's result index. The first result keeps its default action.
-- Typing, IME composition and leaving root search hide the row. A widget shortcut only applies
-  while the row is visible and the search field owns input.
+- The row stays visible throughout launcher search, including IME composition. Editing
+  returns focus to results. Composing text and inline fields keep their own keys.
 - Cards show content directly. VoiceOver, the actions panel and Settings keep each card's name.
 - Search and preview use the same 12-unit row. After gaps, cards fill the available width.
   Adding or removing resets the row to equal widths. Two cards can split 1:2 or 1:3 and
@@ -27,8 +27,7 @@ Click or press Return to act and use right-click or ⌘K for other actions.
 On a selected multi-page card, Tab advances and Shift-Tab goes back. The hint appears
 in the action bar or beside compact search. ⇧⌘↑ and ⇧⌘↓ still work. Space toggles playback.
 Swipe left or click the right half of the dot strip to advance. Swipe right or click
-the left half to go back. Orca cards use arrows and a page number in the same strip
-in Current and 10, and a book symbol in A–E and 1–9.
+the left half to go back. Orca cards use arrows and a page number in the same strip.
 Horizontal scrolling works too. Next always slides left,
 including last to first. Previous always slides right. Reduce Motion skips the slide.
 Move with ⌥⌘← or ⌥⌘→ and resize with ⌘− or ⌘+. Use ⌃X to remove a card and ⇧⌘, for settings.
@@ -82,22 +81,10 @@ and Return or Space toggles a choice. ⌘↓ expands compact search directly.
 
 ## Orca
 
-Settings → Widgets → Orca Preview switches all three cards between Current, five
-experimental designs (A–E) and ten conventional layouts (1–10) for this session.
-The strip below the switch uses static samples
-so you can compare all three without changing the layout or starting more CLI queries.
-The launcher uses live data and the same item actions in every design. Restarting
-Oncast restores Current.
-
-Designs 7 and 8 show the same ratios as rings and bars. Agents measures waiting
-agents as a share of all agents. Needs You counts items with explicit questions
-once per item. Automations measures completed runs as a share of recent runs,
-excluding the upcoming schedule. These ratios cover all pages.
-
 - Orca Agents counts agents waiting for input or approval, running, and idle. At four
   units or wider, each row shows a workspace and the last request. Select a row to
   bring Orca forward and activate its worktree. Folder workspaces open in their own Orca window.
-- In Current, Orca Needs You shows up to one bot per width unit from this Mac and
+- Orca Bots shows up to one bot per width unit from this Mac and
   paired Orca servers. Bots awaiting
   a decision come first, newest request first. Their orange borders pulse as they hop.
   Bots with a working agent float with a rotating teal border. Idle bots fill remaining
@@ -106,11 +93,10 @@ excluding the upcoming schedule. These ratios cover all pages.
   ← and → move between bots, continuing to the neighboring card at either end.
   The focused avatar sits slightly higher and larger, with a short accent line under
   its bold name. These cues remain visible with Reduce Motion enabled.
-  Click or press Return to focus Orca and open the bot's newest linked request or
-  its home chat on the owning server. If that server cannot open a chat, the local
-  Orca window stays in front.
-  A–E and 1–10 retain the item counts and individual questions at four units or wider.
-  Snoozed requests do not count toward decisions, questions or totals in any design.
+  Click or press Return to open the bot’s chat in the local Orca app. Its
+  `orca://bot/<id>` links resolve local and paired bots by ID. The original
+  `orca-needs-you` layout key preserves the card's position and width.
+  Snoozed requests do not count toward decisions.
   They return on the first refresh at or after the snooze deadline if still pending.
   Pending requests sort by update time across Macs. Other bots alternate between
   hosts within each activity group. Each peer has its own five-second query budget.
@@ -120,8 +106,9 @@ excluding the upcoming schedule. These ratios cover all pages.
 
 The three Orca cards read JSON from the local Orca CLI every 20 seconds while visible
 in search or the Settings preview. They use `ORCA_CLI_COMMAND` when set, otherwise
-`orca` on PATH, including the standard macOS installation directories. They keep
-requests and questions in memory. The cards cannot answer questions or run automations.
+`orca` on PATH, including the standard macOS installation directories. Oncast reads
+only bot identity and timestamps from inbox entries. The cards cannot answer
+questions or run automations.
 
 For avatars, Oncast matches local CLI IDs to the ID and picture settings in
 `~/.orca/bots/*/bot.json`. It reads mascot images from the installed Orca app at

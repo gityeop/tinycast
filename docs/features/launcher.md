@@ -687,7 +687,7 @@ whose icon moved.
 
 ## Widgets
 
-[Launcher widgets](widgets.md) sit between the search field and results when the query is empty.
+[Launcher widgets](widgets.md) sit between the search field and results throughout root search.
 The row has its own selection. While a card is selected its items own the number keys and actions.
 The launcher keeps its existing favorite order and resumes at the first result on ↓.
 

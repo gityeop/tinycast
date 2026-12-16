@@ -12,7 +12,7 @@ struct WidgetSettingsView: View {
         @Bindable var settings = settings
         Form {
             Section {
-                Toggle("Show cards in empty search", isOn: Binding(
+                Toggle("Show cards in search", isOn: Binding(
                     get: { !settings.widgetsHidden }, set: { settings.widgetsHidden = !$0 }))
                 if widgets.layout.slots.isEmpty {
                     Label("Choose up to four cards below", systemImage: "plus.rectangle.on.rectangle")
@@ -43,7 +43,6 @@ struct WidgetSettingsView: View {
                     Text("Add at least two cards to resize. Use ↑ in full search or ↓ in compact search.")
                 }
             }
-            OrcaStudyPicker()
             WidgetDateSettings()
             if widgets.layout.ids.contains("recent") {
                 Section {

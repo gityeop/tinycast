@@ -75,7 +75,6 @@ struct WidgetRow: View {
         .onChange(of: active, initial: true) { _, value in update(value) }
         .onChange(of: widgets.extensions) { update(active) }
         .onChange(of: widgets.layout.records) { update(active) }
-        .onChange(of: widgets.orcaStyle) { update(active) }
         .onDisappear {
             if resize != nil { endResize() }
             update(false)
@@ -162,8 +161,8 @@ struct WidgetRow: View {
         return interactive(content, slot: slot, index: index, title: option?.title, page: page)
             .overlay {
                 if page.pages > 1 {
-                    let style = OrcaWidget(rawValue: slot.id) == nil ? nil : widgets.orcaStyle
-                    WidgetPager(position: position, pages: page.pages, orcaStyle: style) { step in
+                    let numbered = OrcaWidget(rawValue: slot.id) != nil
+                    WidgetPager(position: position, pages: page.pages, numbered: numbered) { step in
                         widgets.changePage(slot.id, delta: step, total: page.pages)
                     }
                 }
@@ -200,7 +199,9 @@ struct WidgetRow: View {
             }
         } else {
             content
-                .onTapGesture { page.menu.first?.action() }
+                .onTapGesture {
+                    if page.focusIDs.isEmpty { page.menu.first?.action() }
+                }
                 .onRightClick { actions(slot.id) }
                 .draggable(slot.id) { Text(title ?? "Card").padding() }
                 .dropDestination(for: String.self) { ids, _ in drop(ids, onto: slot.id) }
