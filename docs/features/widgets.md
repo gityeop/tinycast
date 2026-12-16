@@ -97,7 +97,8 @@ excluding the upcoming schedule. These ratios cover all pages.
 - Orca Agents counts agents waiting for input or approval, running, and idle. At four
   units or wider, each row shows a workspace and the last request. Select a row to
   bring Orca forward and activate its worktree. Folder workspaces open in their own Orca window.
-- In Current, Orca Needs You shows up to one local bot per width unit. Bots awaiting
+- In Current, Orca Needs You shows up to one bot per width unit from this Mac and
+  paired Orca servers. Bots awaiting
   a decision come first, newest request first. Their orange borders pulse as they hop.
   Bots with a working agent float with a rotating teal border. Idle bots fill remaining
   slots with muted colors and a slow breathing motion. Reduce Motion keeps the static
@@ -105,11 +106,15 @@ excluding the upcoming schedule. These ratios cover all pages.
   ← and → move between bots, continuing to the neighboring card at either end.
   The focused avatar sits slightly higher and larger, with a short accent line under
   its bold name. These cues remain visible with Reduce Motion enabled.
-  Click or press Return to open the bot's newest pending item with a linked chat,
-  or its home chat when there is no linked request.
+  Click or press Return to focus Orca and open the bot's newest linked request or
+  its home chat on the owning server. If that server cannot open a chat, the local
+  Orca window stays in front.
   A–E and 1–10 retain the item counts and individual questions at four units or wider.
   Snoozed requests do not count toward decisions, questions or totals in any design.
   They return on the first refresh at or after the snooze deadline if still pending.
+  Pending requests sort by update time across Macs. Other bots alternate between
+  hosts within each activity group. Each peer has its own five-second query budget.
+  A missed poll keeps the last result for one refresh before the peer drops out.
 - Orca Automations shows the next enabled schedule or one-time reminder in local time
   and up to three recent run statuses. Select a row to focus Orca.
 
@@ -121,7 +126,8 @@ requests and questions in memory. The cards cannot answer questions or run autom
 For avatars, Oncast matches local CLI IDs to the ID and picture settings in
 `~/.orca/bots/*/bot.json`. It reads mascot images from the installed Orca app at
 runtime and uploaded images from the bot's own `avatar.png`. It uses the name-based
-robot if no image is available. No Orca assets are included in Oncast.
+robot if no image is available. Paired bots use the mascot code supplied by the
+server or a stable default mascot chosen by bot ID. No Orca assets are included in Oncast.
 
 ## Extensions
 

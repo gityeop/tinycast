@@ -100,7 +100,7 @@ struct OrcaWidgetPage {
         var rows: [Row] = []
         for item in items {
             if let index = positions[item.botID] {
-                if case .main = rows[index].destination { rows[index].destination = item.destination }
+                if !rows[index].destination.linksChat { rows[index].destination = item.destination }
             } else if rows.count < limit {
                 positions[item.botID] = rows.count
                 rows.append(Row(symbol: "", title: item.bot, detail: "", destination: item.destination,
@@ -108,13 +108,14 @@ struct OrcaWidgetPage {
             }
         }
         guard rows.count < limit else { return rows }
-        // Worktree ps reports names. The local roster supplies the bot IDs used to open chats.
+        // Worktree ps reports names, which are unique only within a host.
         let working = Set(agents.lazy.filter { $0.state == .working }.compactMap(\.bot))
         let remaining = roster.filter { positions[$0.id] == nil }
         for activity in [BotActivity.working, .idle] {
             for bot in remaining {
-                guard let name = bot.name, working.contains(name) == (activity == .working) else { continue }
-                rows.append(Row(symbol: "", title: name, detail: "", botID: bot.id, activity: activity))
+                guard let name = bot.name, (bot.working ?? working.contains(name)) == (activity == .working) else { continue }
+                let home = OrcaWidget.Destination.chat(bot: bot.id, id: nil, environment: bot.environment ?? "local")
+                rows.append(Row(symbol: "", title: name, detail: "", destination: home, botID: bot.id, activity: activity))
                 if rows.count == limit { return rows }
             }
         }

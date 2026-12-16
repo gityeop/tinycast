@@ -103,7 +103,7 @@ extension WidgetCoordinator {
         }
         let items = view.rows.map { row in
             PopoverMenuItem(title: row.title, systemImage: "arrow.up.right") { [weak self] in
-                self?.openOrca(row.destination, botID: row.botID)
+                self?.openOrca(row.destination)
             }
         }
         let focusIDs = view.showsBots ? view.rows.map(\.botID) : []
@@ -113,11 +113,11 @@ extension WidgetCoordinator {
         }
     }
 
-    private func openOrca(_ destination: OrcaWidget.Destination, botID: String = "") {
+    private func openOrca(_ destination: OrcaWidget.Destination) {
         core.paletteCoordinator.hidePalette(restoreFocus: false)
         Task { [weak self] in
             do {
-                try await OrcaWidgetCLI().open(destination, botID: botID)
+                try await OrcaWidgetCLI().open(destination)
             } catch {
                 self?.core.showMessage("Couldn’t open Orca", tone: .danger)
             }

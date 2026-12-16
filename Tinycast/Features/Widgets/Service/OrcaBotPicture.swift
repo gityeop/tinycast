@@ -45,6 +45,22 @@ struct OrcaBotPicture: Sendable {
         return results
     }
 
+    @concurrent static func remote(_ bots: [OrcaWidget.Bots.Bot], assets: URL?) async -> [String: Self] {
+        let catalog = mascots(in: assets)
+        let defaults = catalog.keys.sorted()
+        guard !defaults.isEmpty else { return [:] }
+        var results: [String: Self] = [:]
+        for bot in bots {
+            let seed = bot.id.utf8.reduce(UInt64(0xcbf29ce484222325)) { ($0 ^ UInt64($1)) &* 0x100000001b3 }
+            let code = defaults[Int(seed % UInt64(defaults.count))]
+            let avatar = bot.avatar.flatMap { $0.hasPrefix("mascot:") ? catalog[String($0.dropFirst(7))] : nil }
+            if let url = avatar ?? catalog[code] {
+                results[bot.id] = picture(url, color: bot.avatarColor ?? "#b3dbf4")
+            }
+        }
+        return results
+    }
+
     private static func mascots(in assets: URL?) -> [String: URL] {
         guard let assets, let files = try? FileManager.default.contentsOfDirectory(at: assets,
                                                                                    includingPropertiesForKeys: nil)

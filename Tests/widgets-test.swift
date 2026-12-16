@@ -89,7 +89,7 @@ enum WidgetTests {
     private static func checkOrcaInbox() throws {
         let roster = #"{"result":{"bots":[{"id":"local","name":"일정"},{"id":"remote","server":{"on":"other"}}]}}"#
         let bots = try OrcaWidget.decode(OrcaWidget.Bots.self, from: Data(roster.utf8))
-        precondition(bots.local == ["local"])
+        precondition(bots.owned.map(\.id) == ["local"])
         let response = #"""
         {"result":{"botId":"local","botName":"일정","items":[
           {"title":"Review","updatedAt":3000,"snoozedUntil":5000,"chat":{"id":"chat:one"},
@@ -104,7 +104,8 @@ enum WidgetTests {
         precondition(list.counts.first?.value == 2 && list.rows.map(\.title) == ["Today?", "Call"])
         precondition(list.share?.fraction == 0.5)
         let remaining = OrcaWidgetPage(.needsYou(pending), units: 2, page: 0) { _ in "" }
-        precondition(remaining.rows.first?.activity == .decision && remaining.rows.first?.destination == .main)
+        precondition(remaining.rows.first?.activity == .decision)
+        precondition(remaining.rows.first?.destination == .chat(bot: "local", id: nil))
         let items = inbox.requests(at: Date(timeIntervalSince1970: 5))
         let compact = OrcaWidgetPage(.needsYou(items), units: 3, page: 0, botIcons: false) { _ in "" }
         precondition(compact.counts.first?.value == 3 && compact.rows.isEmpty)
@@ -125,7 +126,47 @@ enum WidgetTests {
         let home = try chats.home(of: "local")
         precondition(home.commands == [focus, chat])
         try checkSnoozedBot()
+        try checkPairedBots()
         checkBotIcons()
+    }
+
+    private static func checkPairedBots() throws {
+        let response = #"""
+        {"result":{"environments":[{"id":"local"},{"id":"self","runtimeId":"here"},
+         {"id":"peer","runtimeId":"there"},{"id":"alias","runtimeId":"there"},{"id":"peer"},{"id":"other"}]}}
+        """#
+        let hosts = try OrcaWidget.decode(OrcaWidget.Environments.self, from: Data(response.utf8))
+        precondition(hosts.paired(excluding: "here") == ["peer", "other"])
+        let peerBots = #"""
+        {"result":{"bots":[{"id":"one","name":"Shared"},{"id":"two","name":"Remote"},{"id":"two"},
+          {"id":"proxy","server":{"on":"another"}},{"id":"client","client":{}}]}}
+        """#
+        var remote = try OrcaWidget.decode(OrcaWidget.Bots.self, from: Data(peerBots.utf8)).owned
+        precondition(remote.map(\.id) == ["one", "two"])
+        for index in remote.indices {
+            remote[index].environment = "peer"
+            remote[index].working = false
+        }
+        let local = ["Shared", "Other"].map { OrcaWidget.Bots.Bot(id: $0, name: $0, server: nil) }
+        let agent = OrcaWidget.Agent(state: .working, name: "Work", prompt: "", updatedAt: .distantPast,
+                                     destination: .main, bot: "Shared")
+        let requests = #"""
+        {"result":{"botId":"two","botName":"Remote","items":[
+          {"title":"Later","updatedAt":2000,"snoozedUntil":5000},{"title":"Now","updatedAt":1000,"chat":{"id":"c"}}]}}
+        """#
+        let inbox = try OrcaWidget.decode(OrcaWidget.Inbox.self, from: Data(requests.utf8))
+        let items = inbox.requests(at: Date(timeIntervalSince1970: 3), environment: "peer")
+        let peer = OrcaWidget.BotFeed(roster: remote, items: items)
+        let content = OrcaWidget.BotFeed.combine([.init(roster: local, items: []), peer, peer])
+        let strip = OrcaWidgetPage(content, units: 4, page: 0, agents: [agent]) { _ in "" }
+        precondition(strip.rows.map(\.botID) == ["two", "Shared", "one", "Other"])
+        precondition(strip.rows.map(\.activity) == [.decision, .working, .idle, .idle])
+        precondition(strip.rows[2].destination == .chat(bot: "one", id: nil, environment: "peer"))
+        let open = ["bot", "chats", "open", "c", "--bot", "two", "--focus", "--environment", "peer"]
+        precondition(strip.rows[0].destination.commands == [["window", "focus", "main"], open])
+        let questions = OrcaWidgetPage(content, units: 4, page: 0, botIcons: false) { _ in "" }
+        precondition(questions.counts.first?.value == 1 && questions.rows.map(\.title) == ["Now"])
+        precondition(questions.rows.first?.destination == strip.rows[0].destination)
     }
 
     private static func checkSnoozedBot() throws {
@@ -176,7 +217,8 @@ enum WidgetTests {
         let wide = OrcaWidgetPage(inbox, units: 8, page: 0, agents: agents) { _ in "" }
         precondition(wide.rows.map(\.botID) == ["id-first", "id-active", "id-idle", "id-resting"])
         precondition(wide.rows.map(\.activity) == [.decision, .working, .idle, .idle])
-        precondition(wide.rows.map(\.destination) == [target, .main, .main, .main])
+        precondition(wide.rows.map(\.destination) == [target, .chat(bot: "id-active", id: nil),
+                                                      .chat(bot: "id-idle", id: nil), .chat(bot: "id-resting", id: nil)])
         let resting = OrcaWidgetPage(.needsYou([], roster: bots), units: 2, page: 0) { _ in "" }
         precondition(resting.rows.map(\.activity) == [.idle, .idle])
         let study = OrcaWidgetPage(inbox, units: 8, page: 0, botIcons: false, agents: agents) { _ in "" }
