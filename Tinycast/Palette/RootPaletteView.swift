@@ -1538,8 +1538,8 @@ struct RootPaletteView: View {
                     .padding(.horizontal, metrics.spacing.md)
             }
         }
-        .onChange(of: widgets.visible) {
-            if !widgets.visible { widgets.selected = nil }
+        .onChange(of: widgets.visibleRows) {
+            widgets.selected = nil
             core.paletteCoordinator.syncPaletteSize()
         }
     }

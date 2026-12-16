@@ -18,6 +18,7 @@ enum WidgetTests {
         checkFiles()
         checkDates()
         checkWidths()
+        checkGrid()
         checkDragging()
         checkCascade()
         checkCursorRect()
@@ -184,20 +185,60 @@ enum WidgetTests {
         }
     }
 
+    private static func checkGrid() {
+        let single = WidgetLayout(["2:a", "4:b", "3:c", "3:d"])!
+        var grid = WidgetGrid.split(single)
+        precondition(grid.records == [["6:a", "6:b"], ["6:c", "6:d"]])
+        precondition(WidgetGrid.doubleRecords(grid.records) == grid.records)
+        precondition(WidgetGrid.doubleRecords([[], []]) == [[], []])
+        precondition(WidgetGrid.doubleRecords([["12:a"], ["12:a"]]) == nil)
+        precondition(WidgetGrid.doubleRecords([["6:a"], []]) == nil)
+        precondition(WidgetGrid.doubleRecords([single.records]) == nil)
+        grid.resize("a", by: -1)
+        precondition(grid.records == [["4:a", "8:b"], ["6:c", "6:d"]])
+        precondition(grid.horizontal(from: "b", step: 1) == "a")
+        precondition(grid.horizontal(from: "c", step: -1) == "d")
+        precondition(grid.vertical(from: "b", step: 1) == "d")
+        precondition(grid.vertical(from: "c", step: -1) == "a")
+        precondition(grid.vertical(from: "c", step: 1) == nil)
+        precondition(grid.available(in: ["b"]).records == [["12:b"]])
+        grid.drop("a", in: 1, onto: "d")
+        precondition(grid.records == [["12:b"], ["4:c", "4:a", "4:d"]])
+        grid.drop("b", in: 1, onto: "c")
+        precondition(grid.records == [[], ["3:b", "3:c", "3:a", "3:d"]])
+        grid.drop("c", in: 0, onto: nil)
+        grid.drop("e", in: 1, onto: "d")
+        grid.drop("c", in: 1, onto: "a")
+        precondition(grid.records == [["12:a"], ["3:b", "3:c", "3:e", "3:d"]])
+        grid.drop("e", in: 1, onto: "b")
+        for id in ["f", "g", "h"] { grid.toggle(id) }
+        precondition(grid.full && grid.ids == ["a", "f", "g", "h", "e", "b", "c", "d"])
+        grid.resize("a", by: 1)
+        grid.resize("g", by: -1)
+        precondition(grid.rows[0].records == ["4:a", "2:f", "2:g", "4:h"])
+        precondition(grid.rows[1].records == ["3:e", "3:b", "3:c", "3:d"])
+        precondition(single.records == ["2:a", "4:b", "3:c", "3:d"])
+        precondition(WidgetSearch.matches("최근파일", id: "recent", title: "Recent Files"))
+        precondition(WidgetSearch.matches(" OrCa bots ", id: OrcaWidget.id, title: "Orca Bots"))
+        precondition(WidgetSearch.matches("시계", id: "world", title: "World Clock"))
+        precondition(WidgetSearch.matches("일정", id: "ext:calendar", title: "오늘의 일정"))
+        precondition(!WidgetSearch.matches("시계", id: "system", title: "System"))
+    }
+
     private static func checkDragging() {
         let two = WidgetLayout(["6:a", "6:b"])!
         let middle = two.edge(after: 0, width: 608, gap: 8)!
         for (delta, width) in [(-500.0, 3), (-100, 4), (-49.5, 6), (50.5, 8), (124, 8), (500, 9)] {
-            let released = middle.released(at: delta)
+            let released = middle.snapped(at: delta)
             precondition(released.slots.map(\.units) == [width, 12 - width])
             precondition(WidgetLayout(released.records) == released)
         }
         let three = WidgetLayout(["4:a", "4:b", "4:c"])!
         let second = three.edge(after: 1, width: 616, gap: 8)!
-        let wide = second.released(at: 43)
+        let wide = second.snapped(at: 43)
         precondition(wide.records == ["4:a", "5:b", "3:c"] && WidgetLayout(wide.records) == wide)
         precondition(WidgetPageStyle.gauges.capacity(units: 5) == 2)
-        precondition(wide.edge(after: 1, width: 616, gap: 8)!.released(at: -50) == three)
+        precondition(wide.edge(after: 1, width: 616, gap: 8)!.snapped(at: -50) == three)
         let fixed = WidgetLayout(["12:a"])!
         precondition(!fixed.hasAdjustableWidths && fixed.edge(after: 0, width: 734, gap: 8) == nil)
         let four = WidgetLayout(["3:a", "3:b", "3:c", "3:d"])!
@@ -205,12 +246,12 @@ enum WidgetTests {
         for index in 0..<3 {
             let edge = four.edge(after: index, width: 624, gap: 8)!
             for dx in [-54.0, -26, -24, -1.25, 0, 1.25, 24, 26, 54] {
-                let live = edge.widths(from: widths, translation: dx)
-                let movement = max(-50, min(50, dx))
+                let live = edge.snapped(at: dx).cardWidths(in: 624, gap: 8)
+                let movement: CGFloat = abs(dx) < 25 ? 0 : dx < 0 ? -50 : 50
                 precondition(live[index] == 150 + movement && live[index + 1] == 150 - movement)
                 precondition(live.prefix(index) == widths.prefix(index))
                 precondition(live.dropFirst(index + 2) == widths.dropFirst(index + 2))
-                let released = edge.released(at: dx)
+                let released = edge.snapped(at: dx)
                 precondition(released.ids == four.ids && WidgetLayout(released.records) == released)
                 precondition(released.slots[index].units == (abs(dx) < 25 ? 3 : dx < 0 ? 2 : 4))
                 precondition(edge.layout == four)
@@ -218,9 +259,8 @@ enum WidgetTests {
         }
         let original = WidgetLayout(["3:a", "2:b", "4:c", "3:d"])!
         let edge = original.edge(after: 2, width: 624, gap: 8)!
-        let start = original.cardWidths(in: 624, gap: 8)
-        precondition(edge.widths(from: start, translation: -104) == [150, 100, 150, 200])
-        precondition(edge.released(at: -104).records == ["3:a", "2:b", "3:c", "4:d"])
+        precondition(edge.snapped(at: -104).cardWidths(in: 624, gap: 8) == [150, 100, 150, 200])
+        precondition(edge.snapped(at: -104).records == ["3:a", "2:b", "3:c", "4:d"])
         precondition(original.edge(after: 3, width: 624, gap: 8) == nil)
         let locked = WidgetLayout(["2:a", "2:b", "4:c", "4:d"])!
         precondition(locked.edge(after: 0, width: 624, gap: 8) != nil)
@@ -236,16 +276,16 @@ enum WidgetTests {
     }
 
     private static func checkCascade() {
-        func check(_ units: [Int], edge index: Int, drag: CGFloat, live: [CGFloat], snap: [Int]) {
+        func check(_ units: [Int], edge index: Int, drag: CGFloat, snap: [Int]) {
             let layout = WidgetLayout(units.enumerated().map { "\($0.element):\($0.offset)" })!
             let width = CGFloat(600 + (units.count - 1) * 8)
             let edge = layout.edge(after: index, width: width, gap: 8)!
             let original = layout.cardWidths(in: width, gap: 8)
-            let preview = edge.widths(from: original, translation: drag)
-            precondition(preview == live && preview.reduce(0, +) == 600)
+            let preview = edge.snapped(at: drag).cardWidths(in: width, gap: 8)
+            precondition(preview == snap.map { CGFloat($0) * 50 })
             precondition(preview.prefix(index) == original.prefix(index))
-            precondition(edge.widths(from: original, translation: 0) == original)
-            let released = edge.released(at: drag)
+            precondition(edge.snapped(at: 0) == layout)
+            let released = edge.snapped(at: drag)
             precondition(released.ids == layout.ids && released.slots.map(\.units) == snap)
             precondition(WidgetLayout(released.records) == released)
             var keyboard = layout
@@ -258,19 +298,19 @@ enum WidgetTests {
             precondition(keyboard == released)
         }
 
-        check([2, 3, 4, 3], edge: 1, drag: -42, live: [100, 108, 200, 192], snap: [2, 2, 4, 4])
-        check([4, 3, 2, 3], edge: 1, drag: 42, live: [200, 192, 100, 108], snap: [4, 4, 2, 2])
-        check([2, 2, 4, 4], edge: 0, drag: 90, live: [190, 100, 110, 200], snap: [4, 2, 2, 4])
-        check([4, 4, 2, 2], edge: 0, drag: -90, live: [110, 200, 190, 100], snap: [2, 4, 4, 2])
-        check([4, 3, 3, 2], edge: 0, drag: -38, live: [162, 188, 150, 100], snap: [3, 4, 3, 2])
-        check([4, 3, 3, 2], edge: 0, drag: -88, live: [112, 200, 188, 100], snap: [2, 4, 4, 2])
-        check([2, 3, 3, 4], edge: 0, drag: 88, live: [188, 100, 112, 200], snap: [4, 2, 2, 4])
-        check([4, 4, 4], edge: 0, drag: 83, live: [283, 150, 167], snap: [6, 3, 3])
-        check([3, 2, 4, 3], edge: 2, drag: -125, live: [150, 100, 150, 200], snap: [3, 2, 3, 4])
-        check([3, 4, 2, 3], edge: 2, drag: 125, live: [150, 200, 150, 100], snap: [3, 4, 3, 2])
+        check([2, 3, 4, 3], edge: 1, drag: -42, snap: [2, 2, 4, 4])
+        check([4, 3, 2, 3], edge: 1, drag: 42, snap: [4, 4, 2, 2])
+        check([2, 2, 4, 4], edge: 0, drag: 90, snap: [4, 2, 2, 4])
+        check([4, 4, 2, 2], edge: 0, drag: -90, snap: [2, 4, 4, 2])
+        check([4, 3, 3, 2], edge: 0, drag: -38, snap: [3, 4, 3, 2])
+        check([4, 3, 3, 2], edge: 0, drag: -88, snap: [2, 4, 4, 2])
+        check([2, 3, 3, 4], edge: 0, drag: 88, snap: [4, 2, 2, 4])
+        check([4, 4, 4], edge: 0, drag: 83, snap: [6, 3, 3])
+        check([3, 2, 4, 3], edge: 2, drag: -125, snap: [3, 2, 3, 4])
+        check([3, 4, 2, 3], edge: 2, drag: 125, snap: [3, 4, 3, 2])
         let blocked = WidgetLayout(["2:a", "3:b", "3:c", "4:d"])!
         precondition(!blocked.canResize("c", by: -1) && !blocked.canResize("d", by: -1))
-        precondition(blocked.edge(after: 2, width: 624, gap: 8)!.released(at: -50) == blocked)
+        precondition(blocked.edge(after: 2, width: 624, gap: 8)!.snapped(at: -50) == blocked)
     }
 
     private static func checkCursorRect() {

@@ -17,29 +17,84 @@ struct WidgetRow: View {
 
     private struct Resize {
         let edge: WidgetLayout.Edge
-        let translation: CGFloat
+        let preview: WidgetLayout
     }
 
-    static func height(_ metrics: InterfaceMetrics) -> CGFloat {
-        WidgetCardGeometry(metrics: metrics).height + 2 * metrics.spacing.md
+    static func extraHeight(_ metrics: InterfaceMetrics, rows: Int) -> CGFloat {
+        CGFloat(max(0, rows - 1)) * (WidgetCardGeometry(metrics: metrics).height + metrics.spacing.md)
     }
 
-    private var row: WidgetLayout { editing ? widgets.layout : widgets.available }
-    private var resizable: Bool { row.hasAdjustableWidths && row.ids == widgets.layout.ids }
+    static func height(_ metrics: InterfaceMetrics, rows: Int) -> CGFloat {
+        WidgetCardGeometry(metrics: metrics).height + 2 * metrics.spacing.md + extraHeight(metrics, rows: rows)
+    }
+
+    private var grid: WidgetGrid { editing ? widgets.layout : widgets.available }
 
     var body: some View {
-        let layout = row
-        let slots = layout.slots
+        let layout = grid
+        let rows = layout.rows
+        let ids = layout.ids
+        VStack(spacing: metrics.spacing.md) {
+            ForEach(rows.indices, id: \.self) { index in
+                if rows[index].slots.isEmpty {
+                    WidgetCardGeometry(metrics: metrics).shape
+                        .strokeBorder(.secondary, style: StrokeStyle(dash: [4]))
+                        .overlay { Image(systemName: "plus").foregroundStyle(.secondary) }
+                        .frame(height: WidgetCardGeometry(metrics: metrics).height)
+                        .contentShape(Rectangle())
+                        .dropDestination(for: String.self) { ids, _ in drop(ids, in: index) }
+                } else {
+                    line(rows[index])
+                }
+            }
+        }
+        .environment(\.orcaMotionEnabled, active)
+        .padding(.vertical, metrics.spacing.md)
+        .onChange(of: active, initial: true) { _, value in update(value) }
+        .onChange(of: widgets.extensions) { update(active) }
+        .onChange(of: widgets.layout.records) {
+            if resize != nil { endResize() }
+            update(active)
+        }
+        .onDisappear {
+            if resize != nil { endResize() }
+            update(false)
+        }
+        .task(id: active && ids.contains("notes") && settings.notesEnabled) {
+            if active && ids.contains("notes") { await widgets.loadNotes() }
+        }
+        .task(id: active && ids.contains("system")) {
+            if active && ids.contains("system") { await widgets.systemMonitor.observe() }
+        }
+        .task(id: active && ids.contains("usage") ? widgets.planReader.refreshID : nil) {
+            if active && ids.contains("usage") { await widgets.observePlans() }
+        }
+        .task(id: recentFilesKey) {
+            guard !recentFilesKey.isEmpty else { return }
+            await widgets.recentFiles.load(includeDownloads: settings.widgetDownloadsEnabled)
+        }
+        .task(id: weatherKey) {
+            guard !weatherKey.isEmpty else { return }
+            repeat {
+                await widgets.weather.load(city: settings.weatherCity, fahrenheit: settings.weatherFahrenheit)
+                do { try await Task.sleep(for: .seconds(900)) } catch { return }
+            } while !Task.isCancelled
+        }
+    }
+
+    private func line(_ row: WidgetLayout) -> some View {
         GeometryReader { proxy in
             let gap = metrics.spacing.md
             let width = proxy.size.width
-            let original = layout.cardWidths(in: width, gap: gap)
-            let drag = resize?.edge.layout == layout ? resize : nil
-            let widths = drag.map { $0.edge.widths(from: original, translation: $0.translation) } ?? original
+            let drag = resize?.edge.layout == row ? resize : nil
+            let layout = drag?.preview ?? row
+            let slots = layout.slots
+            let widths = layout.cardWidths(in: width, gap: gap)
+            let resizable = row.hasAdjustableWidths && widgets.layout.rows.contains(row)
             HStack(spacing: 0) {
                 ForEach(Array(slots.enumerated()), id: \.element.id) { index, slot in
-                    let edge = resizable ? layout.edge(after: index, width: width, gap: gap) : nil
-                    card(slot, index: index, edge: edge, original: original[index], width: widths[index])
+                    let edge = resizable ? row.edge(after: index, width: width, gap: gap) : nil
+                    card(slot, row: row, index: index, edge: edge, width: widths[index])
                         .frame(width: widths[index], height: proxy.size.height)
                         .allowsHitTesting(drag == nil)
                         .overlay(alignment: .bottomTrailing) {
@@ -67,47 +122,24 @@ struct WidgetRow: View {
             }
             .frame(width: proxy.size.width)
             .animation(reduceMotion || drag != nil ? nil : .spring(duration: 0.27, bounce: 0.04), value: widths)
+            .transaction {
+                if drag != nil {
+                    $0.animation = nil
+                    $0.disablesAnimations = true
+                }
+            }
         }
         .frame(maxWidth: .infinity)
         .frame(height: WidgetCardGeometry(metrics: metrics).height)
-        .environment(\.orcaMotionEnabled, active)
-        .padding(.vertical, metrics.spacing.md)
-        .onChange(of: active, initial: true) { _, value in update(value) }
-        .onChange(of: widgets.extensions) { update(active) }
-        .onChange(of: widgets.layout.records) { update(active) }
-        .onDisappear {
-            if resize != nil { endResize() }
-            update(false)
-        }
-        .task(id: active && row.ids.contains("notes") && settings.notesEnabled) {
-            if active && row.ids.contains("notes") { await widgets.loadNotes() }
-        }
-        .task(id: active && row.ids.contains("system")) {
-            if active && row.ids.contains("system") { await widgets.systemMonitor.observe() }
-        }
-        .task(id: active && row.ids.contains("usage") ? widgets.planReader.refreshID : nil) {
-            if active && row.ids.contains("usage") { await widgets.observePlans() }
-        }
-        .task(id: recentFilesKey) {
-            guard !recentFilesKey.isEmpty else { return }
-            await widgets.recentFiles.load(includeDownloads: settings.widgetDownloadsEnabled)
-        }
-        .task(id: weatherKey) {
-            guard !weatherKey.isEmpty else { return }
-            repeat {
-                await widgets.weather.load(city: settings.weatherCity, fahrenheit: settings.weatherFahrenheit)
-                do { try await Task.sleep(for: .seconds(900)) } catch { return }
-            } while !Task.isCancelled
-        }
     }
 
     private var recentFilesKey: String {
-        guard active, row.ids.contains("recent") else { return "" }
+        guard active, grid.ids.contains("recent") else { return "" }
         return "\(widgets.fileRefresh):\(settings.widgetDownloadsEnabled)"
     }
 
     private var weatherKey: String {
-        guard active, row.ids.contains("weather") else { return "" }
+        guard active, grid.ids.contains("weather") else { return "" }
         return "\(settings.weatherCity):\(settings.weatherFahrenheit)"
     }
 
@@ -117,12 +149,16 @@ struct WidgetRow: View {
 
     private func handle(_ edge: WidgetLayout.Edge) -> some View {
         WidgetResizeHandle { translation, released in
+            let preview = edge.snapped(at: translation)
             if released {
                 endResize()
-                if edge.layout == row { widgets.applyWidths(edge.released(at: translation)) }
-            } else {
+                guard let index = widgets.layout.rows.firstIndex(of: edge.layout) else { return }
+                var next = widgets.layout
+                next.rows[index] = preview
+                widgets.applyWidths(next)
+            } else if preview != resize?.preview {
                 widgets.resizing = true
-                resize = Resize(edge: edge, translation: translation)
+                resize = Resize(edge: edge, preview: preview)
             }
         }
         .help("Drag to resize")
@@ -133,23 +169,27 @@ struct WidgetRow: View {
         widgets.resizing = false
     }
 
-    private func card(_ slot: WidgetLayout.Slot, index: Int, edge: WidgetLayout.Edge?,
-                      original: CGFloat, width: CGFloat) -> some View {
+    private func card(_ slot: WidgetLayout.Slot, row: WidgetLayout, index: Int,
+                      edge: WidgetLayout.Edge?, width: CGFloat) -> some View {
         let over = resize == nil && hovered == slot.id
-        let grip: Color? = edge == nil ? nil : resize?.edge.index == index ? .accentColor : over ? Theme.Colors.textPrimary : nil
-        let page = widgets.page(slot)
+        let dragging = resize?.edge.layout == row && resize?.edge.index == index
+        let grip: Color? = edge == nil ? nil : dragging ? .accentColor : over ? Theme.Colors.textPrimary : nil
+        let current = widgets.page(slot)
         let option = widgets.options.first { $0.id == slot.id }
-        let turn = widgets.turns[slot.id]
-        let position = min((turn?.to ?? 0) + 1, page.pages)
+        let saved = widgets.turns[slot.id]
+        let reset = (saved?.to ?? 0) >= current.pages
+        let turn = reset ? nil : saved
+        let page = reset ? widgets.page(slot, at: 0) : current
+        let position = (turn?.to ?? 0) + 1
         let content = WidgetCard(
             title: option?.title ?? "Unavailable",
             selected: slot.id == highlight, hovered: over,
             pages: page.pages, turn: turn, narrow: slot.units == 2, grip: grip,
-            contentWidth: resize == nil ? nil : original, liveWidth: width
+            liveWidth: width
         ) { previous in
             if option?.enabled == true {
                 let visible = previous.map { widgets.page(slot, at: $0) } ?? page
-                visible.render(hints(slot, index: index))
+                visible.render(hints(slot))
                     .environment(\.widgetItemIndex, !editing && slot.id == highlight ? visible.focusIndex : nil)
                     .id(slot.units)
                     .transition(.opacity)
@@ -158,7 +198,7 @@ struct WidgetRow: View {
             }
         }
 
-        return interactive(content, slot: slot, index: index, title: option?.title, page: page)
+        return interactive(content, slot: slot, row: row, index: index, title: option?.title, page: page)
             .overlay {
                 if page.pages > 1 {
                     WidgetPager(position: position, pages: page.pages) { step in
@@ -169,8 +209,8 @@ struct WidgetRow: View {
     }
 
     @ViewBuilder
-    private func interactive(_ content: some View, slot: WidgetLayout.Slot, index: Int,
-                             title: String?, page: WidgetPage) -> some View {
+    private func interactive(_ content: some View, slot: WidgetLayout.Slot, row: WidgetLayout,
+                             index: Int, title: String?, page: WidgetPage) -> some View {
         if editing {
             content.allowsHitTesting(false).overlay {
                 Color.clear.contentShape(WidgetCardGeometry(metrics: metrics).shape)
@@ -207,21 +247,22 @@ struct WidgetRow: View {
         }
     }
 
-    private func drop(_ ids: [String], onto target: String) {
-        guard resize == nil, let id = ids.first, let index = widgets.layout.ids.firstIndex(of: target) else { return }
-        if !row.ids.contains(id) {
+    private func drop(_ ids: [String], onto target: String? = nil, in emptyRow: Int? = nil) {
+        guard resize == nil, let id = ids.first,
+              let row = target.flatMap({ widgets.layout.row(of: $0) }) ?? emptyRow else { return }
+        if !widgets.layout.ids.contains(id) {
             guard editing, widgets.options.contains(where: { $0.id == id && $0.enabled }),
-                row.slots.count < 4 else { return }
-            widgets.toggle(id)
+                  widgets.layout.rows[row].slots.count < 4 else { return }
         }
-        guard let from = widgets.layout.ids.firstIndex(of: id) else { return }
-        widgets.move(id, by: index - from)
+        widgets.drop(id, in: row, onto: target)
         select(id)
     }
 
-    private func hints(_ slot: WidgetLayout.Slot, index: Int) -> Int? {
+    private func hints(_ slot: WidgetLayout.Slot) -> Int? {
         guard commandHeld else { return nil }
-        if optionHeld { return row.slots.prefix(index).reduce(0) { $0 + widgets.page($1).items.count } }
+        if optionHeld {
+            return grid.slots.prefix { $0.id != slot.id }.reduce(0) { $0 + widgets.page($1).items.count }
+        }
         return slot.id == highlight ? 0 : nil
     }
 }

@@ -1,17 +1,21 @@
 # Launcher widgets
 
-Run **Manage Oncast Widgets** or open Settings → Widgets. Add up to four cards. The row
-starts empty. **Toggle Launcher Widgets** keeps both order and widths when hidden. Assign
+Run **Manage Oncast Widgets** or open Settings → Widgets. Choose **1 Row** or **2 Rows**.
+Each row holds up to four cards. Search the list by English or Korean name.
+On the first switch to two rows, the existing cards split in reading order.
+Each mode then keeps its own order and widths. Add fills the shorter row first.
+Empty rows accept drops in Settings and take no space in search.
+**Toggle Launcher Widgets** keeps both order and widths when hidden. Assign
 aliases and shortcuts in the Widgets pane. Disabled features leave their saved slots intact.
 Remove a saved card from the preview if you no longer want its slot.
 
 ## Invariants
 
 - Widgets stay outside the launcher's result index. The first result keeps its default action.
-- The row stays visible throughout launcher search, including IME composition. Editing
+- The rows stay visible throughout launcher search, including IME composition. Editing
   returns focus to results. Composing text and inline fields keep their own keys.
 - Cards show content directly. VoiceOver, the actions panel and Settings keep each card's name.
-- Search and preview use the same 12-unit row. After gaps, cards fill the available width.
+- Each row in search and preview has 12 units. After gaps, cards fill the available width.
   Adding or removing resets the row to equal widths. Two cards can split 1:2 or 1:3 and
   three can split 2:1:1 or 3:4:5. One card uses the full width. Four start at quarters and can
   resize in twelfths, ranging from a sixth to a third each.
@@ -22,10 +26,11 @@ Remove a saved card from the preview if you no longer want its slot.
 
 ## Controls
 
-From the first result press ↑. In compact mode press ↓ instead. Move with ← and →.
-↓ returns to results. Esc closes the launcher from any focused card.
+From the first result press ↑ to enter the bottom row. In compact mode press ↓ to enter
+the top row. Use ← and → within the row and ↑ and ↓ to move between rows at the
+current card's horizontal center. Press ↓ from the last row to enter results. Esc closes the launcher from any focused card.
 Click or press Return to act and use right-click or ⌘K for other actions.
-⌘1 through ⌘0 target the selected card's visible items. Add Option to count across the row.
+⌘1 through ⌘0 target the selected card's visible items. Add Option to count across both rows.
 On a selected multi-page card, Tab advances and Shift-Tab goes back. The hint appears
 in the action bar or beside compact search. ⇧⌘↑ and ⇧⌘↓ still work. Space toggles playback.
 Swipe left or click the right half of the dot strip to advance. Swipe right or click
@@ -33,14 +38,15 @@ the left half to go back.
 Horizontal scrolling works too. Next always slides left,
 including last to first. Previous always slides right. Reduce Motion skips the slide.
 Move with ⌥⌘← or ⌥⌘→ and resize with ⌘− or ⌘+. Use ⌃X to remove a card and ⇧⌘, for settings.
-Drag a card to reorder it. With two to four cards, hover and drag the curved bottom-right
+Drag a card to reorder it or drop it into the other row. Dropping onto a full row
+swaps the two cards in place. With two to four cards, hover and drag the curved bottom-right
 handle or the gap between two cards. Dragging and keyboard resizing both keep the
 card’s left edge fixed. The next card on the right takes or gives width first. Once
 it reaches its limit, the next card to its right handles the remainder. The edge stops
 when the card or the rest of the row reaches its limit. To resize the last card, drag
 the gap on its left or use the shortcuts on the preceding card. A boundary with no room
-to move has no handle. Content keeps its layout until you release to snap and save in
-search or the Settings preview.
+to move has no handle. Both search and Settings preview the final card layout at each width step
+during the drag. Releasing saves the displayed widths.
 In the preview, click a card to select it. The row below shows its name, Remove and
 any card-specific settings. Use the shortcuts above or right-click a card to move
 or resize it. Tab switches between cards and choices, Delete removes a selected card,

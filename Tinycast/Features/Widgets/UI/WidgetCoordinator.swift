@@ -58,9 +58,29 @@ final class WidgetCoordinator {
 
     init(core: AppCore) { self.core = core }
 
-    var layout: WidgetLayout {
-        get { WidgetLayout(settings.widgetLayout)! }
-        set { settings.widgetLayout = newValue.records }
+    var layout: WidgetGrid {
+        get {
+            let first = WidgetLayout(settings.widgetLayout)!
+            guard settings.widgetTwoRows else { return WidgetGrid(rows: [first]) }
+            if settings.widgetDoubleLayout.isEmpty { return WidgetGrid.split(first) }
+            return WidgetGrid(rows: settings.widgetDoubleLayout.map { WidgetLayout($0)! })
+        }
+        set {
+            if settings.widgetTwoRows {
+                settings.widgetDoubleLayout = newValue.records
+            } else {
+                settings.widgetLayout = newValue.rows[0].records
+            }
+        }
+    }
+
+    func setTwoRows(_ enabled: Bool) {
+        if enabled && settings.widgetDoubleLayout.isEmpty {
+            settings.widgetDoubleLayout = WidgetGrid.split(WidgetLayout(settings.widgetLayout)!).records
+        }
+        settings.widgetTwoRows = enabled
+        selected = nil
+        turns = [:]
     }
 
     var extensions: [ExtensionWidget] {
@@ -97,14 +117,16 @@ final class WidgetCoordinator {
         }
     }
 
-    var available: WidgetLayout {
+    var available: WidgetGrid {
         layout.available(in: Set(options.filter(\.enabled).map(\.id)))
     }
 
-    var visible: Bool {
-        core.palette.mode == .launcher
-            && !settings.widgetsHidden && !settings.widgetLayout.isEmpty && !available.slots.isEmpty
+    var visibleRows: Int {
+        guard core.palette.mode == .launcher, !settings.widgetsHidden, settings.hasWidgets else { return 0 }
+        return available.rows.count
     }
+
+    var visible: Bool { visibleRows > 0 }
 
     func loadNotes() async {
         guard settings.notesEnabled else { return }
@@ -157,7 +179,14 @@ final class WidgetCoordinator {
         applyWidths(next)
     }
 
-    func applyWidths(_ next: WidgetLayout) {
+    func drop(_ id: String, in row: Int, onto target: String?) {
+        let adding = !layout.ids.contains(id)
+        layout.drop(id, in: row, onto: target)
+        if adding && layout.ids.contains(id) { settings.widgetsHidden = false }
+        turns = [:]
+    }
+
+    func applyWidths(_ next: WidgetGrid) {
         guard next != layout else { return }
         layout = next
         turns = turns.filter { id, turn in
@@ -203,8 +232,8 @@ final class WidgetCoordinator {
         }
         items.append(.init(title: "Card Settings", systemImage: "slider.horizontal.3",
                            startsSection: true, shortcut: "⇧⌘,") { self.configure(id) })
-        items.append(.init(title: "Edit Widget Row", systemImage: "rectangle.3.group") { self.configure("") })
-        items.append(.init(title: "Hide Row", systemImage: "eye.slash") { self.settings.widgetsHidden = true })
+        items.append(.init(title: "Edit Widgets", systemImage: "rectangle.3.group") { self.configure("") })
+        items.append(.init(title: "Hide Widgets", systemImage: "eye.slash") { self.settings.widgetsHidden = true })
         items.append(.init(title: "Remove Card", systemImage: "minus.circle", shortcut: "⌃X") { self.toggle(id) })
         return PopoverMenuContent(header: title, items: items)
     }
@@ -212,6 +241,13 @@ final class WidgetCoordinator {
     func changePage(_ id: String, delta: Int, total: Int) {
         guard !resizing, total > 1 else { return }
         turns[id] = WidgetPaging.Turn(after: turns[id]?.to ?? 0, step: delta, count: total)
+    }
+
+    private func focus(_ id: String?, in grid: WidgetGrid, trailing: Bool = false) {
+        selected = id
+        guard let slot = grid.slots.first(where: { $0.id == id }) else { return }
+        let ids = page(slot).focusIDs
+        focusedItemID = trailing ? ids.last : ids.first
     }
 
     func handle(_ event: NSEvent, fromMenu: Bool = false, actions: () -> Void) -> Bool {
@@ -223,41 +259,42 @@ final class WidgetCoordinator {
         guard !fromMenu || flags.contains(.command) || flags.contains(.control) else { return false }
         let key = Int(event.keyCode)
         let collapsed = core.paletteCoordinator.paletteIsCollapsed
-        let slots = available.slots
+        let grid = available
         let position = FavoriteSlots.index(forKeyCode: event.keyCode)
         if flags == [.command, .option], let index = position {
-            let items = slots.flatMap { page($0).items }
+            let items = grid.slots.flatMap { page($0).items }
             guard items.indices.contains(index) else { return false }
             items[index].first?.action()
             return true
         }
-        guard let id = selected, let index = slots.firstIndex(where: { $0.id == id }) else {
+        guard let id = selected, let slot = grid.slots.first(where: { $0.id == id }) else {
             if flags.isEmpty && ((key == kVK_UpArrow && !collapsed && vm.selection == 0)
                 || (key == kVK_DownArrow && collapsed)) {
-                selected = slots.first?.id
-                focusedItemID = page(slots[0]).focusIDs.first
+                let entry = collapsed ? grid.rows.first : grid.rows.last
+                if let first = entry?.slots.first { focus(first.id, in: grid) }
                 return true
             }
             return false
         }
-        let card = page(slots[index])
+        let card = page(slot)
         switch (flags, key) {
         case ([], kVK_LeftArrow), ([], kVK_RightArrow):
             let delta = key == kVK_LeftArrow ? -1 : 1
             if let item = card.focusIndex, card.focusIDs.indices.contains(item + delta) {
                 focusedItemID = card.focusIDs[item + delta]
             } else {
-                let next = slots[(index + slots.count + delta) % slots.count]
-                selected = next.id
-                let ids = page(next).focusIDs
-                focusedItemID = delta > 0 ? ids.first : ids.last
+                focus(grid.horizontal(from: id, step: delta), in: grid, trailing: delta < 0)
             }
         case ([], kVK_DownArrow), (.command, kVK_DownArrow):
-            selected = nil
-            vm.selection = 0
-            if collapsed { core.paletteCoordinator.expandFromCompact() }
+            if flags.isEmpty, let below = grid.vertical(from: id, step: 1) {
+                focus(below, in: grid)
+            } else {
+                selected = nil
+                vm.selection = 0
+                if collapsed { core.paletteCoordinator.expandFromCompact() }
+            }
         case ([], kVK_UpArrow):
-            selected = nil
+            focus(grid.vertical(from: id, step: -1), in: grid)
         case ([], kVK_Escape):
             selected = nil
             core.paletteCoordinator.hidePalette()

@@ -270,7 +270,7 @@ final class LauncherCoordinator {
         case .checkForUpdates:
             dismissPalette()
             core.updateCoordinator.checkForUpdates()
-        case .toggleWidgets where !core.settings.widgetLayout.isEmpty:
+        case .toggleWidgets where core.settings.hasWidgets:
             core.settings.widgetsHidden.toggle()
             dismissPalette()
         case .manageWidgets, .toggleWidgets:

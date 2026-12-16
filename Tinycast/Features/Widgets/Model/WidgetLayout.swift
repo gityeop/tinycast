@@ -90,6 +90,11 @@ struct WidgetLayout: Equatable, Sendable {
         slots.insert(slot, at: i + delta)
     }
 
+    mutating func replace(_ id: String, with other: String) {
+        guard let index = ids.firstIndex(of: id) else { return }
+        slots[index] = Slot(id: other, units: slots[index].units)
+    }
+
     var hasAdjustableWidths: Bool { slots.count >= 2 }
 
     struct Edge {
@@ -102,22 +107,7 @@ struct WidgetLayout: Equatable, Sendable {
             CGFloat(stop.slots[index].units - layout.slots[index].units) * unit
         }
 
-        func widths(from original: [CGFloat], translation: CGFloat) -> [CGFloat] {
-            let movement = min(offset(stops.last!), max(offset(stops.first!), translation))
-            let lower = stops.last { offset($0) <= movement }!
-            let upper = stops.first { offset($0) >= movement }!
-            let span = offset(upper) - offset(lower)
-            let fraction = span == 0 ? 0 : (movement - offset(lower)) / span
-            var widths = original
-            for i in index..<widths.count {
-                let base = lower.slots[i].units
-                let change = CGFloat(upper.slots[i].units - base) * fraction
-                widths[i] += (CGFloat(base - layout.slots[i].units) + change) * unit
-            }
-            return widths
-        }
-
-        func released(at translation: CGFloat) -> WidgetLayout {
+        func snapped(at translation: CGFloat) -> WidgetLayout {
             stops.min { abs(offset($0) - translation) < abs(offset($1) - translation) }!
         }
     }

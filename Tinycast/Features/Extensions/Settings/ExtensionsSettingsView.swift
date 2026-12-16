@@ -460,7 +460,7 @@ private struct ExtensionDisclosure: View {
                 let added = widgets.layout.ids.contains(id)
                 SettingsCardRow(title: command.title, detail: command.description, indent: 0) {
                     Button(added ? "Remove Card" : "Add Card") { widgets.toggle(id) }
-                        .disabled(!added && widgets.layout.slots.count == 4)
+                        .disabled(!added && widgets.layout.full)
                 }
                 ForEach(command.preferences, id: \.name) { schema in
                     ExtensionPreferenceRow(extensionName: installed.id, schema: schema)

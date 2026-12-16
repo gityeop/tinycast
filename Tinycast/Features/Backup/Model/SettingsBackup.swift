@@ -40,6 +40,8 @@ struct SettingsBackup: Codable {
         var worldClockCities: [String]?
         var countdownDates: [String]?
         var widgetLayout: [String]?
+        var widgetTwoRows: Bool?
+        var widgetDoubleLayout: [[String]]?
         var widgetsHidden: Bool?
         var weatherCity: String?
         var weatherFahrenheit: Bool?
@@ -157,6 +159,8 @@ extension SettingsBackup {
             worldClockCities: s.worldClockCities,
             countdownDates: s.countdownDates,
             widgetLayout: s.widgetLayout,
+            widgetTwoRows: s.widgetTwoRows,
+            widgetDoubleLayout: s.widgetDoubleLayout,
             widgetsHidden: s.widgetsHidden,
             weatherCity: s.weatherCity,
             weatherFahrenheit: s.weatherFahrenheit,
@@ -384,6 +388,10 @@ extension SettingsBackup {
             settings.countdownDates = dates
         }
         if let value = s.widgetLayout, let layout = WidgetLayout(value) { settings.widgetLayout = layout.records }
+        if let value = s.widgetDoubleLayout, let rows = WidgetGrid.doubleRecords(value) {
+            settings.widgetDoubleLayout = rows
+        }
+        if let value = s.widgetTwoRows { settings.widgetTwoRows = value }
         if let value = s.widgetsHidden { settings.widgetsHidden = value }
         if let value = s.weatherCity { settings.weatherCity = value }
         if let value = s.weatherFahrenheit { settings.weatherFahrenheit = value }

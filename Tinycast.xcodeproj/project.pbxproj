@@ -674,6 +674,7 @@
 		C4B9E9B3E965BFDFD31EDC3D /* LauncherCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 858E08BB313EC330C2D5E50C /* LauncherCoordinator.swift */; };
 		C4C9EAE482DD5C9F0A10C11D /* CanvasProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E5C26CA33D659DF114183CB /* CanvasProtocol.swift */; };
 		C5246D93BBA447893D58BD91 /* FallbackStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75614189EED9B440D911B412 /* FallbackStore.swift */; };
+		C5273753549A58B85EFC0835 /* WidgetGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB642B8771F07BDF89D05784 /* WidgetGrid.swift */; };
 		C567D5C8F8873CA595B1536A /* TextInjector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74904E7C8CE9B121B32594B9 /* TextInjector.swift */; };
 		C5F60D8681235B95DAA3314F /* GeneralSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 418DA899A1546F3B4AC44777 /* GeneralSettingsView.swift */; };
 		C64E1E78A80C4742745CB235 /* ReleaseArchitecture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63E3B7CDDB6A9D790548648B /* ReleaseArchitecture.swift */; };
@@ -1723,6 +1724,7 @@
 		EAC662BDA6856590DCF96B94 /* AIChatState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIChatState.swift; sourceTree = "<group>"; };
 		EB0E63A5CDC274306555E3A8 /* JSONValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONValue.swift; sourceTree = "<group>"; };
 		EB3FE08E1D7AF4CBB87654CA /* ImageDerivative.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageDerivative.swift; sourceTree = "<group>"; };
+		EB642B8771F07BDF89D05784 /* WidgetGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetGrid.swift; sourceTree = "<group>"; };
 		EB76FDBFE1E306C2A5B1A29B /* Memo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Memo.swift; sourceTree = "<group>"; };
 		EBBB8484C670351136F3C535 /* CalcTimestamp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalcTimestamp.swift; sourceTree = "<group>"; };
 		EBD2273796C5CEA4E63E9E5E /* WindowZOrder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowZOrder.swift; sourceTree = "<group>"; };
@@ -3695,6 +3697,7 @@
 				00F631213614D8FC4033A285 /* OrcaWidget.swift */,
 				E5AEE8B53BDC30626D713EE2 /* OrcaWidgetPage.swift */,
 				A24D0BB7E4CBAD2116E2C010 /* WidgetDates.swift */,
+				EB642B8771F07BDF89D05784 /* WidgetGrid.swift */,
 				C73C9AD009C2AB49A9931205 /* WidgetLayout.swift */,
 				257AEC462722E2DBC549F667 /* WidgetPaging.swift */,
 				C5C9D5C1B22E68B8FE503D54 /* WidgetPlan.swift */,
@@ -4804,6 +4807,7 @@
 				713028ADA4738F589E817FA4 /* WidgetDatePages.swift in Sources */,
 				BBFC0231211475509FD57C39 /* WidgetDateSettings.swift in Sources */,
 				D5A6CBAEAE3187D8C142F19D /* WidgetDates.swift in Sources */,
+				C5273753549A58B85EFC0835 /* WidgetGrid.swift in Sources */,
 				8E858F4FED71FF2ADF290C05 /* WidgetItems.swift in Sources */,
 				90699452F90CA89CD889EC4C /* WidgetLayout.swift in Sources */,
 				9FC1B32D6822CE35BF4492A6 /* WidgetLimits.swift in Sources */,

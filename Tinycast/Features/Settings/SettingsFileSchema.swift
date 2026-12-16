@@ -42,6 +42,8 @@ enum SettingsFileSchema {
             WidgetMilestone.valid($0, calendar: Calendar(identifier: .gregorian)) ? $0 : nil
         }
         case .widgetLayout: return bind(settings, \.widgetLayout) { WidgetLayout($0)?.records }
+        case .widgetTwoRows: return bind(settings, \.widgetTwoRows)
+        case .widgetDoubleLayout: return bind(settings, \.widgetDoubleLayout, accept: WidgetGrid.doubleRecords)
         case .widgetsHidden: return bind(settings, \.widgetsHidden)
         case .weatherCity: return bind(settings, \.weatherCity)
         case .weatherFahrenheit: return bind(settings, \.weatherFahrenheit)

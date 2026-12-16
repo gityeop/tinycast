@@ -4,9 +4,14 @@ struct WidgetSettingsView: View {
     @Environment(WidgetCoordinator.self) private var widgets
     @Environment(AppSettings.self) private var settings
     @State private var selected: String?
+    @State private var query = ""
     @State private var city = ""
     @FocusState private var previewFocused: Bool
     @FocusState private var focusedOption: String?
+
+    private var options: [WidgetOption] {
+        widgets.options.filter { WidgetSearch.matches(query, id: $0.id, title: $0.title) }
+    }
 
     var body: some View {
         @Bindable var settings = settings
@@ -14,33 +19,19 @@ struct WidgetSettingsView: View {
             Section {
                 Toggle("Show cards in search", isOn: Binding(
                     get: { !settings.widgetsHidden }, set: { settings.widgetsHidden = !$0 }))
-                if widgets.layout.slots.isEmpty {
-                    Label("Choose up to four cards below", systemImage: "plus.rectangle.on.rectangle")
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, minHeight: 80)
-                        .contentShape(Rectangle())
+                Picker("Rows", selection: Binding(get: { settings.widgetTwoRows }, set: { enabled in
+                    widgets.setTwoRows(enabled)
+                    selected = widgets.layout.ids.first
+                })) {
+                    Text("1 Row").tag(false)
+                    Text("2 Rows").tag(true)
+                }.pickerStyle(.segmented).labelsHidden()
+                preview
+                if let selected, widgets.layout.ids.contains(selected) {
+                    controls(selected)
                         .dropDestination(for: String.self) { ids, _ in
-                            if let id = ids.first, widgets.options.contains(where: { $0.id == id && $0.enabled }) {
-                                add(id)
-                            }
+                            if let id = ids.first, widgets.layout.ids.contains(id) { add(id) }
                         }
-                } else {
-                    preview
-                    if let selected, widgets.layout.ids.contains(selected) {
-                        controls(selected)
-                            .dropDestination(for: String.self) { ids, _ in
-                                if let id = ids.first, widgets.layout.ids.contains(id) { add(id) }
-                            }
-                    }
-                }
-            } header: {
-                Text("Launcher preview")
-            } footer: {
-                if widgets.layout.hasAdjustableWidths {
-                    Text("Drag a curved handle or gap between cards to resize. "
-                        + "Drag a card to reorder or drop it on the controls to remove.")
-                } else {
-                    Text("Add at least two cards to resize. Use ↑ in full search or ↓ in compact search.")
                 }
             }
             WidgetDateSettings()
@@ -73,7 +64,15 @@ struct WidgetSettingsView: View {
                 }
             }
             Section {
-                ForEach(widgets.options) { option in
+                HStack {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    TextField("Search widgets", text: $query).textFieldStyle(.plain)
+                    if !query.isEmpty {
+                        Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
+                            .buttonStyle(.plain).accessibilityLabel("Clear search")
+                    }
+                }
+                ForEach(options) { option in
                     let added = widgets.layout.ids.contains(option.id)
                     HStack {
                         Label(option.title, systemImage: added ? "checkmark.circle.fill" : option.symbol)
@@ -81,14 +80,14 @@ struct WidgetSettingsView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
                             .onTapGesture {
-                                if added || (option.enabled && widgets.layout.slots.count < 4) { add(option.id) }
+                                if added || (option.enabled && !widgets.layout.full) { add(option.id) }
                             }
                         if !option.enabled {
                             Button("Enable in Settings…") { widgets.configure(option.id) }
                         }
                         if added || option.enabled {
                             Button(added ? "Remove" : "Add") { add(option.id) }
-                                .disabled(!added && widgets.layout.slots.count == 4)
+                                .disabled(!added && widgets.layout.full)
                         }
                     }
                     .contentShape(Rectangle())
@@ -96,11 +95,11 @@ struct WidgetSettingsView: View {
                     .focusable()
                     .focused($focusedOption, equals: option.id)
                     .onKeyPress(keys: [.return, .space]) { _ in
-                        if added || (option.enabled && widgets.layout.slots.count < 4) { add(option.id) }
+                        if added || (option.enabled && !widgets.layout.full) { add(option.id) }
                         return .handled
                     }
                     .onKeyPress(keys: [.upArrow, .downArrow]) { press in
-                        let ids = widgets.options.map(\.id)
+                        let ids = options.map(\.id)
                         guard let i = ids.firstIndex(of: option.id) else { return .ignored }
                         let next = i + (press.key == .upArrow ? -1 : 1)
                         if ids.indices.contains(next) { focusedOption = ids[next] }
@@ -113,7 +112,7 @@ struct WidgetSettingsView: View {
                     }
                 }
             } header: {
-                Text(widgets.layout.slots.count == 4 ? "All four spaces in use" : "Available cards")
+                Text("Available cards")
             }
             FeatureCommandsSection(owner: .widgets, anchor: .widgetCommands)
         }
@@ -146,8 +145,7 @@ struct WidgetSettingsView: View {
         }
         .onKeyPress(phases: .down) { press in
             if widgets.resizing { return .handled }
-            let ids = widgets.layout.ids
-            guard let id = selected, let index = ids.firstIndex(of: id) else { return .ignored }
+            guard let id = selected, widgets.layout.ids.contains(id) else { return .ignored }
             let flags = press.modifiers.intersection([.command, .shift, .option, .control])
             switch press.key {
             case .leftArrow, .rightArrow:
@@ -155,9 +153,13 @@ struct WidgetSettingsView: View {
                 if flags == [.command, .option] {
                     widgets.move(id, by: step)
                 } else {
-                    selected = ids[(index + ids.count + step) % ids.count]
+                    selected = widgets.layout.horizontal(from: id, step: step)
                 }
-            case .tab: focusedOption = widgets.options.first?.id
+            case .upArrow, .downArrow:
+                guard let next = widgets.layout.vertical(from: id, step: press.key == .upArrow ? -1 : 1)
+                else { return .ignored }
+                selected = next
+            case .tab: focusedOption = options.first?.id
             case .delete, .deleteForward, "\u{7f}", "\u{8}": add(id)
             case "-", "=", "+":
                 guard flags.contains(.command) else { return .ignored }

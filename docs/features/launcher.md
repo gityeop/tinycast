@@ -688,8 +688,9 @@ whose icon moved.
 ## Widgets
 
 [Launcher widgets](widgets.md) sit between the search field and results throughout root search.
-The row has its own selection. While a card is selected its items own the number keys and actions.
-The launcher keeps its existing favorite order and resumes at the first result on ↓.
+The widget rows share a selection. While a card is selected its items own the number keys and actions.
+The launcher keeps its existing favorite order and resumes at the first result on ↓ from the last row.
+A second visible row grows the panel by one card height plus the gap, preserving result space.
 
 ## Favorites
 
