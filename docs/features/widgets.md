@@ -26,7 +26,8 @@ From the first result press ↑. In compact mode press ↓ instead. Move with �
 On a selected multi-page card, Tab advances and Shift-Tab goes back. The hint appears
 in the action bar or beside compact search. ⇧⌘↑ and ⇧⌘↓ still work. Space toggles playback.
 Swipe left or click the right half of the dot strip to advance. Swipe right or click
-the left half to go back. Horizontal scrolling works too. Next always slides left,
+the left half to go back. Orca cards use arrows and a page number in the same strip.
+Horizontal scrolling works too. Next always slides left,
 including last to first. Previous always slides right. Reduce Motion skips the slide.
 Move with ⌥⌘← or ⌥⌘→ and resize with ⌘− or ⌘+. Use ⌃X to remove a card and ⇧⌘, for settings.
 Drag a card to reorder it. With two to four cards, hover and drag the curved bottom-right
@@ -76,6 +77,22 @@ and Return or Space toggles a choice. ⌘↓ expands compact search directly.
   idle five-hour window shows a full bar until the first message starts the clock.
   Unreported values use a dash.
   Refresh via ⌘K or leave the row visible for a five-minute refresh.
+
+## Orca
+
+- Orca Agents counts agents waiting for input or approval, running, and idle. At four
+  units or wider, each row shows a workspace and the last request. Select a row to
+  activate its worktree. Folder workspaces open in their own Orca window.
+- Orca Needs You counts items from bots on this Mac. At four units or wider, it lists
+  each question with its bot and item. Selecting a question opens its linked bot chat.
+  Items without a chat open Orca's main window.
+- Orca Automations shows the next enabled schedule or one-time reminder in local time
+  and up to three recent run statuses. Select a row to focus Orca.
+
+The three Orca cards read JSON from the local Orca CLI every 20 seconds while visible
+in search or the Settings preview. They use `ORCA_CLI_COMMAND` when set, otherwise
+`orca` on PATH, including the standard macOS installation directories. They keep
+requests and questions in memory. The cards cannot answer questions or run automations.
 
 ## Extensions
 

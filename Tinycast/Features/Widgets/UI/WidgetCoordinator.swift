@@ -34,6 +34,7 @@ final class WidgetCoordinator {
     let recentFiles = WidgetRecentFiles()
     var fileRefresh = 0
     let systemMonitor = WidgetSystemMonitor()
+    let orca = OrcaWidgetMonitor()
     let weather = WidgetWeather()
     let playback = WidgetPlayback()
     var focusEnd: Date?
@@ -62,6 +63,9 @@ final class WidgetCoordinator {
         [
             WidgetOption(id: "recent", title: "Recent Files", symbol: "doc.on.doc"),
             WidgetOption(id: "system", title: "System", symbol: "cpu"),
+            WidgetOption(id: OrcaWidget.agents.rawValue, title: "Orca Agents", symbol: "person.2"),
+            WidgetOption(id: OrcaWidget.needsYou.rawValue, title: "Orca Needs You", symbol: "questionmark.bubble"),
+            WidgetOption(id: OrcaWidget.automations.rawValue, title: "Orca Automations", symbol: "clock.arrow.circlepath"),
             WidgetOption(id: "clock", title: "Local Time", symbol: "clock"),
             WidgetOption(id: "world", title: "World Clock", symbol: "globe"),
             WidgetOption(id: "countdown", title: "Countdown", symbol: "calendar.badge.clock"),
@@ -102,6 +106,7 @@ final class WidgetCoordinator {
 
     func updateSessions(surface: String, visible: Bool) {
         if visible { surfaces.insert(surface) } else { surfaces.remove(surface) }
+        orca.show(surfaces.isEmpty ? [] : layout.ids)
         let active = surfaces.isEmpty ? [] : extensions.filter { layout.ids.contains($0.id) }
         for (id, session) in sessions where !active.contains(session.widget) {
             session.stop()

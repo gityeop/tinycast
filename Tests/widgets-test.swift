@@ -3,7 +3,7 @@ import Foundation
 
 @main
 enum WidgetTests {
-    static func main() {
+    static func main() throws {
         let start = WidgetSystem.Ticks(busy: 5, idle: 10)
         precondition(start.usage(since: start) == nil)
         precondition(WidgetSystem.Ticks(busy: 10, idle: 25).usage(since: start) == 0.25)
@@ -11,6 +11,9 @@ enum WidgetTests {
         precondition(system.readings.map(\.id) == ["CPU", "RAM", "Battery", "Disk free"])
         precondition(system.readings.map(\.value) == ["20%", "80%", "—", "25%"])
         checkSystemLayout(system)
+        try checkOrcaAgents()
+        try checkOrcaInbox()
+        try checkOrcaAutomations()
         checkPlans()
         checkFiles()
         checkDates()
@@ -50,6 +53,80 @@ enum WidgetTests {
         precondition(WidgetPageStyle.tiles.pages(units: 3, count: 10) == 4)
         precondition(WidgetPageStyle.stats.capacity(units: 8) == 3)
         precondition(WidgetPageStyle.gauges.capacity(units: 4) == 2)
+    }
+
+    private static func checkOrcaAgents() throws {
+        let response = #"""
+        {"result":{"worktrees":[
+          {"displayName":"A","address":{"environment":"local","worktree":"identity:one"},"agents":[
+            {"state":"done","updatedAt":4000,"prompt":"last\n  request"},
+            {"state":"working","updatedAt":3000},
+            {"state":"blocked","updatedAt":2000}]},
+          {"displayName":"B","address":{"environment":"local","worktree":"folder:two"},"agents":[
+            {"state":"waiting","updatedAt":5000},
+            {"state":"working","agentWait":{"source":"terminal"},"updatedAt":1000}]}
+        ]}}
+        """#
+        let agents = try OrcaWidget.decode(OrcaWidget.Workspaces.self, from: Data(response.utf8)).agents
+        precondition(agents.map(\.state) == [.waiting, .waiting, .waiting, .working, .idle])
+        precondition(agents.last?.prompt == "last request")
+        let local = ["--environment", "local"]
+        precondition(agents[0].destination.arguments == ["open", "--new-window", "--worktree", "folder:two"] + local)
+        precondition(agents[1].destination.arguments == ["worktree", "activate", "--worktree", "identity:one"] + local)
+        for width in [2, 3, 4, 6, 8, 12] {
+            let page = OrcaWidgetPage(.agents(agents), units: width, page: 0) { _ in "" }
+            precondition(page.counts.map(\.value) == [3, 1, 1])
+            precondition(page.rows.count == (width < 4 ? 0 : width < 8 ? 2 : 4))
+            precondition(page.pages == (width < 4 ? 1 : width < 8 ? 3 : 2))
+        }
+        let last = OrcaWidgetPage(.agents(agents), units: 4, page: 12) { _ in "" }
+        precondition(last.rows.map(\.detail) == ["last request"])
+    }
+
+    private static func checkOrcaInbox() throws {
+        let roster = #"{"result":{"bots":[{"id":"local","name":"일정"},{"id":"remote","server":{"on":"other"}}]}}"#
+        let bots = try OrcaWidget.decode(OrcaWidget.Bots.self, from: Data(roster.utf8))
+        precondition(bots.local == ["local"])
+        let response = #"""
+        {"result":{"botId":"local","botName":"일정","items":[
+          {"title":"Review","updatedAt":3000,"chat":{"id":"chat:one"},
+           "question":{"text":"Context","decisions":[{"question":"When?"},{"question":"Where?"}]}},
+          {"title":"Lunch","updatedAt":2000,"question":{"text":"Today?"}},
+          {"title":"Call","updatedAt":1000,"question":null}
+        ]}}
+        """#
+        let items = try OrcaWidget.decode(OrcaWidget.Inbox.self, from: Data(response.utf8)).requests
+        let compact = OrcaWidgetPage(.needsYou(items), units: 3, page: 0) { _ in "" }
+        precondition(compact.counts.first?.value == 3 && compact.rows.isEmpty)
+        let wide = OrcaWidgetPage(.needsYou(items), units: 8, page: 0) { _ in "" }
+        precondition(wide.rows.map(\.title) == ["When?", "Where?", "Today?", "Call"])
+        let chat = ["bot", "chats", "open", "chat:one", "--bot", "local", "--focus", "--environment", "local"]
+        precondition(wide.rows[1].destination.arguments == chat)
+        precondition(wide.rows.last?.destination.arguments == ["window", "focus", "main"])
+    }
+
+    private static func checkOrcaAutomations() throws {
+        let response = #"""
+        {"result":{"automations":[
+          {"id":"a","name":"Paused","enabled":false,"nextRunAt":1500},
+          {"id":"b","name":"Daily","enabled":true,"nextRunAt":3000},
+          {"id":"c","name":"Reminder","enabled":true,"nextRunAt":null,"once":{"by":2000}},
+          {"id":"d","name":"Event","enabled":true,"nextRunAt":null},
+          {"id":"e","name":"Past","enabled":true,"nextRunAt":500}
+        ]}}
+        """#
+        let runs = #"""
+        {"result":{"runs":[
+          {"automationId":"b","status":"completed","scheduledFor":700},
+          {"automationId":"gone","status":"dispatch_failed","scheduledFor":100}
+        ]}}
+        """#
+        let list = try OrcaWidget.decode(OrcaWidget.Automations.self, from: Data(response.utf8))
+        let history = try OrcaWidget.decode(OrcaWidget.History.self, from: Data(runs.utf8))
+        let content = list.content(history: history, now: Date(timeIntervalSince1970: 1))
+        let page = OrcaWidgetPage(content, units: 8, page: 0) { String(Int(($0.timeIntervalSince1970 * 1000).rounded())) }
+        precondition(page.rows.map(\.title) == ["2000", "Completed", "Dispatch Failed"])
+        precondition(page.rows.map(\.detail) == ["Reminder", "Daily · 700", "100"])
     }
 
     private static func checkSystemLayout(_ system: WidgetSystem) {

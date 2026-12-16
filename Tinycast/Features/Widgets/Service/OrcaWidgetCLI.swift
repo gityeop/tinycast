@@ -1,0 +1,97 @@
+import Foundation
+
+struct OrcaWidgetCLI: Sendable {
+    private let executable: URL
+    private let environment: [String: String]
+
+    init(environment: [String: String] = ProcessInfo.processInfo.environment) throws {
+        var environment = environment
+        let paths = (environment["PATH"] ?? "").split(separator: ":").map(String.init)
+            + ["/usr/local/bin", "/opt/homebrew/bin", "/Applications/Orca.app/Contents/Resources/bin", "/usr/bin", "/bin"]
+        environment["PATH"] = paths.joined(separator: ":")
+        self.environment = environment
+        if let command = environment["ORCA_CLI_COMMAND"], !command.isEmpty {
+            executable = URL(filePath: command)
+        } else {
+            guard let path = paths.first(where: { FileManager.default.isExecutableFile(atPath: $0 + "/orca") })
+            else { throw CocoaError(.fileNoSuchFile) }
+            executable = URL(filePath: path).appending(path: "orca")
+        }
+    }
+
+    func read(_ widget: OrcaWidget) async throws -> OrcaWidget.Content {
+        switch widget {
+        case .agents:
+            let list: OrcaWidget.Workspaces = try await query(["worktree", "ps", "--agent-wait", "--limit", "10000"])
+            return .agents(list.agents)
+        case .needsYou:
+            let bots: OrcaWidget.Bots = try await query(["bot", "list"])
+            return .needsYou(try await inbox(bots.local))
+        case .automations:
+            async let list: OrcaWidget.Automations = query(["automations", "list"])
+            async let history: OrcaWidget.History = query(["automations", "runs", "--limit", "3"])
+            return try await list.content(history: history, now: .now)
+        }
+    }
+
+    func open(_ destination: OrcaWidget.Destination) async throws {
+        _ = try await run(destination.arguments)
+    }
+
+    private func inbox(_ bots: [String]) async throws -> [OrcaWidget.Item] {
+        try await withThrowingTaskGroup(of: [OrcaWidget.Item].self) { group in
+            var items: [OrcaWidget.Item] = []
+            // The CLI scopes item lists to one bot. Bound the number of simultaneous processes.
+            for (index, bot) in bots.enumerated() {
+                if index >= 3, let batch = try await group.next() { items += batch }
+                try Task.checkCancellation()
+                group.addTask { try await requests(bot: bot) }
+            }
+            for try await batch in group { items += batch }
+            return items.sorted { $0.updatedAt > $1.updatedAt }
+        }
+    }
+
+    private func requests(bot: String) async throws -> [OrcaWidget.Item] {
+        let list = ["bot", "item", "list", "--bot", bot, "--status", "needs-you", "--limit", "100"]
+        var items: [OrcaWidget.Item] = []
+        var cursor: String?
+        repeat {
+            let page: OrcaWidget.Inbox = try await query(list + (cursor.map { ["--cursor", $0] } ?? []))
+            items += page.requests
+            cursor = page.nextCursor
+        } while cursor != nil
+        return items
+    }
+
+    private func query<Value: Decodable & Sendable>(_ arguments: [String]) async throws -> Value {
+        let data = try await run(arguments + ["--environment", "local"])
+        return try OrcaWidget.decode(Value.self, from: data)
+    }
+
+    private struct ExitError: Error {
+        let status: Int32
+    }
+
+    @concurrent private func run(_ arguments: [String]) async throws -> Data {
+        try Task.checkCancellation()
+        let process = Process()
+        process.executableURL = executable
+        process.arguments = arguments + ["--json"]
+        process.environment = environment
+        process.standardInput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        let output = Pipe()
+        process.standardOutput = output
+        let exit = try process.runObservingExit()
+        return try await withTaskCancellationHandler {
+            let data = output.fileHandleForReading.readDataToEndOfFile()
+            exit.wait()
+            try Task.checkCancellation()
+            guard process.terminationStatus == 0 else { throw ExitError(status: process.terminationStatus) }
+            return data
+        } onCancel: {
+            if process.isRunning { process.terminate() }
+        }
+    }
+}

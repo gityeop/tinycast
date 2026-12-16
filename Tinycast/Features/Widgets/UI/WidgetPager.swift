@@ -4,6 +4,7 @@ struct WidgetPager: View {
     @Environment(\.metrics) private var metrics
     let position: Int
     let pages: Int
+    var numbered = false
     let turn: (Int) -> Void
 
     var body: some View {
@@ -13,13 +14,21 @@ struct WidgetPager: View {
         }
         .overlay {
             HStack(spacing: metrics.spacing.xs) {
-                ForEach(1...pages, id: \.self) { page in
-                    Capsule()
-                        .fill(page == position ? Theme.Colors.menuSymbol : Theme.Colors.textSecondary.opacity(0.4))
-                        .frame(width: page == position ? metrics.spacing.lg : metrics.spacing.xs,
-                               height: metrics.spacing.xs)
+                if numbered {
+                    Image(systemName: "chevron.left")
+                    Text("\(position) / \(pages)").monospacedDigit()
+                    Image(systemName: "chevron.right")
+                } else {
+                    ForEach(1...pages, id: \.self) { page in
+                        Capsule()
+                            .fill(page == position ? Theme.Colors.menuSymbol : Theme.Colors.textSecondary.opacity(0.4))
+                            .frame(width: page == position ? metrics.spacing.lg : metrics.spacing.xs,
+                                   height: metrics.spacing.xs)
+                    }
                 }
             }
+            .font(metrics.typography.keyCap)
+            .foregroundStyle(Theme.Colors.menuSymbol)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
