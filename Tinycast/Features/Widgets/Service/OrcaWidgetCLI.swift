@@ -35,7 +35,9 @@ struct OrcaWidgetCLI: Sendable {
     }
 
     func open(_ destination: OrcaWidget.Destination) async throws {
-        _ = try await run(destination.arguments)
+        for command in destination.commands {
+            _ = try await run(command)
+        }
     }
 
     private func inbox(_ bots: [String]) async throws -> [OrcaWidget.Item] {

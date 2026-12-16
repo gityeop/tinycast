@@ -71,8 +71,10 @@ enum WidgetTests {
         precondition(agents.map(\.state) == [.waiting, .waiting, .waiting, .working, .idle])
         precondition(agents.last?.prompt == "last request")
         let local = ["--environment", "local"]
-        precondition(agents[0].destination.arguments == ["open", "--new-window", "--worktree", "folder:two"] + local)
-        precondition(agents[1].destination.arguments == ["worktree", "activate", "--worktree", "identity:one"] + local)
+        let focus = ["window", "focus", "main"]
+        let activate = ["worktree", "activate", "--worktree", "identity:one"] + local
+        precondition(agents[0].destination.commands == [["open", "--new-window", "--worktree", "folder:two"] + local])
+        precondition(agents[1].destination.commands == [focus, activate])
         for width in [2, 3, 4, 6, 8, 12] {
             let page = OrcaWidgetPage(.agents(agents), units: width, page: 0) { _ in "" }
             precondition(page.counts.map(\.value) == [3, 1, 1])
@@ -101,8 +103,9 @@ enum WidgetTests {
         let wide = OrcaWidgetPage(.needsYou(items), units: 8, page: 0) { _ in "" }
         precondition(wide.rows.map(\.title) == ["When?", "Where?", "Today?", "Call"])
         let chat = ["bot", "chats", "open", "chat:one", "--bot", "local", "--focus", "--environment", "local"]
-        precondition(wide.rows[1].destination.arguments == chat)
-        precondition(wide.rows.last?.destination.arguments == ["window", "focus", "main"])
+        let focus = ["window", "focus", "main"]
+        precondition(wide.rows[1].destination.commands == [focus, chat])
+        precondition(wide.rows.last?.destination.commands == [focus])
     }
 
     private static func checkOrcaAutomations() throws {

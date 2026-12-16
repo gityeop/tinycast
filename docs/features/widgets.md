@@ -82,9 +82,9 @@ and Return or Space toggles a choice. ⌘↓ expands compact search directly.
 
 - Orca Agents counts agents waiting for input or approval, running, and idle. At four
   units or wider, each row shows a workspace and the last request. Select a row to
-  activate its worktree. Folder workspaces open in their own Orca window.
+  bring Orca forward and activate its worktree. Folder workspaces open in their own Orca window.
 - Orca Needs You counts items from bots on this Mac. At four units or wider, it lists
-  each question with its bot and item. Selecting a question opens its linked bot chat.
+  each question with its bot and item. Selecting a question brings Orca forward and opens its linked chat.
   Items without a chat open Orca's main window.
 - Orca Automations shows the next enabled schedule or one-time reminder in local time
   and up to three recent run statuses. Select a row to focus Orca.

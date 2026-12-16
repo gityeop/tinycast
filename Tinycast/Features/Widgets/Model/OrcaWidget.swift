@@ -17,14 +17,17 @@ enum OrcaWidget: String, CaseIterable, Sendable {
         case workspace(Address)
         case chat(bot: String, id: String)
 
-        var arguments: [String] {
+        var commands: [[String]] {
+            // Selecting content in Orca does not bring the desktop window forward.
+            let focus = ["window", "focus", "main"]
             switch self {
-            case .main: return ["window", "focus", "main"]
+            case .main: return [focus]
             case .workspace(let address):
-                let command = address.worktree.hasPrefix("folder:") ? ["open", "--new-window"] : ["worktree", "activate"]
-                return command + ["--worktree", address.worktree, "--environment", address.environment]
+                let target = ["--worktree", address.worktree, "--environment", address.environment]
+                if address.worktree.hasPrefix("folder:") { return [["open", "--new-window"] + target] }
+                return [focus, ["worktree", "activate"] + target]
             case .chat(let bot, let id):
-                return ["bot", "chats", "open", id, "--bot", bot, "--focus", "--environment", "local"]
+                return [focus, ["bot", "chats", "open", id, "--bot", bot, "--focus", "--environment", "local"]]
             }
         }
     }
