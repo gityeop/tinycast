@@ -9,8 +9,9 @@ in `Features/Settings/` (`Model/`, `Service/`, `SettingsFileSchema.swift`), the 
 The `widgets` section mirrors layout records (`units:id`), hidden state, forecast city and units,
 and shortcuts for the two [widget commands](widgets.md). `worldClockCities` holds two to four
 distinct time zone identifiers. `countdownDates` holds up to twelve `YYYY-MM-DD:name` records.
-`twoRows` switches between `layout` and `doubleLayout`. The latter holds two arrays of
-layout records, or `[]` before setup. Invalid widths and duplicate IDs within or across
+`doubleLayout` holds two arrays of layout records. An empty row is `[]`.
+Older files keep their active layout. A single row becomes the first row with its widths intact.
+Invalid widths and duplicate IDs within or across
 rows invalidate the corresponding layout. The Downloads switch stays
 on the current Mac and is excluded from the file and backups.
 

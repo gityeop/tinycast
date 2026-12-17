@@ -188,8 +188,17 @@ enum WidgetTests {
 
     private static func checkGrid() {
         let single = WidgetLayout(["2:a", "4:b", "3:c", "3:d"])!
-        var grid = WidgetGrid.split(single)
-        precondition(grid.records == [["6:a", "6:b"], ["6:c", "6:d"]])
+        var grid = WidgetGrid(rows: [WidgetLayout(["6:a", "6:b"])!, WidgetLayout(["6:c", "6:d"])!])
+        let pair = [["4:b", "8:a"], ["3:d", "9:c"]]
+        for mode: Bool? in [nil, false, true] {
+            let saved = WidgetGrid.savedRecords(single: single.records, pair: pair, twoRows: mode)
+            precondition(saved == (mode == true ? pair : [single.records, []]))
+        }
+        precondition(WidgetGrid.savedRecords(single: nil, pair: pair, twoRows: nil) == pair)
+        precondition(WidgetGrid.savedRecords(single: nil, pair: pair, twoRows: false) == [[], []])
+        precondition(WidgetGrid.savedRecords(single: [], pair: pair, twoRows: false) == [[], []])
+        precondition(WidgetGrid.savedRecords(single: single.records, pair: nil, twoRows: nil) == [single.records, []])
+        precondition(WidgetGrid.doubleRecords([]) == [[], []])
         precondition(WidgetGrid.doubleRecords(grid.records) == grid.records)
         precondition(WidgetGrid.doubleRecords([[], []]) == [[], []])
         precondition(WidgetGrid.doubleRecords([["12:a"], ["12:a"]]) == nil)
@@ -244,7 +253,11 @@ enum WidgetTests {
         precondition(preview("a", 610, 130).rows[1].ids == ["d", "e", "a"])
         precondition(preview("d", 610, 30).rows[0].ids == ["a", "b", "c", "d"])
         let empty = WidgetGrid(rows: [first, WidgetLayout()])
-        precondition(preview("a", 610, 166, in: empty).rows[1].records == ["12:a"])
+        let moved = preview("a", 610, 166, in: empty)
+        precondition(moved.records == [["6:b", "6:c"], ["12:a"]])
+        let returned = preview("a", 0, 43, in: moved)
+        precondition(returned.records == [["4:a", "4:b", "4:c"], []])
+        precondition(returned.projected(visible: Set(first.ids), dragging: false).rows.count == 1)
         for saved in [empty, WidgetGrid(rows: [WidgetLayout(), first])] {
             let visible = Set(saved.ids)
             let source = saved.dragSource(visible: visible)

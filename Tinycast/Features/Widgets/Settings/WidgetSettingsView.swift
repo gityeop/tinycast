@@ -20,13 +20,6 @@ struct WidgetSettingsView: View {
             Section {
                 Toggle("Show cards in search", isOn: Binding(
                     get: { !settings.widgetsHidden }, set: { settings.widgetsHidden = !$0 }))
-                Picker("Rows", selection: Binding(get: { settings.widgetTwoRows }, set: { enabled in
-                    widgets.setTwoRows(enabled)
-                    selected = widgets.layout.ids.first
-                })) {
-                    Text("1 Row").tag(false)
-                    Text("2 Rows").tag(true)
-                }.pickerStyle(.segmented).labelsHidden()
                 preview
                 if let selected, widgets.layout.ids.contains(selected) {
                     controls(selected)

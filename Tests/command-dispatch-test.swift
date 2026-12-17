@@ -33,9 +33,9 @@ struct CommandDispatchTests {
         coordinator.runCommand(.manageWidgets)
         coordinator.runCommand(.toggleWidgets)
         check("empty row opens configuration", feature.calls == ["widgets", "widgets"])
-        core.settings.widgetLayout = ["12:clock"]
+        core.settings.widgetDoubleLayout = [[], ["12:clock"]]
         coordinator.runCommand(.toggleWidgets)
-        check("hide retains layout", core.settings.widgetsHidden && core.settings.widgetLayout == ["12:clock"])
+        check("hide retains layout", core.settings.widgetsHidden && core.settings.widgetDoubleLayout == [[], ["12:clock"]])
         coordinator.runCommand(.toggleWidgets)
         check("second toggle restores row", !core.settings.widgetsHidden)
 
@@ -273,8 +273,8 @@ final class ExtensionManager {
 @MainActor
 final class AppCore {
     struct Settings {
-        var widgetLayout: [String] = []
-        var hasWidgets: Bool { !widgetLayout.isEmpty }
+        var widgetDoubleLayout: [[String]] = [[], []]
+        var hasWidgets: Bool { widgetDoubleLayout.contains { !$0.isEmpty } }
         var widgetsHidden = false
     }
     var settings = Settings()

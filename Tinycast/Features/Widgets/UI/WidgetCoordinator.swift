@@ -60,28 +60,8 @@ final class WidgetCoordinator {
     init(core: AppCore) { self.core = core }
 
     var layout: WidgetGrid {
-        get {
-            let first = WidgetLayout(settings.widgetLayout)!
-            guard settings.widgetTwoRows else { return WidgetGrid(rows: [first]) }
-            if settings.widgetDoubleLayout.isEmpty { return WidgetGrid.split(first) }
-            return WidgetGrid(rows: settings.widgetDoubleLayout.map { WidgetLayout($0)! })
-        }
-        set {
-            if settings.widgetTwoRows {
-                settings.widgetDoubleLayout = newValue.records
-            } else {
-                settings.widgetLayout = newValue.rows[0].records
-            }
-        }
-    }
-
-    func setTwoRows(_ enabled: Bool) {
-        if enabled && settings.widgetDoubleLayout.isEmpty {
-            settings.widgetDoubleLayout = WidgetGrid.split(WidgetLayout(settings.widgetLayout)!).records
-        }
-        settings.widgetTwoRows = enabled
-        selected = nil
-        turns = [:]
+        get { WidgetGrid(rows: settings.widgetDoubleLayout.map { WidgetLayout($0)! }) }
+        set { settings.widgetDoubleLayout = newValue.records }
     }
 
     var extensions: [ExtensionWidget] {
