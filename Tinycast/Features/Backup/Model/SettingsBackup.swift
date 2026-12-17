@@ -158,8 +158,6 @@ extension SettingsBackup {
             compactMode: s.compactMode,
             worldClockCities: s.worldClockCities,
             countdownDates: s.countdownDates,
-            widgetLayout: s.widgetLayout,
-            widgetTwoRows: s.widgetTwoRows,
             widgetDoubleLayout: s.widgetDoubleLayout,
             widgetsHidden: s.widgetsHidden,
             weatherCity: s.weatherCity,
@@ -387,11 +385,10 @@ extension SettingsBackup {
         if let dates = s.countdownDates, WidgetMilestone.valid(dates, calendar: Calendar(identifier: .gregorian)) {
             settings.countdownDates = dates
         }
-        if let value = s.widgetLayout, let layout = WidgetLayout(value) { settings.widgetLayout = layout.records }
-        if let value = s.widgetDoubleLayout, let rows = WidgetGrid.doubleRecords(value) {
+        if let rows = WidgetGrid.savedRecords(
+            single: s.widgetLayout, pair: s.widgetDoubleLayout, twoRows: s.widgetTwoRows) {
             settings.widgetDoubleLayout = rows
         }
-        if let value = s.widgetTwoRows { settings.widgetTwoRows = value }
         if let value = s.widgetsHidden { settings.widgetsHidden = value }
         if let value = s.weatherCity { settings.weatherCity = value }
         if let value = s.weatherFahrenheit { settings.weatherFahrenheit = value }

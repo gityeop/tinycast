@@ -12,6 +12,7 @@ struct SettingsFileTest {
         testLayout()
         testValues()
         testFormat()
+        try testWidgetLayouts()
         testParseIssues()
         try await testRepository()
         try testCommit()
@@ -109,6 +110,21 @@ struct SettingsFileTest {
     }
 
     // MARK: - Text
+
+    private static func testWidgetLayouts() throws {
+        for twoRows in [true, false] {
+            let json = """
+                {"widgets":{"layout":["8:a","4:b"],"twoRows":\(twoRows),"doubleLayout":[["12:c"],["12:d"]]}}
+                """
+            let parsed = try SettingsFileFormat.parse(Data(json.utf8))
+            let rows = twoRows ? [["12:c"], ["12:d"]] : [["8:a", "4:b"], []]
+            check("only the active widget layout survives (twoRows=\(twoRows))",
+                  parsed.issues.isEmpty && parsed.values == [.widgetDoubleLayout: rows.settingsJSON])
+            let saved = SettingsFileFormat.render(parsed.values)
+            let restored = try SettingsFileFormat.parse(saved)
+            check("widget rows round-trip without the picker", restored == parsed)
+        }
+    }
 
     private static func testFormat() {
         let values: [SettingsFileKey: SettingsFileJSON] = [

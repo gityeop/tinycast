@@ -9,16 +9,18 @@ struct WidgetGrid: Equatable, Sendable {
     var full: Bool { rows.allSatisfy { $0.slots.count == 4 } }
 
     static func doubleRecords(_ records: [[String]]) -> [[String]]? {
-        if records.isEmpty { return [] }
+        if records.isEmpty { return [[], []] }
         guard records.count == 2, let top = WidgetLayout(records[0]), let bottom = WidgetLayout(records[1]),
               Set(top.ids).isDisjoint(with: bottom.ids) else { return nil }
         return [top.records, bottom.records]
     }
 
-    // An unconfigured pair starts with the existing cards, keeping their reading order.
-    static func split(_ row: WidgetLayout) -> Self {
-        let top = Set(row.ids.prefix((row.ids.count + 1) / 2))
-        return Self(rows: [row.available(in: top), row.available(in: Set(row.ids).subtracting(top))])
+    static func savedRecords(single: [String]?, pair: [[String]]?, twoRows: Bool?) -> [[String]]? {
+        // A former one-row user may also have an inactive pair saved.
+        if twoRows == false || (twoRows == nil && single != nil) {
+            return doubleRecords([single ?? [], []])
+        }
+        return pair.flatMap(doubleRecords)
     }
 
     func available(in enabled: Set<String>) -> Self {

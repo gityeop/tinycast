@@ -11,6 +11,7 @@ enum WidgetRenderingTest {
     static let sizes = [2, 3, 4, 5, 6, 8, 9, 12]
 
     static func main() {
+        checkRowHeights()
         var failures = 0
         for id in samples {
             for units in sizes {
@@ -29,6 +30,21 @@ enum WidgetRenderingTest {
         }
         print("\(samples.count * sizes.count * 4) widget rendering comparisons, \(failures) failures")
         if failures > 0 { exit(1) }
+    }
+
+    static func checkRowHeights() {
+        let metrics = InterfaceMetrics.standard
+        let card = WidgetCardGeometry(metrics: metrics).height
+        let gap = metrics.spacing.md
+        let grid = WidgetGrid(rows: [WidgetLayout(["8:clock", "4:focus"])!, WidgetLayout()])
+        let moved = grid.moving("focus", to: CGPoint(x: 20, y: card + gap), width: 624, height: card, gap: gap)
+        func height(_ layout: WidgetGrid, dragging: Bool) -> CGFloat {
+            let preview = layout.projected(visible: Set(grid.ids), dragging: dragging)
+            return WidgetRow.height(metrics, rows: preview.rows.count)
+        }
+        precondition(height(grid, dragging: false) == card + 2 * gap)
+        precondition(height(grid, dragging: true) == 2 * card + 3 * gap)
+        precondition(height(moved, dragging: false) == 2 * card + 3 * gap)
     }
 
     static func compare(_ id: String, units: Int, width: Int, rows: Int) -> Bool {

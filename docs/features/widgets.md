@@ -1,10 +1,8 @@
 # Launcher widgets
 
-Run **Manage Oncast Widgets** or open Settings → Widgets. Choose **1 Row** or **2 Rows**.
-Each row holds up to four cards. Search the list by English or Korean name.
-On the first switch to two rows, the existing cards split in reading order.
-Each mode then keeps its own order and widths. Add fills the shorter row first.
-In two-row mode, a lone populated row stays at the top in both views. Drag a card
+Run **Manage Oncast Widgets** or open Settings → Widgets.
+Each of the two rows holds up to four cards. Search the list by English or Korean name.
+Add fills the shorter row first. A lone populated row stays at the top in both views. Drag a card
 to reveal the second drop target. With no cards, Settings shows one add target.
 **Toggle Launcher Widgets** keeps both order and widths when hidden. Assign
 aliases and shortcuts in the Widgets pane. Disabled features leave their saved slots intact.

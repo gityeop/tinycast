@@ -23,8 +23,6 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case rootSearchSensitivity = "search.sensitivity"
     case worldClockCities = "widgets.worldClockCities"
     case countdownDates = "widgets.countdownDates"
-    case widgetLayout = "widgets.layout"
-    case widgetTwoRows = "widgets.twoRows"
     case widgetDoubleLayout = "widgets.doubleLayout"
     case widgetsHidden = "widgets.hidden"
     case weatherCity = "widgets.weatherCity"

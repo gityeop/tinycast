@@ -49,11 +49,15 @@ enum SettingsFileFormat {
             }
             for member in members {
                 let path = section.key + "." + member.key
+                if path == "widgets.layout" || path == "widgets.twoRows" { continue }
                 guard let key = SettingsFileKey(rawValue: path) else {
                     parsed.issues.append(.unknownSetting(path))
                     continue
                 }
                 parsed.values[key] = member.value
+            }
+            if section.key == "widgets", let single = section.value["layout"], section.value["twoRows"] != true {
+                parsed.values[.widgetDoubleLayout] = .array([single, .array([])])
             }
         }
         return parsed
