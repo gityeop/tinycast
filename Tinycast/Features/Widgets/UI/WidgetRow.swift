@@ -121,7 +121,7 @@ struct WidgetRow: View {
     private func emptyRow(_ index: Int, width: CGFloat) -> some View {
         WidgetCardGeometry(metrics: metrics).shape
             .strokeBorder(.secondary, style: StrokeStyle(dash: [4]))
-            .overlay { Image(systemName: "plus").foregroundStyle(.secondary) }
+            .overlay { Image(oncast: "plus").foregroundStyle(.secondary) }
             .frame(width: width, height: cardHeight)
             .contentShape(Rectangle())
             .dropDestination(for: String.self) { ids, _ in drop(ids, in: index) }
@@ -329,7 +329,7 @@ struct WidgetRow: View {
         }
         return interactive(content, item: item, in: layout, width: width, page: current)
             .overlay {
-                if current.pages > 1, item.resizing == nil {
+                if current.pages > 1, item.resizing == nil, current.loadingLabel == nil {
                     pager(slot, page: current)
                 }
             }
@@ -355,8 +355,10 @@ struct WidgetRow: View {
         return WidgetCardFace(pages: page.pages, turn: turn, units: slot.units) { previous in
             if enabled {
                 let visible = previous.map { widgets.page(slot, at: $0) } ?? page
-                visible.render(hints(slot))
-                    .environment(\.widgetItemIndex, !editing && slot.id == highlight ? visible.focusIndex : nil)
+                WidgetLoadingSurface(label: visible.loadingLabel, pattern: .card(slot.id, slot.units)) {
+                    visible.render(hints(slot))
+                        .environment(\.widgetItemIndex, !editing && slot.id == highlight ? visible.focusIndex : nil)
+                }
             } else {
                 WidgetStatus(text: "Unavailable")
             }

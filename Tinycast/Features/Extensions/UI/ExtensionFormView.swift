@@ -191,7 +191,7 @@ struct ExtensionFormView: View {
                     .multilineTextAlignment(.trailing)
                 // The info marker Raycast draws beside a label that carries one.
                 if let info = field.string("info"), !info.isEmpty {
-                    Image(systemName: "info.circle")
+                    Image(oncast: "info.circle")
                         .font(metrics.typography.disclosure)
                         .foregroundStyle(Theme.Colors.textTertiary)
                         .help(info)
@@ -383,7 +383,7 @@ private struct ExtensionCheckbox: View {
             )
             .overlay {
                 if isOn {
-                    Image(systemName: "checkmark")
+                    Image(oncast: "checkmark")
                         .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(.white)
                 }
@@ -424,7 +424,7 @@ private struct ExtensionFilePicker: View {
 
     var body: some View {
         HStack(spacing: metrics.spacing.sm) {
-            Image(systemName: "doc")
+            Image(oncast: "doc")
                 .font(metrics.typography.rowTrailing)
                 .foregroundStyle(Theme.Colors.textSecondary)
             Text(label)

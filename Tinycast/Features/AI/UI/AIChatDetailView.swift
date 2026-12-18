@@ -128,7 +128,7 @@ private struct AIChatComposer: View {
         @Bindable var chat = chat
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
             if !chat.session.messages.isEmpty, let notice = chat.notice {
-                Label(notice, systemImage: "exclamationmark.triangle")
+                Label(notice, image: Lucide.asset("exclamationmark.triangle"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -200,7 +200,7 @@ private struct AIChatComposer: View {
 
     private var sendButton: some View {
         Button(action: submit) {
-            Image(systemName: chat.isStreaming ? "stop.circle.fill" : "arrow.up.circle.fill")
+            Image(oncast: chat.isStreaming ? "stop.circle.fill" : "arrow.up.circle.fill")
                 .font(.title2)
                 .symbolRenderingMode(.hierarchical)
                 .contentTransition(.symbolEffect(.replace))
@@ -228,7 +228,7 @@ private struct ComposerIconButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol)
+            Image(oncast: symbol)
         }
         .buttonStyle(.borderless)
         .help(help)
@@ -301,7 +301,7 @@ private struct AIReasoningPicker: View {
         } label: {
             Label(
                 efforts.isEmpty ? "Reasoning" : coordinator.selectedReasoningTitle(for: chat),
-                systemImage: "brain"
+                image: Lucide.asset("brain")
             )
             .labelStyle(.titleAndIcon)
         }
@@ -343,7 +343,7 @@ private struct AIToolsPicker: View {
         } label: {
             Label(
                 !scope.isEnabled ? "Tools" : "\(active) of \(servers.count + 1)",
-                systemImage: "wrench.and.screwdriver"
+                image: Lucide.asset("wrench.and.screwdriver")
             )
             .labelStyle(.titleAndIcon)
         }
@@ -371,14 +371,14 @@ private struct FindCounter: View {
             Button {
                 step(-1)
             } label: {
-                Image(systemName: "chevron.up")
+                Image(oncast: "chevron.up")
             }
             .help("Previous Match  ⇧⌘G")
             .disabled(count == 0)
             Button {
                 step(1)
             } label: {
-                Image(systemName: "chevron.down")
+                Image(oncast: "chevron.down")
             }
             .help("Next Match  ⌘G")
             .disabled(count == 0)
@@ -397,7 +397,7 @@ private struct WebSearchToggle: View {
     var body: some View {
         @Bindable var settings = settings
         Toggle(isOn: $settings.webSearchEnabled) {
-            Image(systemName: "globe")
+            Image(oncast: "globe")
         }
         .toggleStyle(.button)
         .buttonStyle(.borderless)
@@ -571,15 +571,15 @@ private struct MenuIconImage: View {
     var body: some View {
         switch icon {
         case .symbol(let name):
-            Image(systemName: name)
+            Image(oncast: name)
         case .asset(let name):
             if let image = Self.sized(name) {
                 Image(nsImage: image)
             } else {
-                Image(systemName: "sparkles")
+                Image(oncast: "sparkles")
             }
         case .file, .thumbnail, .blank:
-            Image(systemName: "sparkles")
+            Image(oncast: "sparkles")
         }
     }
 

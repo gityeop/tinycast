@@ -13,7 +13,7 @@ struct PermissionsSettingsView: View {
                 LabeledContent {
                     HStack(spacing: Theme.Spacing.lg) {
                         HStack(spacing: Theme.Spacing.xs) {
-                            Image(systemName: accessibilityStatus.symbol)
+                            Image(oncast: accessibilityStatus.symbol)
                                 .accessibilityHidden(true)
                             Text(accessibilityStatus.title)
                         }
@@ -44,7 +44,7 @@ struct PermissionsSettingsView: View {
                 LabeledContent {
                     HStack(spacing: Theme.Spacing.lg) {
                         HStack(spacing: Theme.Spacing.xs) {
-                            Image(systemName: calendarStatus.symbol)
+                            Image(oncast: calendarStatus.symbol)
                                 .accessibilityHidden(true)
                             Text(calendarStatus.title)
                         }

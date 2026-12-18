@@ -66,7 +66,6 @@ private struct ClockFace: View {
 }
 
 struct WidgetForecast: View {
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.metrics) private var metrics
     let forecast: WidgetWeather.Forecast
     let city: String
@@ -74,8 +73,7 @@ struct WidgetForecast: View {
 
     var body: some View {
         HStack(spacing: metrics.spacing.sm) {
-            Image(systemName: forecast.current.symbol)
-                .symbolRenderingMode(scheme == .dark ? .multicolor : .hierarchical)
+            Image(oncast: forecast.current.symbol)
                 .font(.system(size: metrics.scaled(units >= 6 ? 36 : units == 2 ? 20 : 28)))
             VStack(alignment: .leading, spacing: metrics.spacing.xxs) {
                 Text("\(Int(forecast.current.temperature_2m.rounded()))°")
@@ -118,7 +116,7 @@ struct WidgetCountdown: View {
                 Circle().trim(from: 0, to: CGFloat(seconds) / 1500)
                     .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                Image(systemName: started && seconds > 0 ? "stop.fill" : "play.fill")
+                Image(oncast: started && seconds > 0 ? "stop.fill" : "play.fill")
             }
             .frame(width: metrics.scaled(32), height: metrics.scaled(32))
             .accessibilityHidden(true)

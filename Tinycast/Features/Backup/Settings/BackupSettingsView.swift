@@ -154,14 +154,14 @@ struct BackupSettingsView: View {
             } label: {
                 Label(
                     "Raycast is running — quit it to avoid hotkey conflicts.",
-                    systemImage: "exclamationmark.triangle.fill"
+                    image: Lucide.asset("exclamationmark.triangle.fill")
                 )
                 .foregroundStyle(.orange)
             }
         } else {
             Label(
                 "Unset matching Raycast shortcuts to avoid conflicts.",
-                systemImage: "info.circle"
+                image: Lucide.asset("info.circle")
             )
             .foregroundStyle(.secondary)
         }
@@ -171,10 +171,10 @@ struct BackupSettingsView: View {
     private func statusRow(_ status: Status) -> some View {
         switch status {
         case .success(let message):
-            Label(message, systemImage: "checkmark.circle.fill")
+            Label(message, image: Lucide.asset("checkmark.circle.fill"))
                 .foregroundStyle(.green)
         case .failure(let message):
-            Label(message, systemImage: "exclamationmark.triangle.fill")
+            Label(message, image: Lucide.asset("exclamationmark.triangle.fill"))
                 .foregroundStyle(.orange)
         }
     }

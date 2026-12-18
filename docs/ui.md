@@ -46,7 +46,11 @@ These are the things that quietly break the look if changed. Preserve them unles
 - **Test over a light desktop.** Transparency and corner masking bugs only show over bright wallpaper. Dark wallpaper hides them.
 - **No `NSAlert` or system popovers.** Every confirmation, failure report, value prompt and transient readout is Tinycast's own SwiftUI surface (see "Dialogs & HUD"). An Aqua alert on an alpha-over-vibrancy app reads as a different product, and its `runModal` run loop keeps Carbon hotkeys firing underneath.
 - **A dialog has three independent axes; never let one infer another.** The **icon** (`DialogRequest.symbol`, required) is always the *subject's* own glyph — a command being confirmed uses its `SystemAction.sfSymbol`, so the Restart dialog shows the same icon as the Restart row. Tone never picks an icon. The **tone** (`DialogTone`: `.neutral` / `.success` / `.danger`) tints only that glyph. The **button** takes its color from `DialogAction.Role` (`.standard` white / `.destructive` red / `.cancel` secondary), so a red-glyph security warning can still carry a plain white button — as "Import executable commands?" does.
-- **Resolve every glyph through `SymbolImage`, not `Image(systemName:)`.** Some catalog symbols are bundled assets in `Assets.xcassets` (`toggleBluetooth`), and `Image(systemName:)` silently renders nothing for those.
+- **Use Oncast's Lucide symbols for native UI.** `Platform/Images/Lucide.swift` maps the existing
+  command, menu and saved preference keys to bundled vector symbols. Use `Image(oncast:)`,
+  `Lucide.image(_:)` for AppKit and `SymbolImage` when the Bluetooth logo is possible.
+  Extension-provided icons retain their original rendering path. Saved extension overrides
+  resolve via `Lucide.selection(_:)` without mutating the user's preference.
 - **↵ runs the primary action, Escape cancels, and Cancel always renders leading** (the left button), matching macOS convention. A button never prints its key cap; a deliberate hover reveals its outlined `KeyCapChip` in a `Tooltip`.
   Native launcher forms save with **⌘↵**; a textarea keeps Return for line breaks.
 - **In the palette, a hover label is Tinycast's `tooltip`, never `.help()`**: an AppKit tooltip never appears while the app sits inactive behind the non-activating panel. A Settings window activates the app, so `.help()` shows there and stays the label to use. The tooltip hangs above its control by default; a control in the palette header passes `edge: .bottom`, since above it is off the window, and a label may run to several lines — the chat's attachment pill lists every staged name.
@@ -55,6 +59,20 @@ These are the things that quietly break the look if changed. Preserve them unles
 - **Glass is for floating controls, with dialogs as the deliberate modal exception.** The action capsule, menu circle and `PopoverMenu` use it inside the palette; dialogs apply one system `.glassEffect(.regular)` to their root surface. Dialog buttons stay matte so their roles remain legible. Both HUDs keep the lighter `panelScrim` → `GlassEffectView()` → `clipShape` recipe.
 
 ---
+
+## Lucide assets
+
+The app ships the mapped UI glyphs as single-weight custom symbols. The generator takes the
+outlined paths from Lucide's SVG font, preserving its two-unit stroke at 24 units. The extension
+picker uses the same release's TrueType outlines and search tags in two data assets. After changing
+`Lucide.names`, regenerate from the repository root and remove any unused symbol sets.
+
+```sh
+modules=$(mktemp -d)
+npm install --prefix "$modules" --ignore-scripts lucide-static@1.94.0 svgpath@2.7.2
+node Scripts/gen-lucide.cjs "$modules/node_modules"
+rm -rf "$modules"
+```
 
 ## Tokens
 
@@ -191,7 +209,7 @@ segment's label once a segmented control has settled.
 ### Typography (`Theme.Typography`)
 
 System text styles only — **no fixed point sizes in views**. Two named exceptions are explicit:
-`searchField` (20pt Regular) and the optical SF Symbol treatment `menuSymbol` (14pt Medium). Use
+`searchField` (20pt Regular) and the optical symbol treatment `menuSymbol` (14pt Medium). Use
 `rowTitle` (`.body`), `sectionHeader` (`.subheadline.medium`),
 `rowTrailing`/`bar`/`menuRow`/`keyCap` etc. as named.
 
@@ -231,7 +249,7 @@ is an `adaptive` pair, not a `ramp`.
 `brand`, `primaryAction`, `destructive`, `success` and `dropGuideArmed` are fixed hues and adapt on
 their own.
 
-Beyond these, `.secondary`/`.tertiary` foreground styles are fine for SF Symbols (they resolve against
+Beyond these, `.secondary`/`.tertiary` foreground styles are fine for symbols (they resolve against
 the environment's appearance). **Selection always beats hover** when a row is both.
 
 An extension's own surfaces live in `ExtensionColors` (`Features/Extensions/UI/`), not here — the
@@ -439,8 +457,8 @@ Glass is normally for floating controls. The dialog root is the one modal-surfac
 - **`PopoverMenu`** uses `glassEffect(.regular)` with `menuPanel 16` corners and **no hand-tuned shadow** — Tahoe glass carries its own elevation; adding a drop shadow reads heavy and non-native. A footer menu raises only its attached bottom corner to the controls' 18-point radius, so the two silhouettes meet exactly.
 - Its native search field is a row-height sibling of the scroller, above header menus or below footer menus. It uses an 18pt horizontal inset to align with the visible row glyphs. The top field stays vertically symmetric; the bottom field keeps its 1pt optical lift. Menus omit the adjacent edge dissolve and centre **No Results** in one row when their filtered rows are empty. The 8pt resting list inset belongs to the scroll content, so rows can reach the surface edges without shifting their initial position; hover fills keep the dedicated `menuRow 10` corner.
 - `PopoverMenuRow`: leading glyph, label, trailing shortcut glyph and `menuHover` fill on hover. Menus animate in with opacity and scale from the anchored corner, stretching briefly to 1.003 before settling; `Theme.MenuMotion` owns the entry, settle and exit timings.
-- The glyph is a `PopoverMenuIcon`: `.symbol` (SF Symbol, `monochrome`, `menuSymbol` — or **red** when `isDestructive`) `.file` (a real app icon via `IconCache`, used by the paste rows to show the paste target) or `.thumbnail` (a picture's own preview, cropped to the slot, used by the chat's staged-file rows). `PopoverMenuItem` keeps a `systemImage:` convenience init, so symbol rows read exactly as before.
-- **Every glyph kind shares one square `menuIcon` (20) slot**, which pins one row height. A native SF Symbol uses the dedicated 14pt Medium `menuSymbol` font; file and brand icons keep their own artwork sizing inside the same slot, and a thumbnail fills it.
+- The glyph is a `PopoverMenuIcon`: `.symbol` (Lucide, `monochrome`, `menuSymbol` — or **red** when `isDestructive`) `.file` (a real app icon via `IconCache`, used by the paste rows to show the paste target) or `.thumbnail` (a picture's own preview, cropped to the slot, used by the chat's staged-file rows). `PopoverMenuItem` keeps a `systemImage:` convenience init, so symbol rows read exactly as before.
+- **Every glyph kind shares one square `menuIcon` (20) slot**, which pins one row height. A native Lucide symbol uses the dedicated 14pt Medium `menuSymbol` font; file and brand icons keep their own artwork sizing inside the same slot, and a thumbnail fills it.
 - Menu rows use the `md` icon→label gap; the fixed slot adds the remaining optical slack.
 - **A menu's rows are a `LazyVStack`**, so opening one builds only the rows in view: the model menu runs to hundreds, and laying all of them out took seconds. The viewport's height is worked out from the row count, never measured, so nothing needs the rest. The rows hold no AppKit control, which is what keeps a lazy stack safe here (see Settings lists below).
 
@@ -457,8 +475,8 @@ sole owner rule) and is the only presenter, so every confirmation in the app loo
   role** says _what happens if you click_. None of them derives another — that separation is the
   whole point of the design, and collapsing any two of them back together is a regression.
 - **Icon.** `DialogRequest.symbol` is required and is always the subject's own glyph: a system
-  command passes its `SystemAction.sfSymbol`, so the Restart dialog shows `arrow.clockwise` and
-  Empty Trash shows `trash.slash` — the same glyph as the launcher row the user just activated.
+  command passes its `SystemAction.sfSymbol`, so the Restart dialog shows `rotate-cw` and
+  Empty Trash shows `trash-off` — the same glyph as the launcher row the user just activated.
   Custom commands use `terminal`, the backup flows `square.and.arrow.up` / `.down`. Symbols render
   through `SymbolImage` (`DesignSystem/SymbolImage.swift`), never raw `Image(systemName:)`, because some
   catalog symbols are bundled template assets rather than SF Symbols — `toggleBluetooth` ships its
@@ -567,9 +585,8 @@ sole owner rule) and is the only presenter, so every confirmation in the app loo
   than a tone, which is why `MessageHUDView.Accessory` exists — a tone says how something *went*, and
   nothing has gone anywhere yet. When `onCancel` is provided, hovering over the pill lights it up,
   turns the spinner into an `xmark`, and clicking anywhere on the pill cancels the in-flight task.
-  The spinner is **`progress.indicator` with
-  `.symbolEffect(.variableColor)`, never a `ProgressView`**: AppKit draws that one itself and ignores
-  every tint given to it, so a blue spinner is only reachable as a symbol. Progress has no natural
+  `LucideProgress` rotates the tinted `loader-circle` once per second. Reduce Motion pauses
+  the animation timeline and keeps the loader at its starting angle. Progress has no natural
   dwell, so it is shown with `dwells: false` and stays up until something replaces it or
   `HUDPresenter.dismiss()` runs — the caller owns that, and `QuickActionCoordinator.produce` pairs the
   two with a `defer` so a throw or a cancellation cannot strand it.

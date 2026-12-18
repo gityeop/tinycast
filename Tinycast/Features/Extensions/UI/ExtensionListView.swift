@@ -404,7 +404,7 @@ private struct ExtensionGridContentView: View {
     @ViewBuilder
     private var content: some View {
         switch resolved?.source {
-        case .symbol(let name):
+        case .symbol(let name, _):
             // A symbol has no artwork to scale, so it takes a share of the tile rather than all of it.
             Image(systemName: name)
                 .resizable()

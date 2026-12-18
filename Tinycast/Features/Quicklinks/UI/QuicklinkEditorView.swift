@@ -223,7 +223,7 @@ struct QuicklinkEditorView: View {
 
     private func menuChevron(for frame: CGRect) -> some View {
         let isOpen = openMenuCorner == .belowControl(frame)
-        return Image(systemName: "chevron.down")
+        return Image(oncast: "chevron.down")
             .font(metrics.typography.disclosure)
             .foregroundStyle(Theme.Colors.textSecondary)
             .rotationEffect(.degrees(isOpen ? 180 : 0))

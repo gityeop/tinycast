@@ -239,7 +239,7 @@ same way.
 
 ### Icon
 
-A command may carry its own SF Symbol; without one it draws `CustomCommand.sfSymbol`, the shared
+A command may choose a Lucide glyph by its stored symbol key; without one it draws `CustomCommand.sfSymbol`, the shared
 terminal glyph. `CustomCommand.symbol` is the one place that fallback lives, and every surface reads
 it — the launcher row, the Settings list, the confirmation and failure dialogs, and the output
 window's header. The editor supplies its existing symbol list to the palette's searchable input menu;

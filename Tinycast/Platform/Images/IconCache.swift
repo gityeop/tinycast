@@ -42,16 +42,6 @@ struct SymbolTint: Hashable, Sendable {
     let color: NSColor
 }
 
-enum SystemSymbolName {
-    // This pair renders opposite to its name on the target SF Symbols runtime, in both appearances.
-    static func resolve(_ name: String) -> String {
-        switch name {
-        case "face.smiling": "face.smiling.inverse"
-        default: name
-        }
-    }
-}
-
 /// A feature sets one rather than branching `AppEntry`; `artwork` carries its extent.
 enum EntryIcon: Hashable, Sendable {
     /// The stamp is `FileIconStamp`'s: it moves when the file's icon does, retiring the old bitmap.
@@ -265,7 +255,7 @@ enum IconCache {
 
             // A tinted tile keeps white ink in both appearances; the tint carries the contrast.
             let ink = tint == nil ? NSColor.srgbInk(plainInk, alpha: 0.85) : .white
-            guard let symbol = glyph(named: name, tint: ink)
+            guard let symbol = glyph(named: name, tint: ink, custom: tint != nil)
             else { return true }
             let size = symbol.size
             symbol.draw(
@@ -279,17 +269,13 @@ enum IconCache {
         return icon
     }
 
-    /// Symbols where they exist; the names SF Symbols lacks fall back to template assets.
-    private static func glyph(named name: String, tint: NSColor) -> NSImage? {
-        let config = NSImage.SymbolConfiguration(pointSize: 21, weight: .medium)
-            .applying(.init(paletteColors: [tint]))
-        if let symbol = NSImage(
-            systemSymbolName: SystemSymbolName.resolve(name), accessibilityDescription: nil
-        )?
-        .withSymbolConfiguration(config) {
-            return symbol
+    private static func glyph(named name: String, tint: NSColor, custom: Bool) -> NSImage? {
+        if !custom && name != "bluetooth" {
+            let config = NSImage.SymbolConfiguration(pointSize: 23, weight: .regular)
+                .applying(.init(paletteColors: [tint]))
+            return Lucide.image(name).withSymbolConfiguration(config)
         }
-        guard let asset = NSImage(named: name) else { return nil }
+        guard let asset = Lucide.selectedImage(name) else { return nil }
         // A 24pt box lands the asset's ink at the symbols' ~22pt optical height.
         let assetSize = NSSize(width: 24, height: 24)
         return NSImage(size: assetSize, flipped: false) { rect in

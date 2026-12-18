@@ -40,7 +40,7 @@ struct RaycastImportSelection: View {
                 ForEach(Self.categories) { category in
                     Toggle(isOn: included(category.option)) {
                         HStack(spacing: Theme.Spacing.sm) {
-                            Image(systemName: category.symbol)
+                            Image(oncast: category.symbol)
                                 .foregroundStyle(.secondary)
                                 .frame(width: 16)
                             Text(category.label).lineLimit(1)

@@ -28,23 +28,27 @@ final class OrcaWidgetMonitor {
             return
         }
         guard localTask == nil else { return }
+        if feeds["local"] == nil { nextLocal = nil }
+        if case .unavailable = content { content = nil }
         observePeers()
         localTask = Task { [weak self] in
+            var retry = 1
             while !Task.isCancelled {
                 do {
                     if let next = self?.nextLocal { try await Task.sleep(until: next, clock: .continuous) }
-                    let next = ContinuousClock.now + .seconds(20)
                     let feed = try await OrcaWidgetCLI().bots(on: "local")
                     let pictures = await OrcaBotPicture.load(ids: Set(feed.roster.map(\.id)), assets: OrcaBotPicture.assets)
                     try Task.checkCancellation()
                     self?.feeds["local"] = Snapshot(feed: feed, pictures: pictures)
-                    self?.nextLocal = next
+                    self?.nextLocal = .now + .seconds(20)
+                    retry = 1
                 } catch {
                     guard !Task.isCancelled else { return }
                     Logger().error("Orca widget: \(String(describing: error), privacy: .private)")
                     self?.feeds["local"] = nil
                     self?.content = .unavailable
-                    self?.nextLocal = .now + .seconds(20)
+                    self?.nextLocal = .now + .seconds(retry)
+                    retry = min(retry * 2, 20)
                 }
                 self?.publishBots()
             }
@@ -54,15 +58,17 @@ final class OrcaWidgetMonitor {
     private func observePeers() {
         publishBots()
         remoteTask = Task { [weak self] in
+            var retry = 1
             while !Task.isCancelled {
                 if let next = self?.nextRemote {
                     do { try await Task.sleep(until: next, clock: .continuous) } catch { return }
                 }
-                let next = ContinuousClock.now + .seconds(20)
+                var next = ContinuousClock.now + .seconds(20)
                 do {
                     let cli = try OrcaWidgetCLI()
                     let hosts = try await cli.paired()
                     try Task.checkCancellation()
+                    retry = 1
                     self?.hosts = hosts
                     self?.publishBots()
                     let app = OrcaBotPicture.app
@@ -90,6 +96,8 @@ final class OrcaWidgetMonitor {
                     }
                 } catch {
                     guard !Task.isCancelled else { return }
+                    next = .now + .seconds(retry)
+                    retry = min(retry * 2, 20)
                     self?.publishBots()
                 }
                 if !Task.isCancelled { self?.nextRemote = next }

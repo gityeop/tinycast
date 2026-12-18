@@ -154,7 +154,7 @@ private struct ResumeFollowingButton: View {
 
     var body: some View {
         Button(action: action) {
-            Label("Jump to Latest", systemImage: "arrow.down")
+            Label("Jump to Latest", image: Lucide.asset("arrow.down"))
                 .font(metrics.typography.rowTrailing)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .padding(.horizontal, metrics.spacing.lg)
@@ -386,7 +386,7 @@ private struct RegenerateButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "arrow.clockwise")
+            Image(oncast: "arrow.clockwise")
                 .font(metrics.typography.keyCap)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .frame(width: metrics.size.chatMessageAction, height: metrics.size.chatMessageAction)
@@ -431,11 +431,11 @@ private struct ChatReasoningBlock: View {
                     if isThinking {
                         ProgressView().controlSize(.mini)
                     } else {
-                        Image(systemName: "brain")
+                        Image(oncast: "brain")
                             .symbolRenderingMode(.hierarchical)
                     }
                     Text(title)
-                    Image(systemName: "chevron.right")
+                    Image(oncast: "chevron.right")
                         .font(metrics.typography.keyCap)
                         .rotationEffect(.degrees(isOpen ? 90 : 0))
                 }
@@ -473,7 +473,7 @@ private struct ChatDocumentChip: View {
 
     var body: some View {
         HStack(spacing: metrics.spacing.xs) {
-            Image(systemName: isPDF ? "doc.richtext" : "doc.plaintext")
+            Image(oncast: isPDF ? "doc.richtext" : "doc.plaintext")
                 .font(metrics.typography.chip)
                 .symbolRenderingMode(.hierarchical)
             Text(document.name)
@@ -532,7 +532,7 @@ private struct ChatToolRun: View {
                     } label: {
                         HStack(spacing: metrics.spacing.sm) {
                             Image(
-                                systemName: uses.failedCount > 0
+                                oncast: uses.failedCount > 0
                                     ? "exclamationmark.triangle" : "wrench.and.screwdriver"
                             )
                             .symbolRenderingMode(.hierarchical)
@@ -541,7 +541,7 @@ private struct ChatToolRun: View {
                                     ? Theme.Colors.destructive : Theme.Colors.textSecondary)
                             Text(uses.completedLabel)
                                 .lineLimit(1)
-                            Image(systemName: "chevron.down")
+                            Image(oncast: "chevron.down")
                                 .font(metrics.typography.disclosure)
                                 .rotationEffect(.degrees(isExpanded ? 180 : 0))
                                 .animation(
@@ -600,7 +600,7 @@ private struct ChatToolRow: View {
 
     /// Sized by the row's own font, like the search row beside it, not by a symbol point size.
     private func glyph(_ name: String) -> some View {
-        Image(systemName: name)
+        Image(oncast: name)
             .font(metrics.typography.rowTrailing)
             .symbolRenderingMode(.hierarchical)
     }
@@ -614,7 +614,7 @@ private struct ChatSearchRow: View {
     var body: some View {
         HStack(spacing: metrics.spacing.sm) {
             if search.isComplete {
-                Image(systemName: "globe")
+                Image(oncast: "globe")
                     .font(metrics.typography.rowTrailing)
                     .symbolRenderingMode(.hierarchical)
             } else {

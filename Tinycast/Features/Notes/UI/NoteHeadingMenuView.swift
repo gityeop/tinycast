@@ -51,7 +51,7 @@ private struct NoteHeadingMenuRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: Theme.Spacing.md) {
-                Image(systemName: "checkmark")
+                Image(oncast: "checkmark")
                     .font(
                         .system(
                             size: Theme.Typography.menuSymbolSize, weight: Theme.Typography.menuSymbolWeight)

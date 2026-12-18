@@ -37,13 +37,22 @@ struct WidgetSystem: Sendable {
     let free: Int64?
     let capacity: Int64?
 
-    var readings: [Reading] {
-        var storage = Reading(id: "Disk free", fraction: nil)
-        if let free, let capacity, capacity > 0 {
-            storage = Reading(id: "Disk free", fraction: Double(free) / Double(capacity),
-                              detail: free.formatted(.byteCount(style: .file)))
+    private var storage: Reading {
+        guard let free, let capacity, capacity > 0, (0...capacity).contains(free) else {
+            return Reading(id: "Disk used", fraction: nil)
         }
-        return [
+        func gigabytes(_ bytes: Int64) -> String {
+            (Double(bytes) / 1_000_000_000).formatted(.number.precision(.fractionLength(0...2))) + " GB"
+        }
+        let used = capacity - free
+        return Reading(
+            id: "Disk used", fraction: Double(used) / Double(capacity),
+            detail: "\(gigabytes(used)) of \(gigabytes(capacity)) · Disk free: \(gigabytes(free))"
+        )
+    }
+
+    var readings: [Reading] {
+        [
             Reading(id: "CPU", fraction: cpu), Reading(id: "RAM", fraction: memory),
             Reading(id: "Battery", fraction: battery), storage
         ]

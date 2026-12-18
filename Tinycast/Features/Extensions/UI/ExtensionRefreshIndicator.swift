@@ -7,15 +7,15 @@ struct ExtensionRefreshIndicator: View {
     var body: some View {
         switch state {
         case .active:
-            Image(systemName: "antenna.radiowaves.left.and.right")
+            Image(oncast: "antenna.radiowaves.left.and.right")
                 .foregroundStyle(.secondary)
                 .help("Refreshes in the background")
         case .idle:
-            Image(systemName: "antenna.radiowaves.left.and.right.slash")
+            Image(oncast: "antenna.radiowaves.left.and.right.slash")
                 .foregroundStyle(.tertiary)
                 .help("Background refresh is off — enable it from Actions")
         case .failed(let message):
-            Image(systemName: "exclamationmark.triangle")
+            Image(oncast: "exclamationmark.triangle")
                 .foregroundStyle(.orange)
                 .help(message)
         }

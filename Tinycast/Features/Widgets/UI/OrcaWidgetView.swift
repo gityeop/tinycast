@@ -13,9 +13,9 @@ extension WidgetCoordinator {
             }
         }
         return WidgetPage(actions: [open], items: items.map { [$0] }, focusIDs: page.rows.map(\.botID),
-                          focusedItemID: focusedItemID) { _ in
+                          focusedItemID: focusedItemID, loadingLabel: page.loading ? page.status : nil) { _ in
             if !page.status.isEmpty {
-                return AnyView(WidgetStatus(text: page.status, loading: page.loading))
+                return AnyView(WidgetStatus(text: page.status))
             }
             return AnyView(OrcaBotStrip(rows: page.rows, pictures: pictures) { items[$0].action() })
         }

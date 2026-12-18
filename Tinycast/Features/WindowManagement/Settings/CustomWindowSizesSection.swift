@@ -40,19 +40,19 @@ private struct CustomWindowSizeRow: View {
 
     var body: some View {
         SettingsRow(title: size.name, subtitle: size.summary) {
-            Image(systemName: CustomWindowSize.sfSymbol)
+            Image(oncast: CustomWindowSize.sfSymbol)
         } trailing: {
             ShortcutRecorder(action: .customWindowSize(id: size.id))
 
             Button(action: onEdit) {
-                Image(systemName: "pencil")
+                Image(oncast: "pencil")
             }
             .buttonStyle(.plain)
             .help("Edit")
             .accessibilityLabel("Edit \(size.name)")
 
             Button(action: onDelete) {
-                Image(systemName: "trash")
+                Image(oncast: "trash")
                     .foregroundStyle(Theme.Colors.destructive)
             }
             .buttonStyle(.plain)

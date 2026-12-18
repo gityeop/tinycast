@@ -11,6 +11,7 @@ enum WidgetRenderingTest {
     static let sizes = [2, 3, 4, 5, 6, 8, 9, 12]
 
     static func main() {
+        checkCatalogSymbols()
         checkRowHeights()
         var failures = 0
         for id in samples {
@@ -30,6 +31,15 @@ enum WidgetRenderingTest {
         }
         print("\(samples.count * sizes.count * 4) widget rendering comparisons, \(failures) failures")
         if failures > 0 { exit(1) }
+    }
+
+    static func checkCatalogSymbols() {
+        let keys = CommandID.allCases.map(\.sfSymbol) + SystemActionCatalog.all.map(\.sfSymbol)
+            + WindowCommandCatalog.all.map(\.sfSymbol) + SettingsTab.allCases.map(\.systemImage)
+        for key in Set(keys) {
+            let asset = key == "bluetooth" ? key : Lucide.asset(key)
+            precondition(NSImage(named: asset) != nil, "Missing catalog icon: \(key) → \(asset)")
+        }
     }
 
     static func checkRowHeights() {

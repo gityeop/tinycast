@@ -16,7 +16,7 @@ struct ChatCopyButton: View {
             Paster.copyPlainText(text)
             copiedAt = Date()
         } label: {
-            Image(systemName: copied ? "checkmark" : "square.on.square")
+            Image(oncast: copied ? "checkmark" : "square.on.square")
                 .font(metrics.typography.keyCap)
                 .foregroundStyle(tint)
                 .frame(width: metrics.size.chatMessageAction, height: metrics.size.chatMessageAction)

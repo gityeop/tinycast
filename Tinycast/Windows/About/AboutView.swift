@@ -102,7 +102,7 @@ struct AboutView: View {
                     .fill(Theme.Colors.brand.opacity(0.16))
                     .frame(width: Self.supportTile, height: Self.supportTile)
                     .overlay(
-                        Image(systemName: "heart.fill")
+                        Image(oncast: "heart.fill")
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(Theme.Colors.brand)
                     )
@@ -182,7 +182,7 @@ private struct AboutLink: Identifiable {
             destination: .document("LICENSE")),
         AboutLink(
             id: "notices", glyph: .symbol("text.book.closed"), title: "Third-Party Notices",
-            detail: "Copyright and attribution",
+            detail: "Lucide © 2026 Lucide Icons and Contributors (ISC) · Feather (MIT)",
             destination: .document("NOTICE.md")),
         AboutLink(
             id: "editor-licenses", glyph: .symbol("pencil.and.outline"), title: "Excalidraw Licenses",
@@ -217,7 +217,7 @@ private struct AboutLinkRow: View {
                     Text(link.detail)
                         .foregroundStyle(.tertiary)
                         .lineLimit(1)
-                    Image(systemName: "arrow.up.right")
+                    Image(oncast: "arrow.up.right")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(hovered ? .secondary : .tertiary)
                 }
@@ -238,7 +238,7 @@ private struct AboutLinkRow: View {
     private var glyph: some View {
         switch link.glyph {
         case .symbol(let name):
-            Image(systemName: name)
+            Image(oncast: name)
                 .font(.system(size: 13, weight: .medium))
         case .brand(let name):
             // Brand marks paint edge to edge, so they sit under the symbol box to match.

@@ -864,7 +864,7 @@ A text file is already in the message's text and needs no table. The schema is
 `ON DELETE CASCADE` leaves `prune` unchanged.
 
 The switcher's glyph comes from the selection. Codex uses OpenAI's mark; Claude and Grok use their own
-marks; OpenCode resolves a brand from the model id or falls back to a sparkle; Cursor uses an SF Symbol;
+marks; OpenCode resolves a brand from the model id or falls back to a sparkle; Cursor uses its own brand asset;
 an API model resolves through its connection. It never depends on `modelOptions`, which for
 Codex is empty until the app-server has answered `model/list`; opening the chat on a Codex model warms that list so the title is the
 display name from the first frame. Tab hands Quick AI on to the clipboard, and Escape on an empty

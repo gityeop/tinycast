@@ -49,7 +49,7 @@ struct CalculatorCard: View {
                     LeadCardColumn(
                         text: CalcSyntax.highlighted(result.expression),
                         badge: result.sourceBadge)
-                    Image(systemName: "arrow.right")
+                    Image(oncast: "arrow.right")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(.tertiary)
                     LeadCardColumn(
@@ -59,7 +59,7 @@ struct CalculatorCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             case .error(let message):
                 HStack(spacing: metrics.spacing.md) {
-                    Image(systemName: "exclamationmark.triangle")
+                    Image(oncast: "exclamationmark.triangle")
                         .symbolRenderingMode(.hierarchical)
                     Text(message)
                         .lineLimit(1)

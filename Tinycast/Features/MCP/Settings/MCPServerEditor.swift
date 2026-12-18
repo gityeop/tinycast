@@ -362,11 +362,11 @@ struct MCPServerEditor: View {
         case .running:
             ProgressView().controlSize(.small)
         case .found(let count):
-            Label(count == 1 ? "1 tool" : "\(count) tools", systemImage: "checkmark.circle")
+            Label(count == 1 ? "1 tool" : "\(count) tools", image: Lucide.asset("checkmark.circle"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         case .failed(let message):
-            Label(message, systemImage: "exclamationmark.triangle")
+            Label(message, image: Lucide.asset("exclamationmark.triangle"))
                 .font(.caption)
                 .foregroundStyle(.orange)
         }

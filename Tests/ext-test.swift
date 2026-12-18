@@ -873,9 +873,9 @@ struct ExtensionTests {
             "an asset name resolves against assets/", asset.source == .file("/tmp/demo/assets/logo.png"),
             String(describing: asset.source))
 
-        check("no icon falls back to a glyph", icon("null").source == .symbol("bolt"))
+        check("no icon falls back to a glyph", icon("null").source == .symbol("bolt", oncast: true))
         let destructive = icon("null", isDestructive: true)
-        check("a destructive fallback is a trash glyph", destructive.source == .symbol("trash"))
+        check("a destructive fallback is a trash glyph", destructive.source == .symbol("trash", oncast: true))
         check("and takes red", destructive.tint == .red)
         check(
             "a destructive action's own tint wins",

@@ -45,7 +45,7 @@ private struct FileSearchPreviewStage: View {
     /// Unmounting is the teardown: an ordered-out panel keeps its tree.
     @ViewBuilder private var stage: some View {
         if result.isDirectory {
-            Image(systemName: "folder")
+            Image(oncast: "folder")
                 .font(.system(.largeTitle))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(.tertiary)

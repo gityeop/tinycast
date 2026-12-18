@@ -11,7 +11,7 @@ struct SettingsTabIcon: View {
 
     var body: some View {
         let scale = size / (Theme.Size.settingsSidebarGlyph + Theme.Spacing.xs * 2)
-        Image(systemName: systemImage)
+        Image(oncast: systemImage)
             .resizable()
             .scaledToFit()
             .frame(
@@ -120,12 +120,12 @@ struct SettingsScopeRow: View {
         LabeledContent {
             HStack(spacing: Theme.Spacing.sm) {
                 if isMissing {
-                    Image(systemName: "exclamationmark.triangle.fill")
+                    Image(oncast: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
                         .help("This location no longer exists.")
                 }
                 Button(action: onRemove) {
-                    Image(systemName: "xmark.circle.fill")
+                    Image(oncast: "xmark.circle.fill")
                         .foregroundStyle(.tertiary)
                 }
                 .buttonStyle(.plain)
@@ -333,7 +333,7 @@ struct SettingsFilterField: View {
 
     var body: some View {
         HStack(spacing: Theme.Spacing.sm) {
-            Image(systemName: "magnifyingglass")
+            Image(oncast: "magnifyingglass")
                 .foregroundStyle(.secondary)
             // `prompt:` + `labelsHidden`, or the form makes the placeholder a left-column heading.
             TextField("", text: $query, prompt: Text(prompt))
@@ -345,7 +345,7 @@ struct SettingsFilterField: View {
                 Button {
                     query = ""
                 } label: {
-                    Image(systemName: "xmark.circle.fill")
+                    Image(oncast: "xmark.circle.fill")
                         .foregroundStyle(.tertiary)
                 }
                 .buttonStyle(.plain)
@@ -481,7 +481,7 @@ struct AliasField: View {
             }
             if !draft.isEmpty {
                 Button(action: clear) {
-                    Image(systemName: "xmark.circle.fill")
+                    Image(oncast: "xmark.circle.fill")
                         .font(.system(size: 11))
                         .foregroundStyle(.tertiary)
                 }

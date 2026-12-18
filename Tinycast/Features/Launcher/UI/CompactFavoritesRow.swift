@@ -22,7 +22,7 @@ struct CompactFavoritesRow: View {
             }
             if showsOverflow {
                 CompactFavoriteButton(help: "Show all  ↓", action: onOverflow) {
-                    Image(systemName: "ellipsis")
+                    Image(oncast: "ellipsis")
                         .font(.system(size: 10))
                         .foregroundStyle(Theme.Colors.textSecondary)
                         .frame(width: metrics.size.rowIcon, height: metrics.size.rowIcon)

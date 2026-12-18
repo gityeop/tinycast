@@ -7,7 +7,7 @@ struct EmptyResults: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Image(systemName: systemImage).font(.largeTitle)
+            Image(oncast: systemImage).font(.largeTitle)
                 .symbolRenderingMode(.hierarchical).foregroundStyle(.tertiary)
             Text(text).foregroundStyle(.secondary)
             if let detail {

@@ -27,7 +27,7 @@ enum ExtensionMenuBarImage {
         let source: NSImage?
         var template = false
         switch resolved.source {
-        case .symbol(let name):
+        case .symbol(let name, _):
             source = NSImage(systemSymbolName: name, accessibilityDescription: nil)
             template = resolved.tint == nil
         case .glyph(let text):

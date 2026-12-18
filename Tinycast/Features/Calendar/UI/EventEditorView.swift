@@ -94,7 +94,7 @@ struct EventEditorView: View {
         return HStack {
             Text(label(selection.wrappedValue))
             Spacer()
-            Image(systemName: "chevron.down")
+            Image(oncast: "chevron.down")
                 .font(metrics.typography.disclosure)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .rotationEffect(.degrees(isOpen ? 180 : 0))

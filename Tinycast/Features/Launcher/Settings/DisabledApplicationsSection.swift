@@ -54,7 +54,7 @@ private struct DisabledAppRow: View {
         let (name, icon) = AppPresentation.resolve(bundleID: bundleID, in: appIndex)
         LabeledContent {
             Button(action: onRemove) {
-                Image(systemName: "xmark.circle.fill")
+                Image(oncast: "xmark.circle.fill")
                     .foregroundStyle(.tertiary)
             }
             .buttonStyle(.plain)

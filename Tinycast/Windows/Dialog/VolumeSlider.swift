@@ -6,7 +6,7 @@ struct VolumeSlider: View {
 
     var body: some View {
         HStack(spacing: metrics.spacing.lg) {
-            Image(systemName: VolumeLevel.symbol(level: state.level))
+            Image(oncast: VolumeLevel.symbol(level: state.level))
                 .font(metrics.typography.menuIcon)
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(Theme.Colors.textSecondary)

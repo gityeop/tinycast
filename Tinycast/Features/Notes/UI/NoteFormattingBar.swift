@@ -135,7 +135,7 @@ private struct NoteHeadingButton: View {
             HStack(spacing: Theme.Spacing.xs) {
                 NoteBarGlyph(name: "textformat.size")
                 // Rotates rather than swaps, so opening the menu cannot shift the bar.
-                Image(systemName: "chevron.down")
+                Image(oncast: "chevron.down")
                     .font(Theme.Typography.disclosure)
                     .rotationEffect(.degrees(isOpen ? 180 : 0))
                     .animation(reduceMotion ? nil : Theme.MenuMotion.chevronAnimation, value: isOpen)

@@ -40,14 +40,14 @@ struct MCPSettingsSection: View {
                     Label {
                         SettingsRowTitle(.aiMCPServers, "Add MCP Server")
                     } icon: {
-                        Image(systemName: "plus")
+                        Image(oncast: "plus")
                             .foregroundStyle(.primary)
                     }
                 }
             }
             .settingsEnabled(appSettings.mcpEnabled)
             if let removalError {
-                Label(removalError, systemImage: "exclamationmark.triangle")
+                Label(removalError, image: Lucide.asset("exclamationmark.triangle"))
                     .foregroundStyle(.orange)
             }
         } header: {
@@ -112,16 +112,16 @@ private struct MCPServerRow: View {
 
     var body: some View {
         SettingsRow(title: server.title, subtitle: subtitle) {
-            Image(systemName: "wrench.and.screwdriver")
+            Image(oncast: "wrench.and.screwdriver")
                 .foregroundStyle(.primary)
         } trailing: {
-            Button(action: onEdit) { Image(systemName: "pencil") }
+            Button(action: onEdit) { Image(oncast: "pencil") }
                 .buttonStyle(.plain)
                 .help("Edit \(server.title)")
                 .accessibilityLabel("Edit \(server.title)")
             if let onRemove {
                 Button(action: onRemove) {
-                    Image(systemName: "trash").foregroundStyle(.red)
+                    Image(oncast: "trash").foregroundStyle(.red)
                 }
                 .buttonStyle(.plain)
                 .help("Remove \(server.title)")

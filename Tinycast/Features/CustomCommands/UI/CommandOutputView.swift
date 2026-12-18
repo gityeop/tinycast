@@ -61,7 +61,7 @@ struct CommandOutputView: View {
         _ symbol: String, help: String, action: @escaping () -> Void
     ) -> some View {
         BarButton(chrome: .rounded, action: action) {
-            Image(systemName: symbol)
+            Image(oncast: symbol)
                 .font(Theme.Typography.bar)
                 .foregroundStyle(Theme.Colors.textSecondary)
         }
@@ -146,7 +146,7 @@ private struct CopyLogButton: View {
             Paster.copyPlainText(log)
             copiedAt = Date()
         } label: {
-            Image(systemName: copiedAt == nil ? "square.on.square" : "checkmark")
+            Image(oncast: copiedAt == nil ? "square.on.square" : "checkmark")
                 .font(Theme.Typography.bar)
                 .foregroundStyle(copiedAt == nil ? Theme.Colors.textSecondary : Theme.Colors.success)
         }

@@ -53,14 +53,14 @@ private struct FallbackRow: View {
                 Button {
                     move(by: -1)
                 } label: {
-                    Image(systemName: "chevron.up")
+                    Image(oncast: "chevron.up")
                 }
                 .disabled(index == 0)
                 .accessibilityLabel("Move \(entry.name) up")
                 Button {
                     move(by: 1)
                 } label: {
-                    Image(systemName: "chevron.down")
+                    Image(oncast: "chevron.down")
                 }
                 .disabled(index == order.count - 1)
                 .accessibilityLabel("Move \(entry.name) down")

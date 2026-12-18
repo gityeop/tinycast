@@ -13,7 +13,7 @@ struct ChatSuggestionChips: View {
                     onChoose(choice)
                 } label: {
                     HStack(spacing: metrics.spacing.sm) {
-                        Image(systemName: "arrow.turn.down.right")
+                        Image(oncast: "arrow.turn.down.right")
                             .font(metrics.typography.keyCap)
                             .foregroundStyle(Theme.Colors.textTertiary)
                         Text(choice)

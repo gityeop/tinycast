@@ -87,13 +87,13 @@ struct AIChatSidebarView: View {
     @ViewBuilder private var emptyState: some View {
         if !history.isAvailable {
             ContentUnavailableView(
-                "History Unavailable", systemImage: "exclamationmark.triangle",
+                "History Unavailable", image: Lucide.asset("exclamationmark.triangle"),
                 description: Text("Chats can't be saved on this Mac right now."))
         } else if !query.isEmpty {
             ContentUnavailableView.search(text: query)
         } else {
             ContentUnavailableView(
-                "No Chats Yet", systemImage: "bubble.left.and.bubble.right",
+                "No Chats Yet", image: Lucide.asset("bubble.left.and.bubble.right"),
                 description: Text("Conversations stay on this Mac."))
         }
     }
@@ -119,21 +119,21 @@ struct AIChatSidebarView: View {
     @ViewBuilder private func menu(for conversation: ChatConversation) -> some View {
         Button(
             conversation.isPinned ? "Unpin Chat" : "Pin Chat",
-            systemImage: conversation.isPinned ? "pin.slash" : "pin"
+            image: Lucide.resource(conversation.isPinned ? "pin.slash" : "pin")
         ) {
             coordinator.togglePin(id: conversation.id)
         }
-        Button("Rename…", systemImage: "pencil") { beginRename(conversation) }
+        Button("Rename…", image: Lucide.resource("pencil")) { beginRename(conversation) }
         Divider()
-        Button("Copy Chat", systemImage: "doc.on.doc") { coordinator.copyChat(id: conversation.id) }
-        Button("Export as Markdown…", systemImage: "square.and.arrow.up") {
+        Button("Copy Chat", image: Lucide.resource("doc.on.doc")) { coordinator.copyChat(id: conversation.id) }
+        Button("Export as Markdown…", image: Lucide.resource("square.and.arrow.up")) {
             coordinator.exportChat(id: conversation.id)
         }
         Divider()
-        Button("Delete Chat…", systemImage: "trash", role: .destructive) {
+        Button("Delete Chat…", image: Lucide.resource("trash"), role: .destructive) {
             Task { await coordinator.deleteChat(id: conversation.id) }
         }
-        Button("Delete All Chats…", systemImage: "trash.slash", role: .destructive) {
+        Button("Delete All Chats…", image: Lucide.resource("trash.slash"), role: .destructive) {
             Task { await coordinator.deleteAllChats() }
         }
     }
@@ -181,7 +181,7 @@ private struct ChatSidebarRow: View {
                     .controlSize(.mini)
                     .accessibilityLabel("Answering")
             } else if conversation.isPinned {
-                Image(systemName: "pin.fill")
+                Image(oncast: "pin.fill")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
                     .accessibilityLabel("Pinned")
@@ -213,7 +213,7 @@ private struct ChatSearchField: View {
 
     var body: some View {
         HStack(spacing: Theme.Spacing.sm) {
-            Image(systemName: "magnifyingglass")
+            Image(oncast: "magnifyingglass")
                 .foregroundStyle(.secondary)
             TextField("", text: $query, prompt: Text("Search"))
                 .textFieldStyle(.plain)
@@ -224,7 +224,7 @@ private struct ChatSearchField: View {
                 Button {
                     query = ""
                 } label: {
-                    Image(systemName: "xmark.circle.fill")
+                    Image(oncast: "xmark.circle.fill")
                         .foregroundStyle(.tertiary)
                 }
                 .buttonStyle(.plain)

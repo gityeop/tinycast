@@ -117,7 +117,7 @@ struct QuickActionResultView: View {
         case .running, .finished:
             output
         case .failed(let message):
-            Label(message, systemImage: "exclamationmark.triangle")
+            Label(message, image: Lucide.asset("exclamationmark.triangle"))
                 .font(metrics.typography.rowTitle)
                 .foregroundStyle(Theme.Colors.textSecondary)
         case .needsLanguageDownload:

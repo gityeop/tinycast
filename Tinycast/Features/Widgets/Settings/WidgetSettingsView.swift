@@ -68,7 +68,7 @@ struct WidgetSettingsView: View {
                 ForEach(options) { option in
                     let added = widgets.layout.ids.contains(option.id)
                     HStack {
-                        Label(option.title, systemImage: added ? "checkmark.circle.fill" : option.symbol)
+                        Label(option.title, image: Lucide.asset(added ? "checkmark.circle.fill" : option.symbol))
                             .foregroundStyle(added ? Color.accentColor : .primary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())

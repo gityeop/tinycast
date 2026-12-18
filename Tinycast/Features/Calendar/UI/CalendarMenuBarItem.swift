@@ -29,7 +29,7 @@ struct CalendarMenuBarLabel: View {
     }
 
     private func icon(_ symbol: String, describing description: String) -> some View {
-        Image(systemName: symbol).accessibilityLabel("\(appName): \(description)")
+        Image(oncast: symbol).accessibilityLabel("\(appName): \(description)")
     }
 
     private func title(_ text: String) -> some View {

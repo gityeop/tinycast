@@ -15,10 +15,12 @@ extension WidgetCoordinator {
                 core.paletteCoordinator.hidePalette()
                 NSWorkspace.shared.open(URL(filePath: "/System/Applications/Utilities/Activity Monitor.app"))
             }
-            return WidgetPage(actions: [monitor], pages: layout.pages) { _ in
-                guard let values = self.systemMonitor.snapshot?.readings else {
-                    return AnyView(WidgetStatus(text: "Measuring…", loading: true))
+            guard let values = systemMonitor.snapshot?.readings else {
+                return WidgetPage(actions: [monitor], pages: layout.pages, loadingLabel: "Measuring…") { _ in
+                    AnyView(EmptyView())
                 }
+            }
+            return WidgetPage(actions: [monitor], pages: layout.pages) { _ in
                 let readings = Array(values[layout.visible])
                 return AnyView(WidgetSystemGauges(readings: readings, units: slot.units))
             }
@@ -76,16 +78,17 @@ extension WidgetCoordinator {
             }, [command(.aiChat)], "No saved AI chats")
         case "usage": return limitsPage(slot, page: page)
         case "weather":
+            let waiting = weather.isUpdating && (weather.forecast == nil || weather.place == nil)
             return WidgetPage(actions: [
                 .init(title: "Change City or Units", systemImage: "location") { self.configure("weather") },
                 .init(title: "Visit Open-Meteo", systemImage: "globe") {
                     NSWorkspace.shared.open(URL(string: "https://open-meteo.com/")!)
                 }
-            ]) { _ in
+            ], loadingLabel: waiting ? weather.status : nil) { _ in
                 if let forecast = self.weather.forecast, let place = self.weather.place {
                     return AnyView(WidgetForecast(forecast: forecast, city: place.name, units: slot.units))
                 }
-                return AnyView(WidgetStatus(text: self.weather.status, loading: self.weather.isUpdating))
+                return AnyView(WidgetStatus(text: self.weather.status))
             }
         case "player": return player(units: slot.units)
         case "focus":
@@ -100,7 +103,7 @@ extension WidgetCoordinator {
                     WidgetCountdown(seconds: seconds, started: self.focusEnd != nil)
                 })
             }
-        default: return WidgetPage { _ in AnyView(WidgetStatus(text: "Loading…", loading: true)) }
+        default: return WidgetPage(loadingLabel: "Loading…") { _ in AnyView(EmptyView()) }
         }
     }
 

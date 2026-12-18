@@ -111,7 +111,7 @@ private struct WindowCommandSettingsRow: View {
 
     var body: some View {
         SettingsRow(title: command.name) {
-            Image(systemName: command.sfSymbol)
+            Image(oncast: command.sfSymbol)
         } trailing: {
             ShortcutRecorder(action: .windowCommand(id: command.id))
 

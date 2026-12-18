@@ -25,14 +25,14 @@ final class AIChatWindowChrome: NSObject, WindowChrome, NSToolbarDelegate, NSSea
         self.find = find
         searchItem = NSSearchToolbarItem(itemIdentifier: Self.search)
         actionsButton = NSButton(
-            image: NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: "Actions")
-                ?? NSImage(),
+            image: Lucide.image("slider.horizontal.3"),
             target: nil, action: nil)
         super.init()
         searchItem.searchField.placeholderString = "Find in Chat"
         searchItem.searchField.delegate = self
         searchItem.toolTip = "Find in Chat  ⌘F"
         searchItem.resignsFirstResponderWithCancel = true
+        actionsButton.setAccessibilityLabel("Actions")
         actionsButton.bezelStyle = .toolbar
         actionsButton.toolTip = "Actions  ⌘K"
         actionsButton.target = self
@@ -112,7 +112,7 @@ final class AIChatWindowChrome: NSObject, WindowChrome, NSToolbarDelegate, NSSea
         action: Selector
     ) -> NSToolbarItem {
         let item = NSToolbarItem(itemIdentifier: identifier)
-        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        item.image = Lucide.image(symbol)
         item.label = label
         item.toolTip = toolTip
         item.target = self
@@ -302,7 +302,7 @@ private final class ClosureMenuItem: NSMenuItem {
         super.init(title: title, action: #selector(runAction), keyEquivalent: key)
         keyEquivalentModifierMask = modifiers
         target = self
-        image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        image = Lucide.image(symbol)
     }
 
     @available(*, unavailable)

@@ -26,11 +26,15 @@ if [ "${1:-}" = "--exec" ]; then
         : > "$BIN/$name.failed"
         exit 0
     }
+    executable="$BIN/$name"
+    case " $* " in
+        *" Tinycast/Platform/Images/Lucide.swift "*) executable="$BIN/icons/$name" ;;
+    esac
     TIMEFORMAT=%1R
-    if ! compiled=$( { time swiftc -swift-version 6 "$opt" "$@" "Tests/$name.swift" -o "$BIN/$name" > "$BIN/$name.log" 2>&1; } 2>&1 ); then
+    if ! compiled=$( { time swiftc -swift-version 6 "$opt" "$@" "Tests/$name.swift" -o "$executable" > "$BIN/$name.log" 2>&1; } 2>&1 ); then
         fail "did not compile"
     fi
-    { time "$BIN/$name" > "$BIN/$name.log" 2>&1; } 2> "$BIN/$name.time" &
+    { time "$executable" > "$BIN/$name.log" 2>&1; } 2> "$BIN/$name.time" &
     pid=$!
     # macOS ships no `timeout`, so the worker polls; a wedged harness must fail, not stall the suite.
     ticks=0
@@ -329,6 +333,9 @@ run action-menu-search-test Tinycast/Palette/ActionMenuSearchQuery.swift \
 run palette-shortcut-test  Tinycast/Palette/PaletteShortcut.swift
 run ascii-layout-test      Tinycast/Platform/ASCIIKeyboardLayout.swift
 run widgets-test           Tinycast/Features/Widgets/Model/*.swift
+run orca-widget-test       Tinycast/Features/Widgets/Model/OrcaWidget.swift \
+                           Tinycast/Features/Widgets/Service/Orca*.swift \
+                           Tinycast/Platform/ProcessExit.swift
 run palette-tab-test       Tinycast/Palette/PaletteMode.swift \
                            Tinycast/Palette/PaletteTabAction.swift \
                            Tinycast/Features/Quicklinks/Model/Quicklink.swift \
@@ -391,12 +398,15 @@ run callout-test          Tinycast/Platform/Appearance.swift \
                            Tinycast/DesignSystem/InterfaceMetrics.swift \
                            Tinycast/Features/HotKeys/UI/CalloutPlacement.swift
 run icon-cache-test        Tinycast/Platform/Appearance.swift \
+                           Tinycast/Platform/Images/Lucide.swift \
                            Tinycast/Platform/Images/IconCache.swift
 run entry-icon-test        Tinycast/Platform/Appearance.swift \
+                           Tinycast/Platform/Images/Lucide.swift \
                            Tinycast/Platform/Images/IconCache.swift \
                            Tinycast/Platform/Images/FileIconStamp.swift
 run ext-icon-test          Tinycast/Platform/Appearance.swift \
                            Tinycast/Platform/AppDisplayName.swift \
+                           Tinycast/Platform/Images/Lucide.swift \
                            Tinycast/Platform/Images/IconCache.swift \
                            Tinycast/Platform/Compression/Zlib.swift \
                            Tinycast/DesignSystem/Theme.swift \
@@ -603,7 +613,7 @@ run backup-archive-test    Tinycast/Platform/AppPaths.swift \
                            Tinycast/Features/Backup/Model/BackupManifest.swift \
                            Tinycast/Features/Backup/Service/BackupStaging.swift
 E=Tinycast/Features/Extensions
-run symbols-test           $E/Service/SymbolCatalog.swift
+run symbols-test           Tinycast/Platform/Images/Lucide.swift $E/Service/SymbolCatalog.swift
 run ext-cleanup-test       $E/Service/ExtensionCleanup.swift \
                            $E/Service/ExtensionCatalog.swift \
                            Tinycast/Platform/AppDisplayName.swift \
@@ -658,6 +668,7 @@ run slow ext-test          -parse-as-library \
                            $E/UI/ExtensionMenuBarImage.swift \
                            Tinycast/Platform/Appearance.swift \
                            Tinycast/Platform/AppDisplayName.swift \
+                           Tinycast/Platform/Images/Lucide.swift \
                            Tinycast/Platform/Images/IconCache.swift \
                            Tinycast/DesignSystem/Theme.swift \
                            Tinycast/DesignSystem/InterfaceMetrics.swift \
@@ -899,6 +910,17 @@ fs.writeFileSync(comp, JSON.stringify([...kept, ...harnesses], null, 1));
 console.log(harnesses.length + " harness entries indexed into .compile");
 ' .compile "$DB"
     exit 0
+fi
+
+# AppKit looks up custom symbols in the executable's bundle, including for standalone harnesses.
+if grep -q 'Platform/Images/Lucide.swift' "$QUEUE"; then
+    mkdir -p "$BIN/icons"
+    echo '{"CFBundleIdentifier"="com.oncast.icons-test";}' > "$BIN/icons/Info.plist"
+    xcrun actool --platform macosx --minimum-deployment-target 26.0 --compile "$BIN/icons" \
+        Tinycast/Assets.xcassets --output-format human-readable-text > "$BIN/assets.log" 2>&1 || {
+        cat "$BIN/assets.log"
+        exit 1
+    }
 fi
 
 if [ "$ran" -eq 0 ]; then

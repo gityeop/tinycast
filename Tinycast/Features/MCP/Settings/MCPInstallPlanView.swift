@@ -23,7 +23,7 @@ struct MCPInstallPlanView: View {
             LabeledContent("MCP working folder", value: MCPInstallPlan.folder(plan.directory, root: root).path)
                 .textSelection(.enabled)
             ForEach(plan.blockers, id: \.self) { blocker in
-                Label(blocker, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                Label(blocker, image: Lucide.asset("exclamationmark.triangle")).foregroundStyle(.orange)
             }
         } header: {
             Text("Installation plan")

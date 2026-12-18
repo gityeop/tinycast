@@ -81,14 +81,14 @@ private struct WindowLayoutSettingsRow: View {
             Button {
                 core.windowLayoutCoordinator.runWindowLayout(id: layout.id)
             } label: {
-                Image(systemName: "play")
+                Image(oncast: "play")
             }
             .buttonStyle(.plain)
             .help("Run this layout")
             .accessibilityLabel("Run \(layout.name)")
 
             Button(action: onEdit) {
-                Image(systemName: "pencil")
+                Image(oncast: "pencil")
             }
             .buttonStyle(.plain)
             .help("Edit")
@@ -97,14 +97,14 @@ private struct WindowLayoutSettingsRow: View {
             Button {
                 core.windowLayoutCoordinator.duplicateWindowLayout(id: layout.id)
             } label: {
-                Image(systemName: "plus.square.on.square")
+                Image(oncast: "plus.square.on.square")
             }
             .buttonStyle(.plain)
             .help("Duplicate")
             .accessibilityLabel("Duplicate \(layout.name)")
 
             Button(action: onDelete) {
-                Image(systemName: "trash")
+                Image(oncast: "trash")
                     .foregroundStyle(Theme.Colors.destructive)
             }
             .buttonStyle(.plain)

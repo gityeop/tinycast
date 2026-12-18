@@ -119,7 +119,7 @@ struct GeneralSettingsView: View {
 
                 if hyperTap.status == .needsAccessibility {
                     HStack(alignment: .center, spacing: Theme.Spacing.lg) {
-                        Image(systemName: "exclamationmark.triangle")
+                        Image(oncast: "exclamationmark.triangle")
                             .foregroundStyle(.orange)
                             .frame(width: Theme.Size.settingsRowIcon)
                         Text("Remapping needs Accessibility access.")

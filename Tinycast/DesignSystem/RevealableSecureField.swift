@@ -27,7 +27,7 @@ struct RevealableSecureField: View {
             Button {
                 setRevealed(!isRevealed)
             } label: {
-                Image(systemName: isRevealed ? "eye.slash" : "eye")
+                Image(oncast: isRevealed ? "eye.slash" : "eye")
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)

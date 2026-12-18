@@ -69,7 +69,7 @@ struct ExtensionStorePanel: View {
     /// Not a bare line of text in a tall empty panel: says what to do and what it will search.
     private var emptyState: some View {
         VStack(spacing: Theme.Spacing.md) {
-            Image(systemName: "magnifyingglass")
+            Image(oncast: "magnifyingglass")
                 .font(.system(size: 28, weight: .light))
                 .foregroundStyle(.tertiary)
             Text("Search for an extension")
@@ -209,7 +209,7 @@ private struct StoreRow: View {
                 }
                 facts
                 if case .failed(let message) = state {
-                    Label(message, systemImage: "exclamationmark.triangle")
+                    Label(message, image: Lucide.asset("exclamationmark.triangle"))
                         .font(.caption)
                         .foregroundStyle(.orange)
                         .lineLimit(3)
@@ -257,7 +257,7 @@ private struct StoreRow: View {
             }
             .fixedSize()
         case .installed:
-            Label("Installed", systemImage: "checkmark.circle.fill")
+            Label("Installed", image: Lucide.asset("checkmark.circle.fill"))
                 .font(.callout)
                 .foregroundStyle(.green)
         case .alreadyInstalled:
@@ -278,7 +278,7 @@ private struct StoreFact: View {
 
     var body: some View {
         HStack(spacing: Theme.Spacing.xs) {
-            Image(systemName: symbol)
+            Image(oncast: symbol)
             Text(text)
         }
         .lineLimit(1)

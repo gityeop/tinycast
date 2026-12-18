@@ -21,7 +21,7 @@ struct WindowLayoutEntryPicker: View {
         Button {
             showingAppPicker = true
         } label: {
-            Image(systemName: "plus")
+            Image(oncast: "plus")
                 .font(Theme.Typography.keyCap.weight(.semibold))
                 .frame(width: Theme.Size.layoutControlHeight - Theme.Spacing.xl)
                 .layoutFieldChrome()
@@ -53,7 +53,7 @@ struct WindowLayoutEntryPicker: View {
                     Text("No app yet").foregroundStyle(.secondary)
                 }
                 Spacer(minLength: Theme.Spacing.sm)
-                Image(systemName: "chevron.down")
+                Image(oncast: "chevron.down")
                     .font(Theme.Typography.disclosure)
                     .foregroundStyle(Theme.Colors.textSecondary)
             }
@@ -109,7 +109,7 @@ struct WindowLayoutEntryPicker: View {
                 Text(app.name).lineLimit(1)
                 Spacer(minLength: Theme.Spacing.sm)
                 if isSelected {
-                    Image(systemName: "checkmark").font(Theme.Typography.disclosure)
+                    Image(oncast: "checkmark").font(Theme.Typography.disclosure)
                 }
             }
             .padding(.horizontal, Theme.Spacing.md)

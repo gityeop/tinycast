@@ -27,7 +27,7 @@ struct SnippetsSettingsView: View {
                         Button("Grant Access…") { Permissions.openAccessibilitySettings() }
                     } label: {
                         HStack(alignment: .center, spacing: Theme.Spacing.lg) {
-                            Image(systemName: "exclamationmark.triangle.fill")
+                            Image(oncast: "exclamationmark.triangle.fill")
                                 .foregroundStyle(.orange)
                                 .frame(width: SettingsListMetrics.iconSize)
                             VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
@@ -118,7 +118,7 @@ struct SnippetsSettingsView: View {
                         .accessibilityHint(retryHint)
                 }
             } label: {
-                Label(title, systemImage: "exclamationmark.triangle")
+                Label(title, image: Lucide.asset("exclamationmark.triangle"))
                     .foregroundStyle(tint)
                 Text(message)
             }
@@ -155,7 +155,7 @@ private struct SnippetSettingsRow: View {
 
     var body: some View {
         SettingsRow(title: record.snippet.name, subtitle: metadata) {
-            Image(systemName: "doc.text")
+            Image(oncast: "doc.text")
                 .font(.system(size: Theme.Size.settingsRowIcon - Theme.Spacing.xs))
                 .frame(width: SettingsListMetrics.iconSize, height: SettingsListMetrics.iconSize)
         } trailing: {
@@ -164,14 +164,14 @@ private struct SnippetSettingsRow: View {
                 .settingsEnabled(record.snippet.isEnabled)
 
             Button(action: onEdit) {
-                Image(systemName: "pencil")
+                Image(oncast: "pencil")
             }
             .buttonStyle(.plain)
             .help("Edit Snippet")
             .accessibilityLabel("Edit \(record.snippet.name)")
 
             Button(action: onDelete) {
-                Image(systemName: "trash")
+                Image(oncast: "trash")
                     .foregroundStyle(.red)
             }
             .buttonStyle(.plain)

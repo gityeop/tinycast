@@ -79,7 +79,7 @@ struct ShortcutRecorder: View {
                 Button {
                     Permissions.openAccessibilitySettings()
                 } label: {
-                    Image(systemName: "exclamationmark.triangle.fill")
+                    Image(oncast: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
                 }
                 .buttonStyle(.plain)
@@ -108,7 +108,7 @@ struct ShortcutRecorder: View {
             Button {
                 hotKeys.setBinding(nil, for: action)
             } label: {
-                Image(systemName: "xmark.circle.fill")
+                Image(oncast: "xmark.circle.fill")
                     .font(.system(size: 11))
                     .foregroundStyle(.tertiary)
             }

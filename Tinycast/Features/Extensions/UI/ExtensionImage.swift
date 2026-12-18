@@ -9,7 +9,7 @@ extension EnvironmentValues {
 enum ExtensionImage {
     /// A resolved icon: a symbol, an image file, a Finder icon, a URL, or a bare glyph.
     enum Source: Equatable {
-        case symbol(String)
+        case symbol(String, oncast: Bool = false)
         case file(String)
         /// Raycast's `{ fileIcon }`: the path names a bundle to ask `NSWorkspace` about.
         case fileIcon(String)
@@ -68,7 +68,7 @@ enum ExtensionImage {
     ) -> Resolved {
         var icon =
             resolve(value, assetsPath: assetsPath, isDark: isDark)
-            ?? Resolved(source: .symbol(isDestructive ? "trash" : "bolt"))
+            ?? Resolved(source: .symbol(isDestructive ? "trash" : "bolt", oncast: true))
         // Symbols only: a tint masks artwork, so reddening a delete row's own PNG would erase it.
         if isDestructive, icon.tint == nil, case .symbol = icon.source { icon.tint = .red }
         return icon
@@ -396,8 +396,8 @@ struct ExtensionIconView: View {
     @ViewBuilder
     private var content: some View {
         switch resolved?.source {
-        case .symbol(let name):
-            Image(systemName: name)
+        case .symbol(let name, let oncast):
+            (oncast ? Image(oncast: name) : Image(systemName: name))
                 .font(
                     .system(
                         size: usesMenuSymbolStyle

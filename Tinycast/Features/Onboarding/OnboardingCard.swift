@@ -40,7 +40,7 @@ struct OnboardingRow<Trailing: View>: View {
     var body: some View {
         HStack(spacing: Theme.Spacing.lg) {
             if let systemImage {
-                Image(systemName: systemImage)
+                Image(oncast: systemImage)
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(tint)
                     .frame(width: Theme.Size.settingsRowIcon)

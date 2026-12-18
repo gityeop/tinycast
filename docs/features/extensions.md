@@ -154,7 +154,7 @@ Two host-call flavours:
 | `Model/RenderNode.swift`                      | the decoded render tree (`RenderTree` / `RenderNode` / `RenderValue`)                                      |
 | `Model/ExtensionAppearance.swift`             | the per-extension icon override and its tint palette                                                       |
 | `Service/ExtensionAppearanceStore.swift`      | where those overrides persist                                                                              |
-| `Service/SymbolCatalog.swift`                 | the SF Symbol list read from `CoreGlyphs.bundle`                                                           |
+| `Service/SymbolCatalog.swift`                 | the searchable Lucide picker catalog                                                           |
 | `UI/ExtensionScreen.swift`                    | flattens one screen into the palette's row order                                                           |
 | `UI/ExtensionCommandScreen.swift`             | that order adapted to `PaletteScreen`, so the flat selection indexes it                                    |
 | `UI/ExtensionCoordinator.swift`               | launching, leaving, and every host callback that touches a surface                                         |
@@ -952,7 +952,7 @@ shared with every other project on the machine.
 ## Making one look native
 
 An imported extension draws whatever icon it shipped, which rarely matches the rest of the launcher.
-**Settings › Extensions › Configure › Launcher icon** replaces it with an SF Symbol on a tinted tile —
+**Settings › Extensions › Configure › Launcher icon** replaces it with a Lucide icon on a tinted tile —
 the same tile `IconCache` draws for the built-in commands, so the row reads as part of the app.
 
 ### `ExtensionIconCache`, and why extension artwork draws smaller
@@ -990,21 +990,12 @@ stroke that appearance calls for.
 
 ### Where the symbols come from
 
-`SymbolCatalog` reads **the system's own catalog** at runtime from
-`/System/Library/CoreServices/CoreGlyphs.bundle` — the symbol order, each symbol's categories, and the
-extra search terms the SF Symbols app matches on, so "coffee" finds `cup.and.saucer`. Reading it beats
-bundling a name list: the offer always matches the OS, with nothing to regenerate per release.
+`SymbolCatalog` offers the Lucide glyphs bundled by [the generator](../ui.md#lucide-assets) and
+the Bluetooth and brand marks. The suggested set opens first. Searching it checks the whole catalog,
+including aliases, Lucide tags and mapped symbol names. Other categories narrow the search.
 
-Two filters apply, leaving ~6,500 of the 8,302 names on macOS 26:
+New selections store `lucide:<name>`. The picker and launcher resolve old SF names only when
+drawing, including filled variants. An unmapped choice keeps its saved SF Symbol. Changing just
+the tint preserves the original key. Extension-supplied artwork and Raycast icons bypass the picker.
 
-- **Apple's reserved marks** (`symbol_restrictions.strings`, ~600 symbols: iCloud, iPhone, AirPlay…),
-  which may only refer to those products.
-- **Locale renderings** (`.ar`, `.hi`, `.rtl`…), near-duplicates of a symbol already in the list.
-
-None of this is API, so every read is optional and `SymbolCatalog.fallback` — the curated ~85 in
-`SymbolCatalog.suggested` — stands in if the bundle ever moves. That curated set is also what the picker
-opens on, since scrolling six thousand icons is not a way to choose one; a search reaches the whole
-catalog regardless of the selected category.
-
-`Tests/symbols-test.swift` compiles the real source and asserts those invariants against this machine's
-CoreGlyphs (shapes and rules, not counts — those move every release).
+`symbols-test` checks the compiled assets, every picker glyph, categories, search, and saved choices.

@@ -1,5 +1,3 @@
-// Reads this machine's CoreGlyphs, so it asserts shapes rather than exact counts.
-
 import AppKit
 
 @main
@@ -9,88 +7,40 @@ struct SymbolTests {
     static var passes = 0
 
     static func main() {
-        let catalog = SymbolCatalog.load()
-
-        check("the system catalog loads", catalog.symbols.count > 1_000, "got \(catalog.symbols.count)")
-        check(
-            "it's more than the curated set",
-            catalog.symbols.count > SymbolCatalog.suggested.count * 10)
+        let catalog = SymbolCatalog.shared
+        check("full picker", catalog.symbols.count > 2_000)
         check("no duplicates", Set(catalog.symbols).count == catalog.symbols.count)
-
-        // The app's own marks are asset images — the ones the system cannot draw.
-        let unrenderable = catalog.symbols.prefix(400)
-            .filter { !SymbolCatalog.isBundled($0) }
-            .filter { NSImage(systemSymbolName: $0, accessibilityDescription: nil) == nil }
-        check("the first 400 all render", unrenderable.isEmpty, "got \(unrenderable.prefix(5))")
-
-        // A bundled mark must not collide with a system symbol name, or the asset would shadow it.
-        let colliding = SymbolCatalog.bundledGlyphs.filter {
-            NSImage(systemSymbolName: $0, accessibilityDescription: nil) != nil
+        check("the picker offers only Lucide and brand art", catalog.symbols.allSatisfy {
+            $0.hasPrefix("lucide:") || Lucide.bundled.contains($0)
+        })
+        for key in catalog.symbols {
+            let image = Lucide.selectedImage(key)
+            check("draws \(key)", image?.tiffRepresentation != nil)
         }
-        check(
-            "bundled marks name nothing the system already has", colliding.isEmpty,
-            "got \(colliding)")
-
-        // Apple's reserved marks must not be on offer.
-        for reserved in ["icloud", "applelogo", "airplayvideo"] where catalog.symbols.contains(reserved) {
-            fail("reserved symbol offered", detail: reserved)
+        check("suggestions are available", Set(SymbolCatalog.suggested).isSubset(of: catalog.symbols))
+        for (key, name) in Lucide.pickerNames {
+            check("mapped selection \(key)", Lucide.selection(key) == "lucide:" + name)
         }
-        check("reserved marks are filtered", !catalog.symbols.contains("icloud"))
-
-        // Locale variants are near-duplicates of a symbol that's already listed.
-        let locale = catalog.symbols.filter { $0.hasSuffix(".ar") || $0.hasSuffix(".rtl") }
-        check("locale variants are filtered", locale.isEmpty, "got \(locale.prefix(5))")
-
-        // Categories: the two synthetic ones plus real subjects, each non-empty.
-        check("suggested is first", catalog.categories.first == .suggested)
-        // The app's own marks come next: they are the ones the system catalogue does not have.
+        check("suggested comes first", catalog.categories.first == .suggested)
         check("the bundled marks are second", catalog.categories.dropFirst().first == .bundled)
         check("all symbols is third", catalog.categories.dropFirst(2).first == .all)
-        check(
-            "every bundled mark is offered",
-            SymbolCatalog.bundledGlyphs.allSatisfy(catalog.symbols.contains))
-        check(
-            "and they lead the suggested set",
-            Array(SymbolCatalog.suggested.prefix(SymbolCatalog.bundledGlyphs.count))
-                == SymbolCatalog.bundledGlyphs)
-        // The system has no bluetooth glyph at all, which is why the app ships one.
-        check(
-            "bluetooth is reachable",
-            catalog.search("bluetooth", in: .all).contains("bluetooth"))
         check("subject categories exist", catalog.categories.count > 10)
-        let empty = catalog.categories.filter { catalog.symbols(in: $0).isEmpty }
-        check("no empty category", empty.isEmpty, "got \(empty.map(\.title))")
-        check(
-            "rendering-mode buckets are not categories",
-            !catalog.categories.contains { $0.id == "multicolor" || $0.id == "variable" })
-
-        // Search: by name, by the system's own search terms, and across words.
-        check(
-            "'coffee' finds the cup", catalog.search("coffee", in: .all).contains("cup.and.saucer"),
-            "got \(catalog.search("coffee", in: .all).prefix(5))")
-        check(
-            "name search works", catalog.search("cup.and.saucer", in: .all).contains("cup.and.saucer"))
-        check(
-            "words can be given in any order",
-            catalog.search("saucer cup", in: .all).contains("cup.and.saucer"))
+        for category in catalog.categories {
+            check("nonempty \(category.title)", !catalog.symbols(in: category).isEmpty)
+        }
+        check("bluetooth is reachable", catalog.search("bluetooth", in: .all).contains("bluetooth"))
+        check("alias search", catalog.search("cup.and.saucer", in: .all).contains("lucide:coffee"))
+        check("word order", catalog.search("saucer cup", in: .all).contains("lucide:coffee"))
         check("nonsense matches nothing", catalog.search("zzzqqq", in: .all).isEmpty)
-        check(
-            "an empty query is the whole category",
-            catalog.search("", in: .all).count == catalog.symbols.count)
-        // Searching from Suggested looks at everything: 88 curated is not an index.
-        check(
-            "search escapes the suggested set",
-            catalog.search("thermometer", in: .suggested).count > 1)
-
-        // The fallback stands in when CoreGlyphs isn't where we expect it.
-        check("the fallback is usable", !SymbolCatalog.fallback.symbols.isEmpty)
-        check(
-            "the fallback is the curated set",
-            SymbolCatalog.fallback.symbols.allSatisfy(SymbolCatalog.suggested.contains))
-        check(
-            "every curated symbol renders",
-            SymbolCatalog.fallback.symbols.count == SymbolCatalog.suggested.count,
-            "\(SymbolCatalog.suggested.count - SymbolCatalog.fallback.symbols.count) missing")
+        check("empty query", catalog.search("", in: .all) == catalog.symbols)
+        check("search escapes suggestions", catalog.search("thermometer", in: .suggested).count > 1)
+        check("new choice", Lucide.selection("lucide:bolt") == "lucide:bolt")
+        check("old symbol", Lucide.selection("bolt") == "lucide:zap")
+        check("filled choice", Lucide.selection("cup.and.saucer.fill") == "lucide:coffee")
+        check("bundled choice", Lucide.selection("bluetooth") == "bluetooth")
+        let unmapped = "figure.walk.circle.fill"
+        check("unmapped SF choice remains available",
+              Lucide.selection(unmapped) == unmapped && Lucide.selectedImage(unmapped) != nil)
 
         print(
             failures == 0 ? "\nAll \(passes) checks passed." : "\n\(failures) failure(s), \(passes) passed.")

@@ -338,7 +338,7 @@ struct ClipboardPreview: View {
                             .strokeBorder(Theme.Colors.cardStroke, lineWidth: 1)
                     )
             } placeholder: {
-                Image(systemName: "photo").font(.system(.largeTitle))
+                Image(oncast: "photo").font(.system(.largeTitle))
                     .symbolRenderingMode(.hierarchical).foregroundStyle(.tertiary)
             }
         case .file:

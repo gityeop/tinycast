@@ -11,7 +11,7 @@ struct WidgetLimits: View {
 
     var body: some View {
         if plans.isEmpty {
-            WidgetStatus(text: loading ? "Checking…" : "No AI accounts connected", loading: loading)
+            WidgetStatus(text: "No AI accounts connected")
         } else {
             let periods = WidgetPlan.periods(in: plans)
             HStack(alignment: .top, spacing: metrics.spacing.md) {
@@ -41,13 +41,18 @@ struct WidgetLimits: View {
             Text(plan.name)
                 .font(.system(size: metrics.scaled(11), weight: .medium))
                 .frame(height: rowHeight)
-            if plan.windows.isEmpty {
-                WidgetStatus(text: loading ? "Checking…" : "Unavailable", loading: loading)
-            } else {
-                ForEach(periods, id: \.self) { label in
-                    let window = plan.windows.first { $0.label == label }
-                    reading(window, label: plan.name + " " + label)
-                        .frame(height: rowHeight)
+            let checking = plan.windows.isEmpty && loading
+            WidgetLoadingSurface(label: checking ? "Checking…" : nil, pattern: .periods(columnUnits, periods.count)) {
+                VStack(alignment: .leading, spacing: metrics.spacing.xs) {
+                    if plan.windows.isEmpty {
+                        WidgetStatus(text: "Unavailable")
+                    } else {
+                        ForEach(periods, id: \.self) { label in
+                            let window = plan.windows.first { $0.label == label }
+                            reading(window, label: plan.name + " " + label)
+                                .frame(height: rowHeight)
+                        }
+                    }
                 }
             }
         }

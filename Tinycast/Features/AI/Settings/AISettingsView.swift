@@ -63,7 +63,7 @@ struct AISettingsView: View {
         Section {
             // A Mac with nothing configured is the one that needs telling its free route is off.
             if let reason = appleIntelligenceReason {
-                Label(reason, systemImage: "apple.intelligence")
+                Label(reason, image: Lucide.asset("apple.intelligence"))
                     .foregroundStyle(.secondary)
             }
             AIModelSelectionRows(

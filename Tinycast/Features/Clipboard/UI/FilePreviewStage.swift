@@ -51,7 +51,7 @@ private struct MissingFileStage: View {
     @Environment(\.metrics) private var metrics
     var body: some View {
         VStack(spacing: metrics.spacing.sm) {
-            Image(systemName: "doc.badge.exclamationmark")
+            Image(oncast: "doc.badge.exclamationmark")
                 .font(.system(.largeTitle))
                 .symbolRenderingMode(.hierarchical)
             Text("File is no longer available")
@@ -83,7 +83,7 @@ private struct FileThumbnailStage: View {
                             .strokeBorder(Theme.Colors.cardStroke, lineWidth: 1)
                     )
             } else {
-                Image(systemName: glyph)
+                Image(oncast: glyph)
                     .font(.system(.largeTitle))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(.tertiary)
@@ -177,7 +177,7 @@ private struct AudioPoster: View {
             if let image {
                 Image(nsImage: image).resizable().scaledToFit()
             } else {
-                Image(systemName: "waveform")
+                Image(oncast: "waveform")
                     .font(.system(.largeTitle))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(.tertiary)

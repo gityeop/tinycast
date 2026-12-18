@@ -229,7 +229,7 @@ private struct AttachmentGlyph: View {
     let attachment: ChatAttachment
 
     var body: some View {
-        Image(systemName: attachment.glyph)
+        Image(oncast: attachment.glyph)
             .font(metrics.typography.chip)
             .symbolRenderingMode(.hierarchical)
             .foregroundStyle(Theme.Colors.textSecondary)

@@ -10,7 +10,7 @@ struct AIEmptyState: View {
 
     var body: some View {
         VStack(spacing: metrics.spacing.md) {
-            Image(systemName: "sparkles")
+            Image(oncast: "sparkles")
                 .font(.largeTitle)
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(.tertiary)

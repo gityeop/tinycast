@@ -28,7 +28,7 @@ struct OrcaBotStrip: View {
                 icons(at: nil)
             }
         }
-        .background(BotWindowVisibility(visible: $windowVisible))
+        .background(WidgetWindowVisibility(visible: $windowVisible))
         .onScrollVisibilityChange(threshold: 0.01) { onScreen = $0 }
     }
 
@@ -150,7 +150,7 @@ private struct BotPose {
     }
 }
 
-private struct BotWindowVisibility: NSViewRepresentable {
+struct WidgetWindowVisibility: NSViewRepresentable {
     @Binding var visible: Bool
 
     func makeNSView(context: Context) -> Probe { Probe(visible: $visible) }
