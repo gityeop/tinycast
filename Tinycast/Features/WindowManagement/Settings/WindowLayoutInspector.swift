@@ -61,7 +61,7 @@ struct WindowLayoutInspector: View {
                 } label: {
                     HStack(spacing: Theme.Spacing.xxs) {
                         SymbolImage(name: draft.symbol, size: 13)
-                        Image(systemName: "chevron.down")
+                        Image(oncast: "chevron.down")
                             .font(Theme.Typography.disclosure)
                             .foregroundStyle(Theme.Colors.textSecondary)
                     }

@@ -36,10 +36,12 @@ struct IconCacheTests {
     static func bitmap(_ image: NSImage) -> Data? { image.tiffRepresentation }
 
     static func semanticSymbolNames() {
-        expect(
-            SystemSymbolName.resolve("face.smiling") == "face.smiling.inverse",
-            "the swapped smiley pair is compensated in both appearances")
-        expect(SystemSymbolName.resolve("star") == "star", "other symbols stay unchanged")
+        expect(Lucide.asset("face.smiling") == "lucide-smile", "emoji uses the Lucide smile")
+        for key in Lucide.names.keys.sorted() {
+            let name = Lucide.asset(key)
+            let image = NSImage(named: name)?.withSymbolConfiguration(.init(pointSize: 24, weight: .regular))
+            expect(image?.tiffRepresentation != nil, "\(key) resolves to a drawable symbol: \(name)")
+        }
     }
 
     /// A restyle has to both drop what is cached and move the generation views key their fetch on.

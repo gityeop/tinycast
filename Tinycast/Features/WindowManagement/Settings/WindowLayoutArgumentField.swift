@@ -52,7 +52,7 @@ struct WindowLayoutArgumentField: View {
                 if let argument = draft.selectedEntry?.argument,
                     let destination = QuicklinkDestination.detect(argument)
                 {
-                    Image(systemName: destination.defaultSymbol)
+                    Image(oncast: destination.defaultSymbol)
                     Text(destination.displayText)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -60,7 +60,7 @@ struct WindowLayoutArgumentField: View {
                     Text("None").foregroundStyle(.secondary)
                 }
                 Spacer(minLength: Theme.Spacing.sm)
-                Image(systemName: "chevron.down")
+                Image(oncast: "chevron.down")
                     .font(Theme.Typography.disclosure)
                     .foregroundStyle(Theme.Colors.textSecondary)
             }

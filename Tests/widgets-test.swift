@@ -8,9 +8,10 @@ enum WidgetTests {
         precondition(start.usage(since: start) == nil)
         precondition(WidgetSystem.Ticks(busy: 10, idle: 25).usage(since: start) == 0.25)
         let system = WidgetSystem(cpu: 0.2, memory: 0.8, battery: nil, free: 25, capacity: 100)
-        precondition(system.readings.map(\.id) == ["CPU", "RAM", "Battery", "Disk free"])
-        precondition(system.readings.map(\.value) == ["20%", "80%", "—", "25%"])
+        precondition(system.readings.map(\.id) == ["CPU", "RAM", "Battery", "Disk used"])
+        precondition(system.readings.map(\.value) == ["20%", "80%", "—", "75%"])
         checkSystemLayout(system)
+        checkDiskUsage()
         checkRetiredSlots()
         try checkBotActivity()
         try checkOrcaInbox()
@@ -170,13 +171,31 @@ enum WidgetTests {
         }
     }
 
+    private static func checkDiskUsage() {
+        func disk(_ free: Int64?, _ capacity: Int64?) -> WidgetSystem.Reading {
+            WidgetSystem(cpu: nil, memory: nil, battery: nil, free: free, capacity: capacity).readings[3]
+        }
+        let sample = disk(241_010_085_592, 994_631_127_040)
+        precondition(sample.fraction == 753_621_041_448.0 / 994_631_127_040.0)
+        precondition(sample.value == "76%")
+        let used = 753.62.formatted()
+        let total = 994.63.formatted()
+        let free = 241.01.formatted()
+        precondition(sample.detail == "\(used) GB of \(total) GB · Disk free: \(free) GB")
+        precondition(disk(0, 100).value == "100%")
+        precondition(disk(100, 100).value == "0%")
+        for missing in [disk(nil, 100), disk(50, nil), disk(0, 0), disk(-1, 100), disk(101, 100)] {
+            precondition(missing.value == "—" && missing.detail == nil && missing.fraction == nil)
+        }
+    }
+
     private static func checkSystemLayout(_ system: WidgetSystem) {
         for units in 2...4 {
             let first = WidgetSystem.Layout(units: units, page: 0)
             let second = WidgetSystem.Layout(units: units, page: 1)
             precondition(first.pages == 2 && second.pages == 2)
             precondition(system.readings[first.visible].map(\.id) == ["CPU", "RAM"])
-            precondition(system.readings[second.visible].map(\.id) == ["Battery", "Disk free"])
+            precondition(system.readings[second.visible].map(\.id) == ["Battery", "Disk used"])
         }
         for units in [5, 6, 8, 9, 12] {
             for page in 0...1 {

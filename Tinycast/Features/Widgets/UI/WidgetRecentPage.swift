@@ -36,10 +36,8 @@ extension WidgetCoordinator {
             })
         }
         actions.append(.init(title: "Refresh Files", systemImage: "arrow.clockwise") { self.fileRefresh += 1 })
-        return WidgetPage(actions: actions, items: items.map { [$0] }, openFirstItem: true, pages: count) { hints in
-            if self.recentFiles.loading && items.isEmpty {
-                return AnyView(WidgetStatus(text: "Finding files…", loading: true))
-            }
+        return WidgetPage(actions: actions, items: items.map { [$0] }, openFirstItem: true, pages: count,
+                          loadingLabel: recentFiles.loading && items.isEmpty ? "Finding files…" : nil) { hints in
             return AnyView(WidgetItems(items: items, empty: empty, hints: hints))
         }
     }

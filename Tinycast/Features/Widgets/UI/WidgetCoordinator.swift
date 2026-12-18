@@ -18,6 +18,7 @@ struct WidgetPage {
     var openFirstItem = false
     var pages = 1
     var playback: (() -> Void)?
+    var loadingLabel: String?
     let render: (_ hints: Int?) -> AnyView
 
     var focusIndex: Int? {

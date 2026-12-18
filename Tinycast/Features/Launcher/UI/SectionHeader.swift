@@ -16,7 +16,7 @@ struct SectionHeader: View {
                 .lineLimit(1)
             if let configure {
                 Button(action: configure) {
-                    Image(systemName: "gearshape")
+                    Image(oncast: "gearshape")
                         .imageScale(.small)
                         .contentShape(Rectangle())
                 }

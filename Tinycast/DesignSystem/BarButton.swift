@@ -7,10 +7,7 @@ private struct HeaderMenuSymbol: View {
 
     var body: some View {
         let configuration = NSImage.SymbolConfiguration(pointSize: size, weight: .medium)
-        if let image = NSImage(
-            systemSymbolName: SystemSymbolName.resolve(name), accessibilityDescription: nil
-        )?
-        .withSymbolConfiguration(configuration) {
+        if let image = Lucide.image(name).withSymbolConfiguration(configuration) {
             Image(nsImage: image)
                 .renderingMode(.template)
                 .frame(width: size, height: size)
@@ -121,7 +118,7 @@ struct HeaderMenuButton: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
                 // One glyph rotates rather than swapping, so opening the menu cannot shift the layout.
-                Image(systemName: "chevron.down")
+                Image(oncast: "chevron.down")
                     .font(metrics.typography.disclosure)
                     .rotationEffect(.degrees(isOpen ? 180 : 0))
                     .animation(reduceMotion ? nil : Theme.MenuMotion.chevronAnimation, value: isOpen)

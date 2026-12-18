@@ -20,9 +20,9 @@ struct SettingsRootView: View {
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 ControlGroup {
-                    Button("Back", systemImage: "chevron.backward") { navigation.goBack() }
+                    Button("Back", image: Lucide.resource("chevron.backward")) { navigation.goBack() }
                         .disabled(!navigation.canGoBack)
-                    Button("Forward", systemImage: "chevron.forward") { navigation.goForward() }
+                    Button("Forward", image: Lucide.resource("chevron.forward")) { navigation.goForward() }
                         .disabled(!navigation.canGoForward)
                 }
                 .controlGroupStyle(.navigation)

@@ -16,7 +16,7 @@ struct ColorCard: View {
         HStack(spacing: 0) {
             LeadCardColumn(
                 text: AttributedString(primary.string(for: color)), badge: primary.title)
-            Image(systemName: "arrow.right")
+            Image(oncast: "arrow.right")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(.tertiary)
             // Stretched to the value column rather than sized: no notation is a fixed height.

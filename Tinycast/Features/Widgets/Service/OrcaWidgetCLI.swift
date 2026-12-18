@@ -24,28 +24,24 @@ struct OrcaWidgetCLI: Sendable {
     }
 
     func paired() async throws -> [String] {
-        try await bounded {
-            async let status: Status = query(["status"])
-            let data = try await run(["environment", "list"])
-            let hosts = try OrcaWidget.decode(OrcaWidget.Environments.self, from: data)
-            return try await hosts.paired(excluding: status.runtime.runtimeId)
-        }
+        async let status: Status = query(["status"])
+        let data = try await run(["environment", "list"])
+        let hosts = try OrcaWidget.decode(OrcaWidget.Environments.self, from: data)
+        return try await hosts.paired(excluding: status.runtime.runtimeId)
     }
 
     func bots(on host: String) async throws -> OrcaWidget.BotFeed {
-        try await bounded {
-            async let work: OrcaWidget.Workspaces = query(["worktree", "ps", "--agent-wait", "--limit", "10000"], on: host)
-            let bots: OrcaWidget.Bots = try await query(["bot", "list"], on: host)
-            var roster = bots.owned
-            let ids = roster.map(\.id)
-            async let items = inbox(ids, on: host)
-            // Worktree ps reports names, which are unique only within a host.
-            let active = try await work.workingBots
-            for index in roster.indices {
-                roster[index].working = roster[index].name.map(active.contains) == true
-            }
-            return try await OrcaWidget.BotFeed(roster: roster, items: items)
+        async let work: OrcaWidget.Workspaces = query(["worktree", "ps", "--agent-wait", "--limit", "10000"], on: host)
+        let bots: OrcaWidget.Bots = try await query(["bot", "list"], on: host)
+        var roster = bots.owned
+        let ids = roster.map(\.id)
+        async let items = inbox(ids, on: host)
+        // Worktree ps reports names, which are unique only within a host.
+        let active = try await work.workingBots
+        for index in roster.indices {
+            roster[index].working = roster[index].name.map(active.contains) == true
         }
+        return try await OrcaWidget.BotFeed(roster: roster, items: items)
     }
 
     // The CLI's bot list uses bots.roster. Only the desktop's bots.list includes avatars.
@@ -108,7 +104,7 @@ struct OrcaWidgetCLI: Sendable {
         try await withThrowingTaskGroup(of: Value.self) { group in
             group.addTask(operation: operation)
             group.addTask {
-                try await Task.sleep(for: .seconds(5))
+                try await Task.sleep(for: .seconds(10))
                 throw URLError(.timedOut)
             }
             defer { group.cancelAll() }
@@ -121,7 +117,10 @@ struct OrcaWidgetCLI: Sendable {
     }
 
     private func run(_ arguments: [String]) async throws -> Data {
-        try await execute(executable, arguments: arguments + ["--json"])
+        // Bound each process independently since inbox batches run in sequence.
+        try await bounded {
+            try await execute(executable, arguments: arguments + ["--json"])
+        }
     }
 
     @concurrent private func execute(_ executable: URL, arguments: [String]) async throws -> Data {

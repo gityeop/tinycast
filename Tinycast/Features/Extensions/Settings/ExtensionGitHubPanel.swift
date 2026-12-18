@@ -83,13 +83,13 @@ struct ExtensionGitHubPanel: View {
                 Text(progress.message).font(.caption).foregroundStyle(.secondary)
             }
         } else if let failure {
-            Label(failure, systemImage: "exclamationmark.triangle")
+            Label(failure, image: Lucide.asset("exclamationmark.triangle"))
                 .font(.caption)
                 .foregroundStyle(.orange)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
         } else if let installedTitle {
-            Label("Installed \(installedTitle).", systemImage: "checkmark.circle.fill")
+            Label("Installed \(installedTitle).", image: Lucide.asset("checkmark.circle.fill"))
                 .font(.caption)
                 .foregroundStyle(.green)
         }

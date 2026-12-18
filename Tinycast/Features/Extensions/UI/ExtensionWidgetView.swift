@@ -6,7 +6,8 @@ extension ExtensionWidgetSession {
             self.start(manager)
         }
         guard let root else {
-            return WidgetPage(actions: [refresh]) { _ in AnyView(Text(self.issue ?? "Loading…")) }
+            if let issue { return WidgetPage(actions: [refresh]) { _ in AnyView(Text(issue)) } }
+            return WidgetPage(actions: [refresh], loadingLabel: "Loading…") { _ in AnyView(EmptyView()) }
         }
         let style: WidgetPageStyle = switch root.type {
         case "Widget.List" where root.string("layout") != "tiles": .rows
@@ -80,7 +81,7 @@ struct ExtensionWidgetView: View {
                     HStack(spacing: 12) {
                         ForEach(transport, id: \.title) { action in
                             if case .symbol(let symbol) = action.icon {
-                                Button(action: action.action) { Image(systemName: symbol) }.help(action.title)
+                                Button(action: action.action) { Image(oncast: symbol) }.help(action.title)
                             }
                         }
                         if let duration = media["duration"]?.doubleValue, duration > 0 {

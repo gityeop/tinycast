@@ -42,7 +42,7 @@ private struct FileSearchAccessSection: View {
             LabeledContent {
                 HStack(spacing: Theme.Spacing.lg) {
                     HStack(spacing: Theme.Spacing.xs) {
-                        Image(systemName: granted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                        Image(oncast: granted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                             .accessibilityHidden(true)
                         Text(granted ? "Granted" : "Required")
                     }
@@ -301,7 +301,7 @@ private struct PatternRow: View {
     var body: some View {
         LabeledContent {
             Button(action: onRemove) {
-                Image(systemName: "xmark.circle.fill")
+                Image(oncast: "xmark.circle.fill")
                     .foregroundStyle(.tertiary)
             }
             .buttonStyle(.plain)

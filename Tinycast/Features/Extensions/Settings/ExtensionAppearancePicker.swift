@@ -8,8 +8,7 @@ struct ExtensionAppearancePicker: View {
     let onPick: (ExtensionAppearance) -> Void
     let onReset: () -> Void
 
-    /// The curated set first: ~700 KB of plists would stall the popover's first frame.
-    @State private var catalog = SymbolCatalog.fallback
+    private let catalog = SymbolCatalog.shared
     @State private var category = SymbolCategory.suggested
     @State private var query = ""
 
@@ -64,7 +63,7 @@ struct ExtensionAppearancePicker: View {
             }
 
             HStack(spacing: Theme.Spacing.sm) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                Image(oncast: "magnifyingglass").foregroundStyle(.secondary)
                 TextField("", text: $query, prompt: Text("Search symbols…"))
                     .textFieldStyle(.plain)
                     .labelsHidden()
@@ -78,6 +77,7 @@ struct ExtensionAppearancePicker: View {
                 .fixedSize()
             }
 
+            let selected = Lucide.selection(current.symbol)
             let results = catalog.search(query, in: category)
             if results.isEmpty {
                 Text("No symbols match \u{201C}\(query)\u{201D}.")
@@ -94,16 +94,16 @@ struct ExtensionAppearancePicker: View {
                                 onPick(ExtensionAppearance(symbol: symbol, tint: current.tint))
                             } label: {
                                 SymbolTile(symbol: symbol, tint: current.tint, side: Metrics.tile)
-                                    .opacity(symbol == current.symbol ? 1 : 0.55)
+                                    .opacity(symbol == selected ? 1 : 0.55)
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 7, style: .continuous)
                                             .strokeBorder(
-                                                .white.opacity(symbol == current.symbol ? 0.9 : 0),
+                                                .white.opacity(symbol == selected ? 0.9 : 0),
                                                 lineWidth: 2)
                                     )
                             }
                             .buttonStyle(.plain)
-                            .help(symbol)
+                            .help(SymbolCatalog.title(symbol))
                         }
                     }
                     .frame(width: Metrics.contentWidth, alignment: .leading)
@@ -127,11 +127,6 @@ struct ExtensionAppearancePicker: View {
         }
         .padding(Metrics.inset)
         .frame(width: Metrics.popoverWidth)
-        .task {
-            // Only the fallback has a single category; don't re-read the real catalog.
-            guard catalog.categories.count == 1 else { return }
-            catalog = await Task.detached(priority: .userInitiated) { SymbolCatalog.load() }.value
-        }
     }
 
     private func footnote(_ count: Int) -> String {
@@ -146,27 +141,19 @@ struct SymbolTile: View {
     let tint: ExtensionTint
     let side: CGFloat
 
-    /// Marks the system has no symbol for; they draw as templates, so they tint like a symbol.
-    @ViewBuilder
-    private var glyph: some View {
-        if SymbolCatalog.isBundled(symbol) {
-            Image(symbol)
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(width: side * 0.5, height: side * 0.5)
-                .foregroundStyle(.white)
-        } else {
-            Image(systemName: symbol)
-                .font(.system(size: side * 0.46, weight: .medium))
-                .foregroundStyle(.white)
-        }
-    }
-
     var body: some View {
         RoundedRectangle(cornerRadius: side * 0.23, style: .continuous)
             .fill(tint.color)
             .frame(width: side, height: side)
-            .overlay(glyph)
+            .overlay {
+                if let image = Lucide.selectedImage(symbol) {
+                    Image(nsImage: image)
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: side * 0.6, height: side * 0.6)
+                        .foregroundStyle(.white)
+                }
+            }
     }
 }

@@ -100,7 +100,7 @@ struct UpdateWindowView: View {
         case .available(let release):
             card { notes(release) }
         case .blocked(let blocker, _):
-            Label(blocker.message, systemImage: "clock")
+            Label(blocker.message, image: Lucide.asset("clock"))
                 .font(.callout)
                 .foregroundStyle(Theme.Colors.textSecondary)
         case .installing(_, let phase):

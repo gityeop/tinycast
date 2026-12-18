@@ -23,6 +23,12 @@ Remove a saved card from the preview if you no longer want its slot.
 - Loading a row with retired cards removes their slots and fits the remaining cards
   to the nearest supported widths in their original order.
 
+## Loading
+
+Cards wait 150 ms before showing layout-specific placeholders. Their brightness pulses
+in a wave from left to right, row by row. The wave pauses while hidden and stays still
+with Reduce Motion. Content resolves in place over 240 ms (a 120 ms fade with Reduce Motion).
+
 ## Controls
 
 From the first result press ↑ to enter the bottom row. In compact mode press ↓ to enter
@@ -71,8 +77,9 @@ and Return or Space toggles a choice. ⌘↓ expands compact search directly.
 - System refreshes every three seconds while visible. CPU is busy time between samples.
   RAM counts active, wired and compressed pages. Battery and free disk space use macOS readings.
   At 5 of 12 units or wider, all four gauges share one row without page dots in compact
-  and expanded search. Narrower cards page between CPU and RAM, then Battery and Disk free.
-  The Disk free gauge shows a percentage. Hover for the byte count.
+  and expanded search. Narrower cards page between CPU and RAM, then Battery and Disk used.
+  Disk used subtracts space available for important usage (including reclaimable space)
+  from the startup volume's capacity. Hover for used, total and free space in decimal GB.
   A dash marks a missing reading. Return opens Activity Monitor.
 - World Clock shows two to four time zones. Choose cities under Settings → Widgets.
   A signed day offset marks a different calendar day. Select a city to copy its time.
@@ -115,7 +122,10 @@ hosts within each activity group. Each peer has its own five-second query budget
 A missed poll keeps the last result for one refresh before the peer drops out.
 
 The card reads JSON from the local Orca CLI every 20 seconds while visible
-in search or the Settings preview. It uses `ORCA_CLI_COMMAND` when set, otherwise
+in search or the Settings preview. Each CLI process has its own 10-second deadline.
+Local reads and paired-host discovery retry independently after 1, 2, 4, 8, 16, then
+20 seconds while visible. Reopening after a local failure immediately checks again.
+A failed peer does not remove local bots. The card uses `ORCA_CLI_COMMAND` when set, otherwise
 `orca` on PATH, including the standard macOS installation directories. Oncast reads
 bot identity and timestamps from inbox entries. It uses workspace activity only to
 identify working bots on each host.

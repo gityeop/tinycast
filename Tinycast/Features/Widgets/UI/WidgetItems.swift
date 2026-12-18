@@ -40,7 +40,7 @@ struct WidgetItems: View {
                             .monospacedDigit().layoutPriority(1)
                     }
                     if item.detail == nil, case .symbol(let icon) = item.icon {
-                        Image(systemName: icon)
+                        Image(oncast: icon)
                             .font(.system(size: metrics.scaled(11)))
                             .frame(width: metrics.scaled(14))
                             .foregroundStyle(Theme.Colors.textSecondary)
@@ -81,7 +81,7 @@ struct WidgetTransport: View {
         layout {
             if metadata {
                 if wide {
-                    Image(systemName: "waveform")
+                    Image(oncast: "waveform")
                         .font(.system(size: metrics.scaled(24)))
                         .foregroundStyle(Theme.Colors.menuSymbol)
                 }
@@ -97,7 +97,7 @@ struct WidgetTransport: View {
                     let action = controls[i]
                     if case .symbol(let symbol) = action.icon {
                         Button(action: action.action) {
-                            Image(systemName: symbol)
+                            Image(oncast: symbol)
                                 .frame(width: metrics.scaled(24), height: metrics.scaled(24))
                                 .background(i == 1 ? Theme.Colors.controlSurface : Color.clear, in: Circle())
                                 .contentShape(Circle())

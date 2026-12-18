@@ -38,7 +38,7 @@ struct QuicklinksSettingsView: View {
         Section {
             Label(
                 "Changes can't be saved: the database couldn't be opened. Its file is untouched.",
-                systemImage: "exclamationmark.triangle.fill"
+                image: Lucide.asset("exclamationmark.triangle.fill")
             )
             .foregroundStyle(.orange)
         }
@@ -150,12 +150,12 @@ private struct QuicklinkSettingsRow: View {
             .frame(width: SettingsListMetrics.iconSize, height: SettingsListMetrics.iconSize)
         } trailing: {
             if quicklink.isPinned {
-                Image(systemName: "pin.fill")
+                Image(oncast: "pin.fill")
                     .foregroundStyle(.secondary)
                     .help("Pinned to the top")
             }
             if !quicklink.showsInRootSearch {
-                Image(systemName: "eye.slash")
+                Image(oncast: "eye.slash")
                     .foregroundStyle(.secondary)
                     .help("Hidden from root search")
             }
@@ -169,14 +169,14 @@ private struct QuicklinkSettingsRow: View {
                 .settingsEnabled(quicklink.isEnabled)
 
             Button(action: onEdit) {
-                Image(systemName: "pencil")
+                Image(oncast: "pencil")
             }
             .buttonStyle(.plain)
             .help("Edit Quicklink")
             .accessibilityLabel("Edit \(quicklink.name)")
 
             Button(action: onDelete) {
-                Image(systemName: "trash")
+                Image(oncast: "trash")
                     .foregroundStyle(.red)
             }
             .buttonStyle(.plain)

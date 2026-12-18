@@ -35,7 +35,7 @@ struct BackupCategorySelection: View {
                 ForEach(offered) { category in
                     Toggle(isOn: included(category)) {
                         HStack(spacing: Theme.Spacing.sm) {
-                            Image(systemName: category.descriptor.symbol)
+                            Image(oncast: category.descriptor.symbol)
                                 .foregroundStyle(.secondary)
                                 .frame(width: 16)
                             Text(category.descriptor.label).lineLimit(1)

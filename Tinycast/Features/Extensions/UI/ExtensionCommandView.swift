@@ -75,7 +75,7 @@ struct ExtensionFailureView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: metrics.spacing.md) {
                 HStack(spacing: metrics.spacing.sm) {
-                    Image(systemName: "exclamationmark.triangle.fill")
+                    Image(oncast: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
                     Text(headline)
                         .font(metrics.typography.rowTitle)
@@ -203,7 +203,7 @@ struct ExtensionToastPill: View {
     private var mark: some View {
         Group {
             if hovered {
-                Image(systemName: "xmark")
+                Image(oncast: "xmark")
                     .fontWeight(.semibold)
                     .foregroundStyle(Theme.Colors.textSecondary)
             } else {
@@ -217,11 +217,10 @@ struct ExtensionToastPill: View {
     @ViewBuilder
     private var symbol: some View {
         switch toast.style {
-        case .success: Image(systemName: "checkmark")
-        case .failure: Image(systemName: "exclamationmark")
+        case .success: Image(oncast: "checkmark")
+        case .failure: Image(oncast: "exclamationmark")
         case .animated:
-            Image(systemName: "progress.indicator")
-                .symbolEffect(.variableColor.iterative.dimInactiveLayers.nonReversing)
+            LucideProgress()
         }
     }
 }

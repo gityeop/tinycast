@@ -250,13 +250,13 @@ private final class ChatCodeHeader: NSView {
     }
 
     private func showIdle() {
-        button.image = NSImage(systemSymbolName: "square.on.square", accessibilityDescription: "Copy Code")
+        button.image = Lucide.image("square.on.square")
         button.setAccessibilityLabel("Copy Code")
     }
 
     @objc private func copyCode() {
         Paster.copyPlainText(code)
-        button.image = NSImage(systemSymbolName: "checkmark", accessibilityDescription: "Copied")
+        button.image = Lucide.image("checkmark")
         button.setAccessibilityLabel("Copied")
         reset?.cancel()
         reset = Task { [weak self] in

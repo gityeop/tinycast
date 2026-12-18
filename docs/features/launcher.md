@@ -506,7 +506,7 @@ dialog. `SystemActionRunner.finderWarnsBeforeEmptyingTrash` reads `com.apple.fin
 the box is changed. Every dialog is Tinycast's own: confirmations, failure reports and the Set
 Volume slider all render through `DialogController` rather than an `NSAlert`
 (see [ui.md](../ui.md#dialogs--hud)). Each confirmation carries the action's own icon — Restart shows
-`arrow.clockwise`, Empty Trash `trash.slash` — so the dialog is recognizably about the row that
+`rotate-cw`, Empty Trash `trash-off` — so the dialog is recognizably about the row that
 opened it. Output volume and mute actions also show Tinycast's transient volume HUD, since macOS only draws
 its own for real media keys. Volume Up/Down walk a 5% grid (`VolumeLevel.stepped`, covered by
 `Tests/volume-test.swift`): each press moves one line from the level's nearest line, so from 37% up

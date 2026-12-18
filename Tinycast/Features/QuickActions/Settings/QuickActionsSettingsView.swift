@@ -27,7 +27,7 @@ struct QuickActionsSettingsView: View {
                 if appSettings.quickActionsEnabled, !isTrusted {
                     // Every shortcut fails without it; better said here than found one press later.
                     HStack(alignment: .center, spacing: Theme.Spacing.lg) {
-                        Image(systemName: "exclamationmark.triangle.fill")
+                        Image(oncast: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
                             .frame(width: Theme.Size.settingsRowIcon)
                         VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
@@ -122,7 +122,7 @@ struct QuickActionsSettingsView: View {
     private func builtInRow(_ action: BuiltInQuickAction) -> some View {
         let entry = CommandCatalog.entry(for: CommandID(action))
         return SettingsRow(title: action.title, subtitle: subtitle(for: .builtIn(action))) {
-            Image(systemName: action.symbol)
+            Image(oncast: action.symbol)
                 .frame(width: Theme.Size.settingsRowIcon)
         } trailing: {
             if !action.usesTranslationFramework {

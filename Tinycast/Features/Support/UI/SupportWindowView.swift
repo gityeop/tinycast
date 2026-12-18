@@ -101,7 +101,7 @@ private struct SupportActionButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: Theme.Spacing.sm) {
-                Image(systemName: icon)
+                Image(oncast: icon)
                     .font(.body.weight(.semibold))
                 Text(title)
                     .font(.headline)

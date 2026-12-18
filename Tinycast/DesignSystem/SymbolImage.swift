@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// A symbol falling back to a bundled asset of the same name, since not all are system.
+/// Bluetooth uses the original bundled mark.
 struct SymbolImage: View {
     let name: String
     let size: CGFloat
     var monochrome = false
 
     var body: some View {
-        if NSImage(systemSymbolName: name, accessibilityDescription: nil) == nil {
+        if name == "bluetooth" {
             if monochrome {
                 Image(name)
                     .renderingMode(.template)
@@ -21,7 +21,7 @@ struct SymbolImage: View {
                     .frame(width: size, height: size)
             }
         } else {
-            Image(systemName: name)
+            Image(oncast: name)
                 .font(.system(size: size, weight: .regular))
                 .symbolRenderingMode(monochrome ? .monochrome : .hierarchical)
         }

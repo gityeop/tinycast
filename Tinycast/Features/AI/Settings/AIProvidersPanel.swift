@@ -178,7 +178,7 @@ struct AIProvidersPanel: View {
                     }
                 }
             } label: {
-                Image(systemName: "plus")
+                Image(oncast: "plus")
             }
             .menuStyle(.button)
             .buttonStyle(.borderless)
@@ -189,7 +189,7 @@ struct AIProvidersPanel: View {
             Button {
                 pendingRemoval = selectedConnection
             } label: {
-                Image(systemName: "minus")
+                Image(oncast: "minus")
             }
             .buttonStyle(.borderless)
             .disabled(selectedConnection == nil)
@@ -215,7 +215,7 @@ struct AIProvidersPanel: View {
                 detailForm(.api(id)) { connectionSections(connection, tab: $0) }
             }
         case nil:
-            ContentUnavailableView("Select a provider", systemImage: "sparkles")
+            ContentUnavailableView("Select a provider", image: Lucide.asset("sparkles"))
         }
     }
 
@@ -340,7 +340,7 @@ struct AIProvidersPanel: View {
             LabeledContent {
                 EmptyView()
             } label: {
-                Label("Turned off", systemImage: "pause.circle")
+                Label("Turned off", image: Lucide.asset("pause.circle"))
                 Text("Oncast leaves it alone, and its models stay out of every model picker.")
             }
         } footer: {
@@ -491,7 +491,7 @@ struct AIProvidersPanel: View {
         LabeledContent {
             Button("Try Again", action: retry)
         } label: {
-            Label("Check failed", systemImage: "exclamationmark.triangle")
+            Label("Check failed", image: Lucide.asset("exclamationmark.triangle"))
                 .foregroundStyle(.orange)
             Text(message)
         }
@@ -563,7 +563,7 @@ struct AIProvidersPanel: View {
                         keyIsMissing(connection) ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
             }
             if keyError {
-                Label("The login Keychain could not be accessed.", systemImage: "exclamationmark.triangle")
+                Label("The login Keychain could not be accessed.", image: Lucide.asset("exclamationmark.triangle"))
                     .foregroundStyle(.orange)
             }
         } header: {
@@ -883,9 +883,9 @@ private struct AIProviderTile: View {
         case .asset(let name):
             Image(name).resizable().renderingMode(.template).scaledToFit()
         case .symbol(let name):
-            Image(systemName: name).resizable().scaledToFit()
+            Image(oncast: name).resizable().scaledToFit()
         case .file, .thumbnail, .blank:
-            Image(systemName: "sparkles").resizable().scaledToFit()
+            Image(oncast: "sparkles").resizable().scaledToFit()
         }
     }
 }

@@ -106,7 +106,7 @@ struct ExtensionDateField: View {
 
     private var control: some View {
         HStack(spacing: metrics.spacing.sm) {
-            Image(systemName: "calendar")
+            Image(oncast: "calendar")
                 .font(metrics.typography.rowTrailing)
                 .foregroundStyle(Theme.Colors.textSecondary)
             // While the list is open the control is the expression field, caret and all.

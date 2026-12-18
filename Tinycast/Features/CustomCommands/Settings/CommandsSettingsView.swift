@@ -83,7 +83,7 @@ private struct CustomCommandSettingsRow: View {
 
     var body: some View {
         SettingsRow(title: command.name, subtitle: command.command) {
-            Image(systemName: command.symbol)
+            Image(oncast: command.symbol)
         } trailing: {
             // An alias only reaches the ranker through the launcher slice, so it dims with it.
             AliasField(key: command.entryID, name: command.name)
@@ -94,14 +94,14 @@ private struct CustomCommandSettingsRow: View {
                 .settingsEnabled(command.isEnabled)
 
             Button(action: onEdit) {
-                Image(systemName: "pencil")
+                Image(oncast: "pencil")
             }
             .buttonStyle(.plain)
             .help("Edit Custom Command")
             .accessibilityLabel("Edit \(command.name)")
 
             Button(action: onDelete) {
-                Image(systemName: "trash")
+                Image(oncast: "trash")
                     .foregroundStyle(.red)
             }
             .buttonStyle(.plain)

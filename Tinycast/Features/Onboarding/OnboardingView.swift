@@ -77,7 +77,7 @@ struct OnboardingView: View {
                 .resizable()
                 .frame(width: 60, height: 60)
         } else {
-            Image(systemName: heroSymbol)
+            Image(oncast: heroSymbol)
                 .font(.system(size: 30, weight: .semibold))
                 .foregroundStyle(heroTint)
                 .frame(width: 60, height: 60)
@@ -232,7 +232,7 @@ struct OnboardingView: View {
                     Button {
                         step -= 1
                     } label: {
-                        Label("Back", systemImage: "chevron.left")
+                        Label("Back", image: Lucide.asset("chevron.left"))
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
@@ -327,7 +327,7 @@ struct OnboardingView: View {
 
     private func statusLine(_ message: String, systemImage: String, tint: Color) -> some View {
         HStack(alignment: .top, spacing: Theme.Spacing.sm) {
-            Image(systemName: systemImage).foregroundStyle(tint)
+            Image(oncast: systemImage).foregroundStyle(tint)
             Text(message).font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -337,7 +337,7 @@ struct OnboardingView: View {
     private var statusBadge: some View {
         HStack(spacing: Theme.Spacing.xs + 1) {
             Image(
-                systemName: accessibilityTrusted
+                oncast: accessibilityTrusted
                     ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
             Text(accessibilityTrusted ? "Granted" : "Not granted")
         }

@@ -41,7 +41,7 @@ struct NoteSwitcherView: View {
 
     private var searchField: some View {
         HStack(spacing: Theme.Spacing.md) {
-            Image(systemName: "magnifyingglass")
+            Image(oncast: "magnifyingglass")
                 .foregroundStyle(Theme.Colors.textSecondary)
             TextField("Search notes…", text: notes.searchQueryBinding)
                 .textFieldStyle(.plain)
@@ -52,7 +52,7 @@ struct NoteSwitcherView: View {
                 Button {
                     notes.searchQueryBinding.wrappedValue = ""
                 } label: {
-                    Image(systemName: "xmark.circle.fill")
+                    Image(oncast: "xmark.circle.fill")
                         .foregroundStyle(Theme.Colors.textTertiary)
                 }
                 .buttonStyle(.plain)
@@ -215,7 +215,7 @@ private struct NoteSwitcherRow: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Image(systemName: symbol)
+            Image(oncast: symbol)
                 .frame(width: Theme.Size.noteGlyph, height: Theme.Size.noteGlyph)
         }
         .buttonStyle(.plain)

@@ -74,7 +74,8 @@ extension WidgetCoordinator {
         let refresh = PopoverMenuItem(title: "Refresh Limits", systemImage: "arrow.clockwise") {
             self.planReader.refresh()
         }
-        return WidgetPage(actions: [refresh, configure], pages: count) { _ in
+        return WidgetPage(actions: [refresh, configure], pages: count,
+                          loadingLabel: visible.isEmpty && planReader.loading ? "Checking…" : nil) { _ in
             AnyView(WidgetLimits(plans: visible, loading: self.planReader.loading, units: slot.units))
         }
     }

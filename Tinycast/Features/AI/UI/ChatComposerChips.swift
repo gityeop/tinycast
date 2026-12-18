@@ -13,7 +13,7 @@ struct ComposerChip: View {
     }
 
     var body: some View {
-        Image(systemName: symbol)
+        Image(oncast: symbol)
             .font(metrics.typography.chip)
             .symbolRenderingMode(.hierarchical)
             .frame(width: metrics.size.chatAttachmentGlyph)
@@ -51,7 +51,7 @@ struct AttachmentChip: View {
                 .lineLimit(1)
                 .foregroundStyle(Theme.Colors.textSecondary)
             Button(action: onRemove) {
-                Image(systemName: "xmark")
+                Image(oncast: "xmark")
                     .font(.system(size: 9, weight: .semibold))
                     .frame(
                         width: metrics.size.chatAttachmentRemove,
@@ -80,7 +80,7 @@ struct AttachmentChip: View {
         case .image:
             ComposerThumbnail(data: attachment.preview, id: attachment.id)
         case .pdf, .text:
-            Image(systemName: attachment.glyph)
+            Image(oncast: attachment.glyph)
                 .font(metrics.typography.chip)
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(Theme.Colors.textSecondary)
@@ -104,7 +104,7 @@ private struct ComposerThumbnail: View {
             if let image {
                 Image(nsImage: image).resizable().scaledToFill()
             } else {
-                Image(systemName: "photo")
+                Image(oncast: "photo")
                     .font(metrics.typography.chip)
                     .symbolRenderingMode(.hierarchical)
             }

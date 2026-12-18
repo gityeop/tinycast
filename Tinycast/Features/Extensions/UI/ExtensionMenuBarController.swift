@@ -91,7 +91,7 @@ final class ExtensionMenuBarController: NSObject, NSMenuDelegate {
             self.status.button?.image =
                 image
                 ?? ((snapshot.title ?? "").isEmpty
-                    ? NSImage(systemSymbolName: "puzzlepiece.extension", accessibilityDescription: nil) : nil)
+                    ? Lucide.image("puzzlepiece.extension") : nil)
         }
     }
 

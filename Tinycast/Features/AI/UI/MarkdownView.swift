@@ -81,7 +81,7 @@ private struct MarkdownListView: View {
 
     @ViewBuilder private func marker(at offset: Int, checked: Bool?) -> some View {
         if let checked {
-            Image(systemName: checked ? "checkmark.square.fill" : "square")
+            Image(oncast: checked ? "checkmark.square.fill" : "square")
                 .foregroundStyle(checked ? Theme.Colors.success : Theme.Colors.textTertiary)
         } else if start != nil {
             // Padding to the list's widest number keeps a marker from wrapping mid-number.

@@ -53,7 +53,7 @@ private struct RoomSettingsRow: View {
             Button {
                 coordinator.enterRoom(id: room.id)
             } label: {
-                Image(systemName: "play")
+                Image(oncast: "play")
             }
             .buttonStyle(.plain)
             .help("Enter this room")
@@ -62,7 +62,7 @@ private struct RoomSettingsRow: View {
             Button {
                 coordinator.editWindows(of: room)
             } label: {
-                Image(systemName: "macwindow.badge.plus")
+                Image(oncast: "macwindow.badge.plus")
             }
             .buttonStyle(.plain)
             .help("Choose its windows")
@@ -71,7 +71,7 @@ private struct RoomSettingsRow: View {
             Button {
                 coordinator.deleteRoom(room)
             } label: {
-                Image(systemName: "trash")
+                Image(oncast: "trash")
                     .foregroundStyle(Theme.Colors.destructive)
             }
             .buttonStyle(.plain)

@@ -92,7 +92,7 @@ struct MessageHUDView: View {
     private var mark: some View {
         Group {
             if hovered, onCancel != nil {
-                Image(systemName: "xmark")
+                Image(oncast: "xmark")
                     .font(metrics.typography.menuIcon.weight(.semibold))
                     .foregroundStyle(Theme.Colors.textSecondary)
                     .frame(width: metrics.size.menuIcon, height: metrics.size.menuIcon)
@@ -110,13 +110,12 @@ struct MessageHUDView: View {
     private var symbol: some View {
         switch accessory {
         case .tone(let tone):
-            Image(systemName: tone.hudSymbol)
+            Image(oncast: tone.hudSymbol)
                 .foregroundStyle(tone.tint)
         case .progress:
             // A `ProgressView` spinner is drawn by AppKit and ignores every tint it is given.
-            Image(systemName: "progress.indicator")
+            LucideProgress()
                 .foregroundStyle(Theme.Colors.progress)
-                .symbolEffect(.variableColor.iterative.dimInactiveLayers.nonReversing)
         }
     }
 }

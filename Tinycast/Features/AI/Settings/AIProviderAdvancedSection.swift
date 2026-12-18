@@ -94,7 +94,7 @@ struct AIProviderAdvancedSection: View {
                 Button {
                     remove(draft.id)
                 } label: {
-                    Image(systemName: "minus.circle")
+                    Image(oncast: "minus.circle")
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)

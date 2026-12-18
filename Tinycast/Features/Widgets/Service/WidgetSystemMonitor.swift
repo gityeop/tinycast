@@ -16,13 +16,15 @@ final class WidgetSystemMonitor {
                 let volume = URL(filePath: "/").standardizedFileURL
                 var space: URLResourceValues?
                 do {
-                    space = try volume.resourceValues(forKeys: [.volumeAvailableCapacityKey, .volumeTotalCapacityKey])
+                    space = try volume.resourceValues(forKeys: [
+                        .volumeAvailableCapacityForImportantUsageKey, .volumeTotalCapacityKey
+                    ])
                 } catch {
                     Logger().error("Volume capacity: \(error.localizedDescription, privacy: .private)")
                 }
                 let sample = WidgetSystem(
                     cpu: previous.flatMap { ticks?.usage(since: $0) }, memory: Self.memory(host), battery: Self.battery(),
-                    free: space?.volumeAvailableCapacity.map(Int64.init), capacity: space?.volumeTotalCapacity.map(Int64.init))
+                    free: space?.volumeAvailableCapacityForImportantUsage, capacity: space?.volumeTotalCapacity.map(Int64.init))
                 return (ticks, sample)
             }.value
             guard !Task.isCancelled else { return }

@@ -165,7 +165,7 @@ private struct ArgumentChoiceField: View {
                 )
                 .lineLimit(1)
             Spacer(minLength: 0)
-            Image(systemName: "chevron.down")
+            Image(oncast: "chevron.down")
                 .font(.system(size: 8, weight: .semibold))
                 .foregroundStyle(Theme.Colors.textTertiary)
         }

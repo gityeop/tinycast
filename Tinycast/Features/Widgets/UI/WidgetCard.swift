@@ -128,19 +128,11 @@ private struct WidgetSlide<Content: View>: View {
 
 struct WidgetStatus: View {
     let text: String
-    var loading = false
 
     var body: some View {
-        if loading {
-            Image(systemName: "arrow.triangle.2.circlepath")
-                .symbolEffect(.rotate, options: .repeating)
-                .foregroundStyle(Theme.Colors.menuSymbol)
-                .accessibilityLabel(text)
-        } else {
-            Text(text)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(Theme.Colors.textSecondary)
-        }
+        Text(text)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(Theme.Colors.textSecondary)
     }
 }

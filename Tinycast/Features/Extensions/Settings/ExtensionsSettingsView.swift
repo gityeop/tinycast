@@ -148,7 +148,7 @@ struct ExtensionsSettingsView: View {
             }
         } footer: {
             if let updateError {
-                Label(updateError, systemImage: "exclamationmark.triangle")
+                Label(updateError, image: Lucide.asset("exclamationmark.triangle"))
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
@@ -240,7 +240,7 @@ struct ExtensionsSettingsView: View {
         } footer: {
             if let error {
                 // Under the buttons that caused it.
-                Label(error, systemImage: "exclamationmark.triangle")
+                Label(error, image: Lucide.asset("exclamationmark.triangle"))
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
@@ -371,7 +371,7 @@ private struct ExtensionSettingsIcon: View {
     private let iconSize = Theme.Size.settingsRowIcon + Theme.Spacing.xs
 
     var body: some View {
-        Image(systemName: systemName)
+        Image(oncast: systemName)
             .font(.system(size: Theme.Size.settingsRowIcon - Theme.Spacing.xs))
             .foregroundStyle(.primary)
             .frame(width: iconSize, height: iconSize)
@@ -411,13 +411,13 @@ private struct ExtensionDisclosure: View {
                 Button("Update", action: onUpdate)
             }
             Button(action: onUninstall) {
-                Image(systemName: "trash")
+                Image(oncast: "trash")
                     .foregroundStyle(Theme.Colors.destructive)
             }
             .buttonStyle(.plain)
             .help("Uninstall")
             .accessibilityLabel("Uninstall \(installed.title)")
-            Image(systemName: "chevron.down")
+            Image(oncast: "chevron.down")
                 .rotationEffect(.degrees(isExpanded ? 180 : 0))
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)

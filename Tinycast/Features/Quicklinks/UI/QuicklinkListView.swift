@@ -116,7 +116,7 @@ private struct QuicklinkRow: View {
             }
             Spacer(minLength: metrics.spacing.lg)
             if !quicklink.showsInRootSearch {
-                Image(systemName: "eye.slash")
+                Image(oncast: "eye.slash")
                     .font(.system(size: 10))
                     .foregroundStyle(Theme.Colors.textTertiary)
             }

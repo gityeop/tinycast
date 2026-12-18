@@ -56,7 +56,7 @@ struct ExtensionDisclosureChevron: View {
 
     var body: some View {
         // Closed it always points down; open, it points back at the list it dropped.
-        Image(systemName: pointsUp ? "chevron.up" : "chevron.down")
+        Image(oncast: pointsUp ? "chevron.up" : "chevron.down")
             .font(metrics.typography.disclosure)
             .foregroundStyle(Theme.Colors.textSecondary)
     }
@@ -94,7 +94,7 @@ struct ExtensionPickerRow: View {
                         .lineLimit(1)
                 }
                 if checked {
-                    Image(systemName: "checkmark")
+                    Image(oncast: "checkmark")
                         .font(metrics.typography.disclosure)
                         .foregroundStyle(Theme.Colors.textSecondary)
                 }

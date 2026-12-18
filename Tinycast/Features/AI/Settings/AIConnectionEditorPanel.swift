@@ -70,14 +70,14 @@ struct AIConnectionEditorPanel: View {
                             .settingsEditorTextField()
                     }
                     if storedKeyMatchesTarget {
-                        Label("A key is already stored in Keychain", systemImage: "lock.fill")
+                        Label("A key is already stored in Keychain", image: Lucide.asset("lock.fill"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else if target.hasStoredKey {
                         Label(
                             "The saved key stays with the endpoint it was saved for. "
                                 + "Enter a key for this one.",
-                            systemImage: "exclamationmark.triangle"
+                            image: Lucide.asset("exclamationmark.triangle")
                         )
                         .font(.caption)
                         .foregroundStyle(.orange)
@@ -150,10 +150,10 @@ struct AIConnectionEditorPanel: View {
         case .waitingForKey:
             ForEach(connection.models, id: \.self) { model in selectedModelRow(model) }
             if AIEndpointPolicy.isLoopback(connection.baseURL) {
-                Label("Checking this local endpoint for models…", systemImage: "network")
+                Label("Checking this local endpoint for models…", image: Lucide.asset("network"))
                     .foregroundStyle(.secondary)
             } else {
-                Label("Enter an API key to search its available models.", systemImage: "key")
+                Label("Enter an API key to search its available models.", image: Lucide.asset("key"))
                     .foregroundStyle(.secondary)
             }
         case .loading:
@@ -165,7 +165,7 @@ struct AIConnectionEditorPanel: View {
         case .loaded(let models):
             ForEach(connection.models, id: \.self) { model in selectedModelRow(model) }
             if models.isEmpty {
-                Label("No compatible text models were returned.", systemImage: "info.circle")
+                Label("No compatible text models were returned.", image: Lucide.asset("info.circle"))
                     .foregroundStyle(.secondary)
                 manualModelField
             } else {
@@ -183,7 +183,7 @@ struct AIConnectionEditorPanel: View {
             LabeledContent {
                 Button("Try Again") { discoveryRevision += 1 }
             } label: {
-                Label(message, systemImage: "exclamationmark.triangle")
+                Label(message, image: Lucide.asset("exclamationmark.triangle"))
                     .foregroundStyle(.orange)
             }
             ForEach(connection.models, id: \.self) { model in
@@ -209,10 +209,10 @@ struct AIConnectionEditorPanel: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } else if matches.isEmpty && isQueryAdded {
-            Label("This model is already added.", systemImage: "checkmark.circle")
+            Label("This model is already added.", image: Lucide.asset("checkmark.circle"))
                 .foregroundStyle(.secondary)
         } else if matches.isEmpty {
-            Label("No available model matches this key.", systemImage: "magnifyingglass")
+            Label("No available model matches this key.", image: Lucide.asset("magnifyingglass"))
                 .foregroundStyle(.secondary)
         }
         ForEach(matches) { model in
@@ -229,7 +229,7 @@ struct AIConnectionEditorPanel: View {
                         }
                     }
                     Spacer()
-                    Image(systemName: "plus.circle")
+                    Image(oncast: "plus.circle")
                         .foregroundStyle(.secondary)
                 }
                 .contentShape(Rectangle())
@@ -263,7 +263,7 @@ struct AIConnectionEditorPanel: View {
                 Button {
                     removeModel(model)
                 } label: {
-                    Image(systemName: "minus.circle").foregroundStyle(.red)
+                    Image(oncast: "minus.circle").foregroundStyle(.red)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Remove \(model)")

@@ -25,7 +25,7 @@ struct SystemPromptEditor: View {
                 Button {
                     withAnimation(.easeOut(duration: Theme.Duration.enter)) { isRevealed.toggle() }
                 } label: {
-                    Image(systemName: isRevealed ? "eye.slash" : "eye")
+                    Image(oncast: isRevealed ? "eye.slash" : "eye")
                 }
                 .buttonStyle(.plain)
                 .help(isRevealed ? "Hide the prompt" : "Show the prompt")

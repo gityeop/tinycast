@@ -131,7 +131,7 @@ struct CustomCommandEditorView: View {
             SymbolImage(
                 name: editor.iconSymbol ?? CustomCommand.sfSymbol,
                 size: metrics.scaled(Theme.Typography.menuSymbolSize))
-            Image(systemName: "chevron.down")
+            Image(oncast: "chevron.down")
                 .font(metrics.typography.disclosure)
                 .foregroundStyle(Theme.Colors.textSecondary)
                 .rotationEffect(.degrees(isOpen ? 180 : 0))
@@ -213,7 +213,7 @@ struct CustomCommandEditorView: View {
                             return .handled
                         }
                     action(.removeArgument(id), perform: { editor.removeArgument(id: id) }) {
-                        Image(systemName: "minus.circle")
+                        Image(oncast: "minus.circle")
                     }
                     .accessibilityLabel("Remove argument")
                 }
